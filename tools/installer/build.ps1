@@ -52,7 +52,7 @@ foreach ($lang in "en", "ja", "zh") {
 # Opens the installer in each language and reads the text on its first page,
 # to see that nothing is garbled.
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$expected = @{ en = "Put an icon on the desktop"; ja = "デスクトップにアイコンを作成する"; zh = "在桌面建立圖示|安裝 - Hunt Recorder|選擇附加工作|下一步|取消" }
+$expected = @{ en = "Select Additional Tasks"; ja = "追加タスク"; zh = "安裝 - Hunt Recorder|選擇附加工作|要執行哪些附加工作？|下一步|取消" }
 foreach ($lang in "en", "ja", "zh") {
   Start-Process $setup -ArgumentList "/LANG=$lang"
   $text = ""
