@@ -92,6 +92,7 @@ const (
 
 	hotRec  = 1
 	hotMark = 2
+	hotKeep = 3
 )
 
 type tray struct {
@@ -101,6 +102,7 @@ type tray struct {
 	act     TrayActions
 	rec     Hotkey
 	mark    Hotkey
+	keep    Hotkey
 	keysNew bool
 	keyErr  func(string)
 	notes   []note
@@ -167,9 +169,9 @@ func SetTray(s TrayState) {
 }
 
 // SetHotkeys changes the global key combinations.
-func SetHotkeys(record, bookmark Hotkey) {
+func SetHotkeys(record, bookmark, keep Hotkey) {
 	theTray.mu.Lock()
-	theTray.rec, theTray.mark, theTray.keysNew = record, bookmark, true
+	theTray.rec, theTray.mark, theTray.keep, theTray.keysNew = record, bookmark, keep, true
 	theTray.mu.Unlock()
 	theTray.post(wmRefresh)
 }
@@ -198,7 +200,7 @@ func (t *tray) refresh() {
 	s, wnd := t.state, t.wnd
 	notes := t.notes
 	t.notes = nil
-	keys, rec, mark := t.keysNew, t.rec, t.mark
+	keys, rec, mark, keep := t.keysNew, t.rec, t.mark, t.keep
 	t.keysNew = false
 	t.mu.Unlock()
 
@@ -228,18 +230,15 @@ func (t *tray) refresh() {
 		pShellNotifyIconW.Call(modify, uintptr(unsafe.Pointer(&b)))
 	}
 	if keys {
-		for id, k := range map[uintptr]Hotkey{hotRec: rec, hotMark: mark} {
+		for id, k := range map[uintptr]Hotkey{hotRec: rec, hotMark: mark, hotKeep: keep} {
 			pUnregisterHotKey.Call(wnd, id)
 			if k.Key == 0 {
 				continue
 			}
 			const noRepeat = 0x4000
 			if r, _, _ := pRegisterHotKey.Call(wnd, id, uintptr(k.Mods|noRepeat), uintptr(k.Key)); r == 0 && t.keyErr != nil {
-				name := "record"
-				if id == hotMark {
-					name = "bookmark"
-				}
-				go t.keyErr("The " + name + " hotkey is already used by another program.")
+				name := map[uintptr]string{hotRec: "record", hotMark: "bookmark", hotKeep: "save this hunt"}[id]
+				go t.keyErr("The \"" + name + "\" hotkey is already used by another program.")
 			}
 		}
 	}
@@ -275,6 +274,8 @@ func (t *tray) proc(wnd, msg, wp, lp uintptr) uintptr {
 			run(t.act.ToggleRec)
 		} else if wp == hotMark {
 			run(t.act.Bookmark)
+		} else if wp == hotKeep {
+			run(t.act.KeepHunt)
 		}
 		return 0
 	case 0x0011: // Windows is shutting down: finish the file first

@@ -106,7 +106,12 @@ func main() {
 		TogglePaus: func() { a.SetPaused(!a.Status().Paused) },
 		OpenFolder: func() { platform.OpenFolder(a.Store().Root) },
 		Bookmark:   func() { a.Bookmark("") },
-		Quit:       quit,
+		KeepHunt: func() {
+			if err := a.KeepHunt(); err != nil {
+				platform.Notify("Nothing to save", "No game is being recorded right now.")
+			}
+		},
+		Quit: quit,
 	}, func(msg string) { a.Log.Printf("%s", msg); platform.Notify("Hotkey not available", msg) })
 	if err != nil {
 		a.Log.Printf("tray: %v", err)

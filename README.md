@@ -46,7 +46,7 @@ No tool can promise that an account is never suspended or that nobody ever compl
 
 **What the app looks at while you play:** the list of running program names, the size of the game's window, which game Steam says is running, and the picture and sound that Windows hands to any recorder. To get only the game's sound it gives Windows the number of the running program; it does not open the program.
 
-**What it never does:** open the game's program, read its memory or files, add code to it, draw over it, press keys or buttons, touch its network traffic, or tell you anything about a hunt while it is running. Only finished recordings are analysed, and that waits until the game has closed.
+**What it never does:** open the game's program, read its memory or files, add code to it, draw over it, press keys or buttons, touch its network traffic, or tell you anything about a hunt while it is running. Recordings are analysed after the game has closed. The one exception is a hunt you ask to save with the key: the app then reads the last minutes of its own video file to find where that hunt began and ended.
 
 **Your account**
 
@@ -71,6 +71,7 @@ No tool can promise that an account is never suspended or that nobody ever compl
 
 | In the game | |
 |---|---|
+| Ctrl+Shift+F8 | save this hunt, or the one just finished, as its own video |
 | Ctrl+Shift+F9 | bookmark this moment |
 | Ctrl+Shift+F10 | start or stop recording |
 

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { api } from "./api";
 import { Confirm, Dialog, useAct } from "./bits";
-import { bestIds, clearText, count, dayText, lengthText, questName, sizeText, timeText } from "./format";
+import { bestIds, clearText, count, dayIn, dayText, lengthText, questName, sizeText, timeText } from "./format";
 import { Key, resultText, Tape } from "./Tape";
-import type { Hunt, Session, State } from "./types";
+import type { Clip, Hunt, Session, State } from "./types";
 
 export function Library({ st, go }: { st: State; go: (to: string) => void }) {
   const act = useAct();
@@ -13,7 +13,7 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
     const { path } = await api<{ path: string }>("POST", "pick", { Kind: "video" });
     if (path) await api("POST", "import", { Path: path });
   });
-  if (!list.length)
+  if (!list.length && !st.sessions.some((s) => s.clips.length))
     return (
       <main className="page empty">
         <h1>No recordings yet</h1>
@@ -22,6 +22,7 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
         <div className="row"><button className="btn main" onClick={importVideo}>Import a video</button></div>
       </main>
     );
+  const saved = st.sessions.flatMap((s) => s.clips.map((c, n) => ({ s, c, n }))).sort((a, b) => +new Date(b.c.made) - +new Date(a.c.made));
   const total = list.reduce((n, s) => n + (s.source === "recorded" ? s.size : 0), 0);
   let day = "";
   return (
@@ -33,6 +34,7 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
         <button className="btn" onClick={() => act(() => api("POST", "open", { What: "folder" }))}>Open folder</button>
         <button className="btn" onClick={importVideo}>Import a video</button>
       </div>
+      {!!saved.length && <Saved list={saved} />}
       <ol className="log">
         {list.map((s, i) => {
           const d = dayText(new Date(s.began)), head = d !== day;
@@ -41,6 +43,30 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
         })}
       </ol>
     </main>
+  );
+}
+
+/** Hunts saved as their own video, newest first. They can be watched while the game is still open. */
+function Saved({ list }: { list: { s: Session; c: Clip; n: number }[] }) {
+  const act = useAct();
+  const [gone, setGone] = useState(false), [all, setAll] = useState(false), [open, setOpen] = useState<{ s: Session; c: Clip; n: number } | null>(null);
+  return (
+    <section className="saved">
+      <h2>Saved videos</h2>
+      <ul>{(all ? list : list.slice(0, 5)).map((x) => (
+        <li key={x.c.file}>
+          <button className="link name" onClick={() => { setGone(false); setOpen(x); }}>{x.c.name}</button>
+          <span className="dim">{lengthText(x.c.end - x.c.start)}</span><span className="spacer" />
+          <button className="link" onClick={() => act(() => api("POST", "open", { What: "clip", File: x.c.file }))}>Show file</button>
+          <span className="dim">{timeText(new Date(x.c.made))}, {dayIn(new Date(x.c.made))}</span><span className="dim size">{sizeText(x.c.size)}</span>
+        </li>
+      ))}</ul>
+      {list.length > 5 && <button className="link" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
+      {open && <Dialog wide title={open.c.name} onClose={() => setOpen(null)}>
+        {gone ? <p>This video cannot be played. The file may have been moved or deleted.</p> : <video className="clip" src={`/media/${open.s.id}/clip/${open.n}`} controls autoPlay onError={() => setGone(true)} />}
+        <div className="row end"><button className="btn" onClick={() => setOpen(null)}>Close</button></div>
+      </Dialog>}
+    </section>
   );
 }
 

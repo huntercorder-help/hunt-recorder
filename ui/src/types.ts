@@ -2,10 +2,10 @@ export type Hit = { t: number; loss: number };
 export type Outcome = "clear" | "failed" | "unfinished";
 export type Hunt = {
   id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; start: number; end: number;
-  results?: number; done?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;
+  results?: number; done?: number; stop?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;
   hits: Hit[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
 };
-export type Mark = { t: number; label: string };
+export type Mark = { t: number; label: string; save?: boolean };
 export type Clip = { file: string; name: string; start: number; end: number; made: string; size: number };
 export type Session = {
   id: string; game: string; gameName: string; source: "recorded" | "imported"; file: string; began: string; duration: number;
@@ -17,7 +17,7 @@ export type Monster = { id: string; en: string; tc: string; ja: string };
 export type Settings = {
   auto: boolean; folder: string; quality: "compact" | "balanced" | "high"; fps: number; height: number;
   gameOnly: boolean; updateRepo: string; autoUpdate: boolean; method: "auto" | "window" | "screen"; sound: boolean; soundDevice: string; mic: boolean; micDevice: string; micGain: number;
-  cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; notify: boolean; minFreeGB: number; keepDays: number;
+  cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; hotSave: string; notify: boolean; minFreeGB: number; keepDays: number;
   extraGames: string[]; setupDone: boolean;
 };
 export type TestResult = { ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };

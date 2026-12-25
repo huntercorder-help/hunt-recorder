@@ -2,6 +2,7 @@ package library
 
 import (
 	"path/filepath"
+	"strings"
 
 	"huntrecorder/internal/recorder"
 )
@@ -29,6 +30,7 @@ type Settings struct {
 	Weapon      string             `json:"weapon"`      // preselected for new hunts
 	HotRecord   string             `json:"hotRecord"`
 	HotMark     string             `json:"hotMark"`
+	HotSave     string             `json:"hotSave"`
 	Notify      bool               `json:"notify"`
 	MinFreeGB   int                `json:"minFreeGB"` // stop recording below this
 	KeepDays    int                `json:"keepDays"`  // delete older videos; 0 = never
@@ -44,7 +46,7 @@ const UpdateSource = "kkwok0915-a11y/mhwilds-video-record-tool"
 // DefaultSettings are used on first start.
 func DefaultSettings(folder string) Settings {
 	return Settings{Auto: true, UpdateRepo: UpdateSource, AutoUpdate: true, GameOnly: true, Analyse: true, Folder: folder, Quality: "balanced", FPS: 60, Method: "auto", Sound: true, MicGain: 1,
-		Language: "zh-Hant", HotRecord: "Ctrl+Shift+F10", HotMark: "Ctrl+Shift+F9", Notify: true, MinFreeGB: 8, ExtraGames: []string{}}
+		Language: "zh-Hant", HotRecord: "Ctrl+Shift+F10", HotMark: "Ctrl+Shift+F9", HotSave: "Ctrl+Shift+F8", Notify: true, MinFreeGB: 8, ExtraGames: []string{}}
 }
 
 // LoadSettings reads settings.json, keeping defaults for anything missing.
@@ -56,6 +58,9 @@ func LoadSettings(data, folder string) Settings {
 	var seen struct{ AutoUpdate *bool }
 	if readJSON(filepath.Join(data, "settings.json"), &seen) == nil && seen.AutoUpdate == nil && s.UpdateRepo == "" {
 		s.UpdateRepo = UpdateSource // from before 1.2, when there was nothing to enter
+	}
+	if strings.EqualFold(s.HotSave, s.HotMark) || strings.EqualFold(s.HotSave, s.HotRecord) {
+		s.HotSave = "" // the player already uses the usual keys for something else
 	}
 	if s.Folder == "" {
 		s.Folder = folder

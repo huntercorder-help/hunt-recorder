@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"math"
 	"os"
 	"time"
 
@@ -72,20 +71,7 @@ func (a *App) clipBests(s *library.Session) error {
 		if ms, ok := a.store.Best(h.Quest, h.Weapon, h.ID); ok && ms < h.ClearMs {
 			continue
 		}
-		have := false
-		for _, c := range s.Clips {
-			if _, err := os.Stat(c.File); err == nil && c.Start <= h.Start && c.End >= h.End {
-				have = true
-			}
-		}
-		if have {
-			continue
-		}
-		name := names[h.Quest]
-		if name == "" {
-			name = s.GameName
-		}
-		if _, err := a.MakeClip(s.ID, h.Start-3, math.Max(h.Done, h.End)+2, name+" "+FormatMs(h.ClearMs)); err != nil {
+		if _, err := a.saveHunt(s, h, names[h.Quest]); err != nil {
 			return fmt.Errorf("nothing was deleted because the best run could not be saved: %w", err)
 		}
 	}

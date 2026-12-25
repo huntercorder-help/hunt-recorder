@@ -51,6 +51,7 @@ export function Settings({ st }: { st: State }) {
         {s.analyse && <Row label="Weapon for new hunts" id="weapon"><select id="weapon" value={s.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id, en, tc]) => <option key={id} value={id}>{en} {tc}</option>)}</select></Row>}
       </Group>
       <Group title="Hotkeys">
+        <Row label="Save this hunt as a video" id="k0" help="Press it once the result is on screen. The video is ready about a minute later, while the game stays open."><HotkeyInput id="k0" value={s.hotSave} set={(hotSave) => save({ hotSave })} /></Row>
         <Row label="Bookmark a moment" id="k1"><HotkeyInput id="k1" value={s.hotMark} set={(hotMark) => save({ hotMark })} /></Row>
         <Row label="Start or stop recording" id="k2"><HotkeyInput id="k2" value={s.hotRecord} set={(hotRecord) => save({ hotRecord })} /></Row>
       </Group>

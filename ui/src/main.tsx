@@ -63,6 +63,7 @@ function StatusBar({ st }: { st: State }) {
         <i className="dot" /><span>Recording {s.game}</span><b className="num">{posText(s.elapsed)}</b>
         <span className="dim">{sizeText(s.bytes)}{s.marks ? `, ${count(s.marks, "bookmark")}` : ""}</span>
         {st.settings.sound && <span className="level" title="Sound level"><i style={{ transform: `scaleX(${Math.min(1, Math.sqrt(s.level) * 1.1)})` }} /></span>}
+        <button className="btn" title="This hunt, or the one just finished, becomes its own video" onClick={() => act(() => api("POST", "record/keep"), "Saving. The video shows up under Saved videos.")}>Save this hunt</button>
         <button className="btn" onClick={() => act(() => api("POST", "bookmark", { Label: "" }), "Bookmark added")}>Bookmark</button>
         <button className="btn" onClick={() => act(() => api("POST", "record/stop"))}>Stop</button>
       </div>

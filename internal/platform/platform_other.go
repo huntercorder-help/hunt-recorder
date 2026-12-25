@@ -130,6 +130,6 @@ var quit = make(chan struct{})
 
 func RunTray(act TrayActions, _ func(string)) error { <-quit; return nil }
 func SetTray(TrayState)                             {}
-func SetHotkeys(record, bookmark Hotkey)            {}
+func SetHotkeys(record, bookmark, keep Hotkey)      {}
 func Notify(title, text string)                     { fmt.Printf("NOTIFY %s | %s\n", title, text) }
 func QuitTray()                                     { close(quit) }

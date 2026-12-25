@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -236,6 +237,10 @@ func (s *Server) routes() http.Handler {
 		}
 		return a.MakeClip(r.PathValue("id"), in.Start, in.End, in.Name)
 	})
+	do("POST /api/sessions/{id}/hunts/{hunt}/save", func(r *http.Request) (any, error) {
+		return a.SaveHunt(r.PathValue("id"), r.PathValue("hunt"))
+	})
+	do("POST /api/record/keep", func(r *http.Request) (any, error) { return nil, a.KeepHunt() })
 	do("POST /api/sessions/{id}/hunts", func(r *http.Request) (any, error) {
 		in, err := body[struct {
 			Start, End float64
@@ -365,6 +370,15 @@ func (s *Server) routes() http.Handler {
 			return
 		}
 		serveVideo(w, r, x.Video())
+	})
+	m.HandleFunc("GET /media/{id}/clip/{n}", func(w http.ResponseWriter, r *http.Request) {
+		x, ok := a.Store().Get(r.PathValue("id"))
+		n, err := strconv.Atoi(r.PathValue("n"))
+		if !ok || err != nil || n < 0 || n >= len(x.Clips) {
+			http.NotFound(w, r)
+			return
+		}
+		serveVideo(w, r, x.Clips[n].File)
 	})
 	m.HandleFunc("GET /media/test", func(w http.ResponseWriter, r *http.Request) { serveVideo(w, r, a.TestPath()) })
 	m.HandleFunc("GET /pictures/{id}/{name}", func(w http.ResponseWriter, r *http.Request) {

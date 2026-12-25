@@ -218,8 +218,12 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	if _, err := platform.ParseHotkey(n.HotMark); err != nil {
 		return err
 	}
-	if n.HotRecord != "" && strings.EqualFold(n.HotRecord, n.HotMark) {
-		return errors.New("the two hotkeys must be different")
+	if _, err := platform.ParseHotkey(n.HotSave); err != nil {
+		return err
+	}
+	same := func(x, y string) bool { return x != "" && strings.EqualFold(x, y) }
+	if same(n.HotRecord, n.HotMark) || same(n.HotRecord, n.HotSave) || same(n.HotMark, n.HotSave) {
+		return errors.New("each hotkey must be different")
 	}
 	if n.MinFreeGB < 2 {
 		n.MinFreeGB = 2

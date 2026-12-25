@@ -33,6 +33,7 @@ type TrayActions struct {
 	TogglePaus func()
 	OpenFolder func()
 	Bookmark   func()
+	KeepHunt   func()
 	Quit       func()
 }
 

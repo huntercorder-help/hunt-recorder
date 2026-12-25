@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -206,7 +207,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	var scanOf []int
 	for i, h := range rep.Hunts {
 		x := library.Hunt{ID: fmt.Sprintf("%s-%d", s.ID, int(h.Start*10)), Outcome: h.Outcome, ClearMs: h.ClearMs, Start: h.Start, End: h.End,
-			Results: h.Results, Done: h.Done, Exact: h.Exact, Conf: h.Conf, Stars: h.Stars, Faints: h.Faints, Party: h.Party, Hits: h.Hits, Seen: h.HealthSeen, Sig: h.Sig, Weapon: set.Weapon}
+			Results: h.Results, Done: h.Done, Stop: h.Stop, Exact: h.Exact, Conf: h.Conf, Stars: h.Stars, Faints: h.Faints, Party: h.Party, Hits: h.Hits, Seen: h.HealthSeen, Sig: h.Sig, Weapon: set.Weapon}
 		if x.Hits == nil {
 			x.Hits = []analyze.Hit{}
 		}
@@ -272,6 +273,8 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	if first && s.Source == "recorded" {
 		a.announce(done)
 	}
+	step("Saving your hunts", 0.995)
+	a.saveMarked(s.ID)
 	return nil
 }
 
@@ -473,6 +476,31 @@ func (a *App) MakeClip(id string, from, to float64, name string) (*library.Clip,
 	if to-from < 0.5 {
 		return nil, errors.New("the clip is too short")
 	}
+	c, err := a.writeClip(name, func(out string) error {
+		if b, err := tools.Command(a.ctx, true, ClipArgs(s.Video(), from, to, out)...).CombinedOutput(); err != nil {
+			return errors.New(strings.TrimSpace(string(b)))
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	c.Start, c.End = from, to
+	_, err = a.store.Update(id, func(x *library.Session) error { addClip(x, *c); return nil })
+	a.Log.Printf("clip %s (%.1f to %.1f s)", c.File, from, to)
+	a.changed()
+	return c, err
+}
+
+// addClip notes a new clip. One that had the same file is gone from the disk.
+func addClip(x *library.Session, c library.Clip) {
+	x.Clips = append(slices.DeleteFunc(x.Clips, func(o library.Clip) bool { return o.File == c.File }), c)
+}
+
+// writeClip finds a free file name for a clip and lets write fill the file.
+func (a *App) writeClip(name string, write func(out string) error) (*library.Clip, error) {
+	a.naming.Lock() // two clips made at once must not pick the same name
+	defer a.naming.Unlock()
 	dir := a.ClipDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
@@ -488,20 +516,15 @@ func (a *App) MakeClip(id string, from, to float64, name string) (*library.Clip,
 		}
 		out = filepath.Join(dir, fmt.Sprintf("%s (%d).mp4", name, i))
 	}
-	cmd := tools.Command(a.ctx, true, ClipArgs(s.Video(), from, to, out)...)
-	if b, err := cmd.CombinedOutput(); err != nil {
+	if err := write(out); err != nil {
 		os.Remove(out)
-		return nil, fmt.Errorf("the clip could not be made: %s", strings.TrimSpace(string(b)))
+		return nil, fmt.Errorf("the video could not be made: %w", err)
 	}
 	st, err := os.Stat(out)
 	if err != nil {
 		return nil, err
 	}
-	c := library.Clip{File: out, Name: strings.TrimSuffix(filepath.Base(out), ".mp4"), Start: from, End: to, Made: time.Now(), Size: st.Size()}
-	_, err = a.store.Update(id, func(x *library.Session) error { x.Clips = append(x.Clips, c); return nil })
-	a.Log.Printf("clip %s (%.1f to %.1f s)", out, from, to)
-	a.changed()
-	return &c, err
+	return &library.Clip{File: out, Name: strings.TrimSuffix(filepath.Base(out), ".mp4"), Made: time.Now(), Size: st.Size()}, nil
 }
 
 // ClipArgs cuts at the keyframe just before the wanted start. Recordings have

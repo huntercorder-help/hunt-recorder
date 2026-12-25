@@ -34,6 +34,7 @@ const (
 type Mark struct {
 	T     float64 `json:"t"`
 	Label string  `json:"label"`
+	Save  bool    `json:"save,omitempty"` // the hunt here is still to be saved as its own video
 }
 
 // Hunt is one attempt at a quest, as stored and shown.
@@ -47,6 +48,7 @@ type Hunt struct {
 	End      float64          `json:"end"`
 	Results  float64          `json:"results,omitempty"`
 	Done     float64          `json:"done,omitempty"`
+	Stop     float64          `json:"stop,omitempty"` // when the result pages are gone and the screen is blank
 	Exact    bool             `json:"exact"`
 	Conf     float64          `json:"conf,omitempty"`
 	Stars    int              `json:"stars,omitempty"`
@@ -343,6 +345,25 @@ func (s *Store) Quests() []Quest {
 }
 
 func (s *Store) saveQuests() error { return WriteJSON(filepath.Join(s.data, "quests.json"), s.quests) }
+
+// QuestName is the name of the quest that looks like sig, or "". Unlike
+// MatchQuest it never changes the quest book.
+func (s *Store) QuestName(sig vision.Signature, hasSig bool, stars int) string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	name, top := "", analyze.SameTitle
+	for _, q := range s.quests {
+		if !hasSig || stars > 0 && q.Stars > 0 && stars != q.Stars {
+			continue
+		}
+		for _, k := range q.Sigs {
+			if v := k.Similarity(sig); v >= top {
+				name, top = q.Name, v
+			}
+		}
+	}
+	return name
+}
 
 // MatchQuest finds the quest a result belongs to, first by how the name looks
 // and then by the text that was read, and adds a new entry when there is none.

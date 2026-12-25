@@ -72,8 +72,8 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
   });
 
   if (!s) return <main className="page empty"><h1>This recording is gone</h1><p>It may have been deleted or its folder moved.</p><div className="row"><button className="btn main" onClick={() => go("")}>Back to recordings</button></div></main>;
-  const view: Range = whole || !h ? { a: 0, b: Math.max(1, s.duration) } : { a: Math.max(0, h.start - 4), b: Math.min(s.duration, Math.max(h.done || 0, h.end) + 5) };
-  const huntRange = (x: Hunt): Range => ({ a: Math.max(0, x.start - 3), b: Math.min(s.duration, Math.max(x.done || 0, x.end) + 2) });
+  const view: Range = whole || !h ? { a: 0, b: Math.max(1, s.duration) } : { a: Math.max(0, h.start - 4), b: Math.min(s.duration, (h.stop || Math.max(h.done || 0, h.end) + 3) + 2) };
+  const huntRange = (x: Hunt): Range => ({ a: Math.max(0, x.start - 3), b: Math.min(s.duration, x.stop ? x.stop + 0.3 : Math.max(x.done || 0, x.end) + 4) });
   const saveClip = async () => {
     if (!clip) return;
     setSaving(true);
@@ -84,6 +84,13 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
       setClip(null);
       tell(<>Clip saved, {sizeText(c.size)}. <button className="link" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}>Show file</button></>);
     }
+  };
+  const saveHunt = async () => {
+    if (!h) return;
+    setSaving(true);
+    const c = await act(() => api<Clip>("POST", `sessions/${sid}/hunts/${h.id}/save`));
+    setSaving(false);
+    if (c) tell(<>Saved as its own video, {sizeText(c.size)}. <button className="link" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}>Show file</button></>);
   };
   const inside = h && time >= h.start - 0.02 && time <= (h.done || h.end) + 0.5;
   const questMs = h ? Math.max(0, Math.min(time - h.start, h.clearMs ? h.clearMs / 1000 : h.end - h.start)) * 1000 : 0;
@@ -107,7 +114,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
           {s.videoGone ? null : clip ? (
             <><button className="btn" onClick={() => setClip(null)}>Cancel</button><button className="btn main" disabled={saving} onClick={saveClip}>{saving ? "Saving" : `Save clip, ${lengthText(clip.b - clip.a)}`}</button></>
           ) : (
-            <button className="btn" onClick={() => { setWhole(false); setClip(h ? huntRange(h) : { a: time, b: Math.min(s.duration, time + 30) }); }}>Make a clip</button>
+             <button className="btn" title="Choose a part and save it as a video" onClick={() => { setWhole(false); setClip(h ? huntRange(h) : { a: time, b: Math.min(s.duration, time + 30) }); }}>Make a clip</button>
           )}
         </div>
         <Timeline st={st} s={s} data={data} view={view} best={best} current={h?.id} video={video} clip={clip} onClip={setClip} onSeek={seek} onPick={(x) => (x.id === h?.id ? seek(x.start) : go(`recording/${sid}/${x.id}`))} />
@@ -117,7 +124,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
         </div>
       </div>
       <aside className="side">
-        {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
+        {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
         <section className="others">
           <h2>{count(s.hunts.length, "try", "tries")} in this recording</h2>
           <p className="dim small">{s.gameName}, {dayIn(new Date(s.began))} {timeText(new Date(s.began))}, {s.width}&times;{s.height}</p>
@@ -127,7 +134,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
             </button></li>
           ))}</ul>
           {!s.videoGone && <ManualHunt s={s} time={time} />}
-          {!!s.clips.length && <><h2>Clips</h2><ul>{s.clips.map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span>{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
+          {!!s.clips.length && <><h2>Saved videos</h2><ul>{s.clips.map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span>{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
           {s.warnings?.map((w) => <p key={w} className="warn small">{w}</p>)}
         </section>
       </aside>
@@ -137,7 +144,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
 
 export const Svg = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="currentColor" /></svg>;
 
-function Details({ st, s, h, best, go }: { st: State; s: Session; h: Hunt; best: Set<string>; go: (to: string) => void }) {
+function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session; h: Hunt; best: Set<string>; go: (to: string) => void; saving: boolean; onSave: () => void }) {
   const act = useAct();
   const [dlg, setDlg] = useState<"" | "quest" | "result" | "delete">("");
   const [note, setNote] = useState(h.note || "");
@@ -165,6 +172,7 @@ function Details({ st, s, h, best, go }: { st: State; s: Session; h: Hunt; best:
       ) : <p className="outcome"><i className={h.outcome} />{outcomeText(h)} after {lengthText(h.end - h.start)}</p>}
       <div className="row wrap">
         {!!h.clearMs && rival && !s.videoGone && !rival.s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${rival.s.id}/${rival.h.id}`)}>Compare both runs</button>}
+        {!s.videoGone && <button className="btn" disabled={saving} onClick={onSave} title="The whole hunt with its result, as its own video">{saving ? "Saving" : "Save this hunt"}</button>}
         <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>
       </div>
       <dl className="facts">

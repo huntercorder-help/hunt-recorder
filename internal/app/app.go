@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.2.0"
+const Version = "1.3.0"
 
 // App is the running program.
 type App struct {
@@ -53,6 +54,8 @@ type App struct {
 	update   Update
 	shown    time.Time    // when the window was last asked for
 	clips    atomic.Int32 // clips being written
+	keeping  sync.Mutex   // held while a hunt is saved on request
+	naming   sync.Mutex   // held while a clip is given its file name
 	tidyNow  atomic.Bool  // the player just changed how long videos are kept
 	subs     map[chan string]struct{}
 	ocr      OCRState
@@ -584,6 +587,7 @@ func (a *App) finish(id, note string, byHand bool) {
 		a.Enqueue(id, false)
 		return
 	}
+	a.saveMarked(id)
 	a.notify("Recording saved", fmt.Sprintf("%s, %d min", s.GameName, int(m.Duration/60+0.5)))
 	a.changed()
 }
@@ -611,20 +615,37 @@ func (a *App) discard(s *library.Session) {
 
 // Bookmark marks the current moment.
 func (a *App) Bookmark(label string) error {
+	_, _, err := a.mark(library.Mark{Label: label})
+	return err
+}
+
+// KeepHunt asks for the hunt being played, or the one just finished, to be
+// saved as its own video.
+func (a *App) KeepHunt() error {
+	l, t, err := a.mark(library.Mark{Label: "Save this hunt", Save: true})
+	if err != nil {
+		return err
+	}
+	a.notify("Saving this hunt", "The video will be in Hunt Recorder shortly.")
+	go a.keepNow(l, t)
+	return nil
+}
+
+func (a *App) mark(m library.Mark) (*live, float64, error) {
 	a.mu.Lock()
 	l := a.rec
 	a.mu.Unlock()
 	if l == nil {
-		return fmt.Errorf("nothing is being recorded")
+		return nil, 0, fmt.Errorf("nothing is being recorded")
 	}
-	t := l.r.Elapsed().Seconds()
+	m.T = l.r.Elapsed().Seconds()
 	_, err := a.store.Update(l.id, func(x *library.Session) error {
-		x.Marks = append(x.Marks, library.Mark{T: t, Label: label})
+		x.Marks = append(x.Marks, m)
 		return nil
 	})
-	a.Log.Printf("bookmark at %.1f s", t)
+	a.Log.Printf("bookmark at %.1f s, save %v", m.T, m.Save)
 	a.changed()
-	return err
+	return l, m.T, err
 }
 
 // SetPaused turns automatic recording off until the app restarts.
@@ -648,9 +669,10 @@ func (a *App) applyHotkeys() {
 	a.mu.Lock()
 	r, e1 := platform.ParseHotkey(a.set.HotRecord)
 	m, e2 := platform.ParseHotkey(a.set.HotMark)
+	k, e3 := platform.ParseHotkey(a.set.HotSave)
 	a.mu.Unlock()
-	if e1 != nil || e2 != nil {
-		a.Log.Printf("hotkeys: %v %v", e1, e2)
+	if err := errors.Join(e1, e2, e3); err != nil {
+		a.Log.Printf("hotkeys: %v", err)
 	}
-	platform.SetHotkeys(r, m)
+	platform.SetHotkeys(r, m, k)
 }

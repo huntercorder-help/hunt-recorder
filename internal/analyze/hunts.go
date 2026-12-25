@@ -23,6 +23,7 @@ type Hunt struct {
 	End     float64 // when the quest clock stopped
 	Results float64 // when the result panel appeared, 0 if none
 	Done    float64 // when the result panel closed
+	Stop    float64 // when the screen goes blank after the result, 0 if unknown
 	ClearMs int
 	Conf    float64
 	Stars   int
@@ -68,6 +69,17 @@ func Run(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, prog
 			return nil, err
 		}
 		h[i].Hits, h[i].HealthSeen = FindHits(s, h[i].Start, h[i].End)
+		if h[i].Outcome == Unfinished {
+			continue
+		}
+		next := 0.0
+		if i+1 < len(h) {
+			next = h[i+1].Start
+		}
+		from, to := StopWindow(h[i].Done, h[i].End, next, m.Duration)
+		if h[i].Stop, err = FirstBlank(ctx, t, file, from, to); err != nil {
+			return nil, err
+		}
 	}
 	return &Report{Samples: s, Hunts: h}, nil
 }
