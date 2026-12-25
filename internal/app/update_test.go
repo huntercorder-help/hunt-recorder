@@ -25,15 +25,15 @@ func TestUpdate(t *testing.T) {
 	}))
 	defer srv.Close()
 	releaseAPI = srv.URL + "/"
-	if u := lookUp(context.Background(), "me/hunt"); u.Version != "99.0.0" || u.URL != "https://github.com/me/hunt/releases/latest" {
+	if u := lookUp(context.Background(), "me/hunt", false); u.Version != "99.0.0" || u.URL != "https://github.com/me/hunt/releases" {
 		t.Errorf("%+v", u)
 	}
 	tag = "v" + Version
-	if u := lookUp(context.Background(), "me/hunt"); u.Version != "" || !u.Checked {
+	if u := lookUp(context.Background(), "me/hunt", false); u.Version != "" || !u.Checked {
 		t.Errorf("same version offered: %+v", u)
 	}
 	findTool = func() string { return "" }
-	if code = 404; lookUp(context.Background(), "me/hunt").Error == "" {
+	if code = 404; lookUp(context.Background(), "me/hunt", false).Error == "" {
 		t.Error("missing release not reported")
 	}
 	if !newer("1.10.0", "1.9.9") || newer("1.0", "1.0.0") {

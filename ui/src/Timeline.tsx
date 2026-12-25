@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Tip, useWidth } from "./bits";
 import { clearText, posText } from "./format";
 import { tr } from "./i18n";
-import { BlockText, HuntTip, kindOf } from "./Tape";
+import { BlockText, HuntTip, kindOf, outcomeText } from "./Tape";
 import type { Hunt, Session, State, Timeline as Data } from "./types";
 
 export type Range = { a: number; b: number };
@@ -82,7 +82,7 @@ export function Timeline({ st, s, data, view, best, current, video, clip, onClip
           {hunts.map((h) => {
             const x = Math.max(-4, X(h.start)), width = Math.max(5, Math.min(w + 8, X(h.end)) - x - 2);
             return (
-              <button key={h.id} className={`block ${kindOf(h, best)}${current === h.id ? " current" : ""}`} style={{ left: x, width }} aria-label={h.clearMs ? clearText(h.clearMs) : h.outcome}
+              <button key={h.id} className={`block ${kindOf(h, best)}${current === h.id ? " current" : ""}`} style={{ left: x, width }} aria-label={h.clearMs ? clearText(h.clearMs) : outcomeText(h)}
                 onPointerDown={(e) => e.stopPropagation()} onClick={() => onPick(h)}
                 onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: Math.min(innerWidth, Math.max(0, e.clientX)), y: r.top }); }} onPointerLeave={() => setTip(null)}>
                 <BlockText st={st} h={h} width={width} size={13} />

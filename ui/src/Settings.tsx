@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { Confirm, useAct, useTell } from "./bits";
 import { sizeText, WEAPONS, weaponLabel } from "./format";
+import { ReportDialog } from "./Report";
 import type { Device, Settings as S, State } from "./types";
 
 /** Bytes per hour, by the same rule the recorder uses. */
@@ -19,6 +20,7 @@ export function useSave(st: State) {
 export function Settings({ st }: { st: State }) {
   const s = st.settings, save = useSave(st), act = useAct(), tell = useTell();
   const [dev, setDev] = useState<{ out: Device[]; in: Device[] } | null>(null);
+  const [report, setReport] = useState(false);
   const [extra, setExtra] = useState(s.extraGames.join(", "));
   useEffect(() => { api<{ out: Device[] | null; in: Device[] | null }>("GET", "devices").then((d) => setDev({ out: d.out || [], in: d.in || [] })).catch(() => setDev({ out: [], in: [] })); }, []);
   const last = st.sessions.find((x) => x.source === "recorded" && x.width);
@@ -64,6 +66,10 @@ export function Settings({ st }: { st: State }) {
         <Row label="Recordings folder" id="folder" help={st.folder}><button id="folder" className="btn" onClick={() => act(async () => { const { path } = await api<{ path: string }>("POST", "pick", { Kind: "folder" }); if (path) await api("PUT", "settings", { ...s, folder: path }); })}>Change folder</button></Row>
         <Row label="Stop recording when free space drops below" id="free" help={`${sizeText(st.freeBytes)} free now.`}><select id="free" value={s.minFreeGB} onChange={(e) => save({ minFreeGB: +e.target.value })}>{[4, 8, 20, 50, 100].map((n) => <option key={n} value={n}>{n} GB</option>)}</select></Row>
         <KeepRow st={st} />
+        <Row label="Backup of your records" id="backup" help="Times, quests, notes and graphs in one file, without the videos. Keep it on another drive or in the cloud, in case this PC breaks.">
+          <button id="backup" className="btn" onClick={() => act(async () => { const { file } = await api<{ file: string }>("POST", "backup"); if (file) tell(`Backup saved: ${file}`); })}>Save a backup</button>
+          <button className="btn" onClick={() => act(async () => { const r = await api<{ file: string; added?: number; known?: number }>("POST", "restore"); if (r.file) tell(r.added ? `${r.added} recordings restored, without their videos` : "Everything in that backup is already here"); })}>Restore a backup</button>
+        </Row>
       </Group>
       <Group title="Windows">
         <UpdateRow st={st} />
@@ -72,10 +78,11 @@ export function Settings({ st }: { st: State }) {
       </Group>
       <Group title="Check that it works">
         <TestRecording st={st} />
-        <Row label="Something is wrong?" id="diag" help="Copies a short technical report without your Windows user name. Paste it to whoever is helping you.">
-          <button id="diag" className="btn" onClick={() => act(async () => { const { text } = await api<{ text: string }>("GET", "diagnostics"); await navigator.clipboard.writeText(text); tell("Report copied"); })}>Copy report</button>
+        <Row label="Something is wrong?" id="diag" help="Describe it and add a short technical report, without your Windows user name. You see everything before you pass it on.">
+          <button id="diag" className="btn" onClick={() => setReport(true)}>Report a problem</button>
           <button className="btn" onClick={() => act(() => api("POST", "open", { What: "logs" }))}>Open log folder</button>
         </Row>
+        {report && <ReportDialog onClose={() => setReport(false)} />}
         <p className="dim small">Hunt Recorder {st.version}. FFmpeg {st.tools.version || "not installed"}{st.encoderLabels.length ? ` (${st.encoderLabels[0]})` : ""}. A fan-made tool, not made or approved by Capcom. It films the screen like any recorder: it never opens the game&#39;s program, memory or files, adds nothing to the game and never presses anything.</p>
       </Group>
     </main>
@@ -123,17 +130,21 @@ export function GameOnlyToggle({ st }: { st: State }) {
 /** New versions come from the project's releases on GitHub. */
 function UpdateRow({ st }: { st: State }) {
   const save = useSave(st), act = useAct(), u = st.update, repo = st.settings.updateRepo, auto = st.settings.autoUpdate;
-  const [v, setV] = useState(repo);
+  const [v, setV] = useState(repo), [ask, setAsk] = useState(false);
   useEffect(() => setV(repo), [repo]);
   const help = !repo ? "Off. Enter the project's address, such as name/hunt-recorder."
     : u.busy ? `Installing version ${u.version}.`
     : u.failed ? `Version ${u.version} was not installed. ${u.failed}`
     : u.error ? u.error
+    : u.version && u.version === st.settings.skipVersion ? `You went back from version ${u.version}. The next one installs as usual.`
     : u.version ? `Version ${u.version} is available.`
     : u.checked ? `${st.version} is the newest version.` : "Checking";
   return (
     <>
       <Toggle label="Install new versions by itself" on={auto} set={(autoUpdate) => save({ autoUpdate })}>Right after you open the app, or while its window is closed. Never while the game runs, or during a recording or analysis.</Toggle>
+      <Toggle label="Get test versions first" on={st.settings.testVersions} set={(testVersions) => save({ testVersions })}>For the person who publishes this app. Everyone else gets a version only once it is no longer marked as a pre-release.</Toggle>
+      {u.back && <Row label="Previous version" id="back" help="If a new version causes trouble. Your recordings and records stay."><button id="back" className="btn" disabled={u.busy} onClick={() => setAsk(true)}>{`Go back to ${u.back}`}</button></Row>}
+      {ask && <Confirm title={`Go back to version ${u.back}?`} action="Go back" onClose={() => setAsk(false)} onYes={() => act(() => api("POST", "update/back"))} text={`The app restarts. Version ${st.version} is not installed again by itself, only a newer one.`} />}
       <Row label="Look for updates on GitHub" id="repo" help={help}>
         <input id="repo" value={v} placeholder="name/hunt-recorder" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== repo && save({ updateRepo: v })} />
         {repo && <button className="btn" disabled={u.busy} onClick={() => act(() => api("POST", "update/check"))}>Check now</button>}
@@ -211,7 +222,7 @@ export function TestRecording({ st }: { st: State }) {
         {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
       {busy && <Sweep />}
       {t && !busy && t.ok && <video key={t.made} src={`/media/test?${t.made}`} controls muted />}
-      {t && !busy && !t.ok && <p className="warn small">{t.error}. Press Copy report in Settings and send it to whoever is helping you. An outdated graphics driver can also cause this.</p>}
+      {t && !busy && !t.ok && <p className="warn small">{t.error}. Press Report a problem in Settings and send the report to whoever is helping you. An outdated graphics driver can also cause this.</p>}
       {t && !busy && t.ok && t.error && <p className="warn small">{t.error}</p>}
     </div>
   );

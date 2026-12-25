@@ -1,4 +1,4 @@
-Hunt Recorder 1.4.0
+Hunt Recorder 1.5.0
 
 Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
 video: quest, clear time, faints, hits taken and personal bests.
@@ -6,7 +6,11 @@ video: quest, clear time, faints, hits taken and personal bests.
 
 Start
 
-1. Put this folder somewhere permanent, for example in Documents.
+The guide with pictures is in this folder, in English, Japanese and Traditional
+Chinese.
+
+1. If you unzipped this folder, put it somewhere permanent, for example in
+   Documents.
 2. Double-click HuntRecorder.exe. If Windows says "Windows protected your PC",
    choose "More info", then "Run anyway". It asks because the app is not signed.
 3. Follow the three steps on screen: download FFmpeg (about 110 MB, once),
@@ -22,14 +26,15 @@ If something goes wrong
 
 - Windows blocks the program: it is not signed, so Windows does not know it.
   "Windows protected your PC" has "More info", then "Run anyway". For any other
-  message see "Windows blocks the program" in source\README.md. Do not switch
-  your protection off for it.
+  message, ask the person who gave you the app. Do not switch your protection
+  off for it.
 - The test recording fails: update the graphics driver. If it still fails, set
   "What to capture" to "Whole screen" in Settings.
 - No sound: in Settings, pick the headphones or speakers you actually use.
 - A quest name or time is wrong: open the hunt and correct it there.
-- Anything else: Settings, "Copy report" makes a short technical report that
-  you can paste to whoever is helping you.
+- A new version causes trouble: Settings, "Go back".
+- Anything else: Settings, "Report a problem" makes a short technical report
+  that you can give to whoever is helping you. Nothing is sent by itself.
 
 
 Keep a hunt you are happy with
@@ -53,10 +58,13 @@ Good to know
 - New versions install by themselves, never while the game runs. Settings shows
   what to set up once for that, and can turn it off.
 - The app does not start with Windows. Open it before you play.
-- To remove the app, quit it from its icon next
-  to the clock, then delete this folder and the one above.
+- To remove the app, quit it from its icon next to the clock, then use Windows
+  Settings, Apps, Hunt Recorder. If you unzipped it instead, delete this folder
+  and the one above. Your recordings stay.
+- Settings, "Save a backup" keeps your times and records in one file.
 
-The complete source code and a longer guide (README.md) are in "source".
+The zip of this app also holds the complete source code and a longer guide
+(source\README.md).
 
 This is a fan-made tool. It is not made, approved or supported by Capcom, and
 it contains no game files, artwork or sounds. Monster Hunter Wilds is a

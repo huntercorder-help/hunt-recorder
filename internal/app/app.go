@@ -25,7 +25,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.4.0"
+const Version = "1.5.0"
 
 // App is the running program.
 type App struct {
@@ -149,7 +149,8 @@ func (a *App) Run() {
 	go a.checkOCR()
 	go a.worker()
 	go a.watchUpdates()
-	go a.dropOld()
+	go a.findPrevious()
+	go a.dailyBackup()
 	t := time.NewTicker(1500 * time.Millisecond)
 	defer t.Stop()
 	for {

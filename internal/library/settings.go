@@ -9,37 +9,39 @@ import (
 
 // Settings are the player's choices.
 type Settings struct {
-	Auto        bool               `json:"auto"`        // record whenever the game runs
-	Folder      string             `json:"folder"`      // where recordings go
-	Older       []string           `json:"older"`       // folders used before, still shown
-	Quality     string             `json:"quality"`     // compact, balanced, high
-	FPS         int                `json:"fps"`         //
-	Height      int                `json:"height"`      // 0 = same as the game
-	GameOnly    bool               `json:"gameOnly"`    // only the game's window and its own sound
-	UpdateRepo  string             `json:"updateRepo"`  // GitHub owner/name to look for new versions
-	AutoUpdate  bool               `json:"autoUpdate"`  // install them without asking
-	Method      string             `json:"method"`      // auto, window, screen
-	Sound       bool               `json:"sound"`       //
-	SoundDevice string             `json:"soundDevice"` // "" = Windows default
-	Mic         bool               `json:"mic"`         //
-	MicDevice   string             `json:"micDevice"`   //
-	MicGain     float64            `json:"micGain"`     //
-	Cursor      bool               `json:"cursor"`      //
-	Analyse     bool               `json:"analyse"`     // look for hunts in new recordings
-	Language    string             `json:"language"`    // language of the game's text
-	Weapon      string             `json:"weapon"`      // preselected for new hunts
-	HotRecord   string             `json:"hotRecord"`
-	HotMark     string             `json:"hotMark"`
-	HotSave     string             `json:"hotSave"`
-	UILanguage  string             `json:"uiLanguage"` // "" follows Windows
-	Popup       bool               `json:"popup"`      // show a small window after the save key
-	Notify      bool               `json:"notify"`
-	MinFreeGB   int                `json:"minFreeGB"` // stop recording below this
-	KeepDays    int                `json:"keepDays"`  // delete older videos; 0 = never
-	ExtraGames  []string           `json:"extraGames"`
-	SetupDone   bool               `json:"setupDone"`
-	Encoders    []string           `json:"encoders"` // found to work on this PC
-	Pipeline    *recorder.Pipeline `json:"pipeline"` // last one that worked
+	Auto         bool               `json:"auto"`         // record whenever the game runs
+	Folder       string             `json:"folder"`       // where recordings go
+	Older        []string           `json:"older"`        // folders used before, still shown
+	Quality      string             `json:"quality"`      // compact, balanced, high
+	FPS          int                `json:"fps"`          //
+	Height       int                `json:"height"`       // 0 = same as the game
+	GameOnly     bool               `json:"gameOnly"`     // only the game's window and its own sound
+	UpdateRepo   string             `json:"updateRepo"`   // GitHub owner/name to look for new versions
+	TestVersions bool               `json:"testVersions"` // also take releases marked as pre-release
+	SkipVersion  string             `json:"skipVersion"`  // the player went back from it, so do not install it again
+	AutoUpdate   bool               `json:"autoUpdate"`   // install them without asking
+	Method       string             `json:"method"`       // auto, window, screen
+	Sound        bool               `json:"sound"`        //
+	SoundDevice  string             `json:"soundDevice"`  // "" = Windows default
+	Mic          bool               `json:"mic"`          //
+	MicDevice    string             `json:"micDevice"`    //
+	MicGain      float64            `json:"micGain"`      //
+	Cursor       bool               `json:"cursor"`       //
+	Analyse      bool               `json:"analyse"`      // look for hunts in new recordings
+	Language     string             `json:"language"`     // language of the game's text
+	Weapon       string             `json:"weapon"`       // preselected for new hunts
+	HotRecord    string             `json:"hotRecord"`
+	HotMark      string             `json:"hotMark"`
+	HotSave      string             `json:"hotSave"`
+	UILanguage   string             `json:"uiLanguage"` // "" follows Windows
+	Popup        bool               `json:"popup"`      // show a small window after the save key
+	Notify       bool               `json:"notify"`
+	MinFreeGB    int                `json:"minFreeGB"` // stop recording below this
+	KeepDays     int                `json:"keepDays"`  // delete older videos; 0 = never
+	ExtraGames   []string           `json:"extraGames"`
+	SetupDone    bool               `json:"setupDone"`
+	Encoders     []string           `json:"encoders"` // found to work on this PC
+	Pipeline     *recorder.Pipeline `json:"pipeline"` // last one that worked
 }
 
 // UpdateSource is where new versions are published.

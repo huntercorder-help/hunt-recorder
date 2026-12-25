@@ -6,8 +6,10 @@ It only films the screen. It never opens the game's program, memory or files. Se
 
 ## Start
 
-1. Unzip the folder somewhere permanent, for example `Documents\HuntRecorder`.
-2. Double-click `HuntRecorder.exe`. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+Picture guides: [English](<docs/Guide English.pdf>), [日本語](<docs/Guide Japanese.pdf>), [繁體中文](<docs/Guide Traditional Chinese.pdf>).
+
+1. Download `HuntRecorder-Setup.exe` from the newest release. If you would rather not install anything, `HuntRecorder.zip` holds the same app: unzip it somewhere permanent.
+2. Open it. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), record a five-second test, pick your weapon.
 
 The app never adds itself to Windows startup, so open it before you play. After that, leave it in the tray next to the clock and start the game. Recording begins and ends with the game. When you quit, the hunts are analysed and the app tells you about clears and new bests.
@@ -28,7 +30,16 @@ If something is wrong, open the hunt and choose **Correct result** or **Rename o
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 
+## After a hunt
+
+- **Run report.** Hits, time spent healing and time on low health, next to your best other clear of the same quest, and one thing to try next. It is worked out from the health gauge alone, so it cannot see attacks, positions or openings.
+- **Result picture.** An image of the result to paste into a chat. The app draws it itself; the paused moment of your video can be its background if you turn that on.
+- **Compare both runs.** Two clears of a quest side by side.
+
 ## Good to know
+
+- **Backup.** Settings, **Save a backup** puts times, quests, notes and graphs in one file, without the videos. **Restore a backup** adds what is missing and changes nothing that is there. The app also keeps the last five days by itself in `%LOCALAPPDATA%\HuntRecorder\backups`, which does not help if the drive fails.
+- **Going back.** The version before the current one is kept. Settings, **Go back** switches to it, and the version you left is not installed again by itself.
 
 - **Videos from other recorders work too,** for example MP4 clips exported from Steam's game recorder. Use **Import a video**. They are analysed the same way and stay where they are.
 - **Keep the HUD on.** Health is read from the gauge, and the result screen must be shown long enough to be seen (a second is enough).
@@ -99,13 +110,14 @@ No tool can promise that an account is never suspended or that nobody ever compl
   - *An alert right after an update*: do not allow it. Turn off **Install new versions by itself** in Settings and update by hand until it is cleared up.
   - *"Smart App Control blocked an app"*: it blocks every unsigned program Windows does not know, and has no exception for a single one. Turning it off lowers the protection of the whole PC, so that is your decision. With recent Windows 11 updates you can turn it on again afterwards.
   - *A firewall question*: not expected, because the app takes no connections from outside your PC. You can refuse it.
-- **Anything else.** Settings, **Copy report** puts a short technical report on the clipboard. It leaves out your Windows user name.
+- **Anything else.** Settings, **Report a problem** shows a short technical report without your Windows user name, to copy or save. Nothing is sent by itself.
 
 ## Where things are
 
+- The app, if installed with the installer: `%LOCALAPPDATA%\Programs\Hunt Recorder`
 - Recordings and clips: `Videos\Hunt Recorder`, or the folder you chose. Each recording keeps its results next to it.
 - Settings, quest names, log, FFmpeg: `%LOCALAPPDATA%\HuntRecorder`
-- To remove the app: quit it from the tray, then delete its folder and the one above.
+- To remove the app: quit it from the tray, then Windows Settings, Apps, **Hunt Recorder**, Uninstall. It asks whether the settings should go too, and never touches recordings or clips. If you used the zip, delete its folder and `%LOCALAPPDATA%\HuntRecorder`.
 
 ## Building it yourself
 
@@ -143,4 +155,8 @@ Monster Hunter and Monster Hunter Wilds are trademarks of Capcom. This is a fan-
 1. Change `Version` in `internal/app/app.go`, run `go run ./tools/winres`, and push to `main`.
 2. Publish a release on GitHub with the tag `v` plus that version, for example `v1.2.0`.
 
-GitHub then builds the program (`.github/workflows/release.yml`) and attaches `HuntRecorder.zip`. Installed copies pick it up from there.
+GitHub then builds the program (`.github/workflows/release.yml`) and attaches `HuntRecorder.zip`, which installed copies pick up, and a few minutes later `HuntRecorder-Setup.exe` for new players. The installer is made with Inno Setup on a Windows machine at GitHub, which also installs and removes it once in each language.
+
+To try a version yourself first, tick **Set as a pre-release** when you publish. Only copies with **Get test versions first** turned on in Settings receive it. When it is fine, edit the release and untick the box, and everyone gets it.
+
+The picture guides are made by `tools/guide/build.py`.

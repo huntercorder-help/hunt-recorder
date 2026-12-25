@@ -273,3 +273,15 @@ dialog:has(video.clip) { width: min(1100px, 92vw); max-width: none; }
 :lang(ja) { font-family: "Fira Sans", "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", sans-serif; }
 .row.drop { margin: 16px 0 10px; }
 .runs td .link + .link { margin-left: 14px; }
+
+.report { margin: 20px 0 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+.report table { width: 100%; margin: 8px 0 6px; border-collapse: collapse; }
+.report th { padding: 4px 0; font-weight: 400; text-align: left; color: var(--ink-2); }
+.report td { padding: 4px 0 4px 10px; } .report td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.report .better { color: var(--health); } .report .worse { color: var(--fail-ink); }
+.report .next { margin: 10px 0; } .report .next b { display: block; }
+canvas.card { display: block; outline: 1px solid var(--line); width: 100%; height: auto; }
+dialog:has(canvas.card) { width: min(980px, 92vw); max-width: none; }
+.field.tall { display: block; } .field.tall textarea { display: block; width: 100%; margin-top: 6px; }
+pre.tech { max-height: 30vh; margin: 8px 0 0; padding: 10px 12px; overflow: auto; background: var(--deep); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }

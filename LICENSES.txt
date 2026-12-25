@@ -159,3 +159,9 @@ FFmpeg (https://ffmpeg.org)
 Not included. On first start the app downloads the "essentials" build made by
 Gyan Doshi (https://www.gyan.dev/ffmpeg/builds/), which is licensed under the
 GNU General Public License version 3. It runs as a separate program.
+
+======================================================================
+Inno Setup (https://jrsoftware.org)
+======================================================================
+HuntRecorder-Setup.exe is made with Inno Setup, Copyright (C) 1997-2026 Jordan
+Russell, portions Copyright (C) 2000-2026 Martijn Laan.

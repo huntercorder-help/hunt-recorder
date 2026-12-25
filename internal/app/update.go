@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"huntrecorder/internal/ffmpeg"
+	"huntrecorder/internal/library"
 	"huntrecorder/internal/platform"
 )
 
@@ -39,6 +40,8 @@ type Update struct {
 	Need    string `json:"need"`   // what the player has to do first: "tool", "login" or ""
 	Busy    bool   `json:"busy"`   // being downloaded or installed
 	Failed  string `json:"failed"` // why this version could not be installed
+	Test    bool   `json:"test"`   // published for trying out first
+	Back    string `json:"back"`   // the version before this one, if it can be returned to
 
 	file int64 // id of the download, 0 while GitHub is still building it
 	size int64
@@ -87,14 +90,14 @@ func newer(a, b string) bool {
 // CheckUpdate asks GitHub for the latest release.
 func (a *App) CheckUpdate() {
 	a.mu.Lock()
-	repo, auto, busy := a.set.UpdateRepo, a.set.AutoUpdate, a.update.Busy
+	repo, auto, tests, skip, busy := a.set.UpdateRepo, a.set.AutoUpdate, a.set.TestVersions, a.set.SkipVersion, a.update.Busy
 	a.mu.Unlock()
 	if busy {
 		return
 	}
 	u := Update{}
 	if repo != "" {
-		u = lookUp(a.ctx, repo)
+		u = lookUp(a.ctx, repo, tests)
 		if u.Error != "" {
 			a.Log.Printf("update check: %s", u.Error)
 		}
@@ -108,9 +111,10 @@ func (a *App) CheckUpdate() {
 	if !fresh {
 		u.Failed = a.update.Failed
 	}
+	u.Back = a.update.Back
 	a.update = u
 	a.mu.Unlock()
-	if fresh && !auto {
+	if fresh && !auto && u.Version != skip {
 		a.notify("Hunt Recorder "+u.Version+" is available", "Open the app to install it.")
 	}
 	a.changed()
@@ -215,10 +219,29 @@ func fetchPrivate(ctx context.Context, p, accept string, limit int64) ([]byte, e
 	return b, nil
 }
 
-func lookUp(ctx context.Context, repo string) Update {
+type release struct {
+	Tag    string `json:"tag_name"`
+	Draft  bool
+	Pre    bool `json:"prerelease"`
+	Assets []struct {
+		ID     int64
+		Name   string
+		Size   int64
+		State  string
+		Digest string
+	}
+}
+
+// lookUp finds the newest release. Only with tests does it count the ones that
+// were published for trying out.
+func lookUp(ctx context.Context, repo string, tests bool) Update {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	b, err := fetch(ctx, repo+"/releases/latest", "application/vnd.github+json", 4<<20)
+	where := "/releases/latest"
+	if tests {
+		where = "/releases?per_page=30"
+	}
+	b, err := fetch(ctx, repo+where, "application/vnd.github+json", 8<<20)
 	switch {
 	case errors.Is(err, errNoTool):
 		return Update{Need: "tool", Error: "The project is private or has no release. For a private one, set up GitHub's own program once."}
@@ -229,23 +252,27 @@ func lookUp(ctx context.Context, repo string) Update {
 	case err != nil:
 		return Update{Error: err.Error()}
 	}
-	var r struct {
-		Tag    string `json:"tag_name"`
-		Assets []struct {
-			ID     int64
-			Name   string
-			Size   int64
-			State  string
-			Digest string
+	var r release
+	if tests {
+		var all []release
+		if json.Unmarshal(b, &all) != nil {
+			return Update{Error: "GitHub's answer could not be read."}
 		}
+		for _, x := range all {
+			if !x.Draft && (r.Tag == "" || newer(x.Tag, r.Tag)) {
+				r = x
+			}
+		}
+	} else if json.Unmarshal(b, &r) != nil {
+		r.Tag = ""
 	}
-	if json.Unmarshal(b, &r) != nil || r.Tag == "" {
+	if r.Tag == "" {
 		return Update{Error: "GitHub's answer could not be read."}
 	}
 	u := Update{Checked: true}
 	if newer(r.Tag, Version) {
 		// The address is put together here, never taken from the answer.
-		u.Version, u.URL = strings.TrimPrefix(r.Tag, "v"), "https://github.com/"+repo+"/releases/latest"
+		u.Version, u.Test, u.URL = strings.TrimPrefix(r.Tag, "v"), r.Pre, "https://github.com/"+repo+"/releases"
 		for _, f := range r.Assets {
 			if h, ok := strings.CutPrefix(f.Digest, "sha256:"); ok && f.Name == packageName && f.State == "uploaded" {
 				u.file, u.size, u.hash = f.ID, f.Size, h
@@ -294,7 +321,7 @@ func (a *App) watchUpdates() {
 		}
 		a.mu.Lock()
 		u := a.update
-		ok := a.set.AutoUpdate && u.Version != "" && u.file != 0 && u.Failed == "" && !u.Busy && a.quietLocked() &&
+		ok := a.set.AutoUpdate && u.Version != "" && u.Version != a.set.SkipVersion && u.file != 0 && u.Failed == "" && !u.Busy && a.quietLocked() &&
 			(len(a.subs) == 0 && time.Since(a.shown) > 20*time.Second || len(a.subs) > 0 && time.Since(began) < 40*time.Second)
 		a.mu.Unlock()
 		if ok {
@@ -391,6 +418,7 @@ func (a *App) install(repo string, u Update) error {
 	if err != nil {
 		return err
 	}
+	a.keepPrevious()
 	a.Restart(exe, open)
 	return nil
 }
@@ -438,16 +466,12 @@ func stage(ctx context.Context, exe, version string, files map[string][]byte) (s
 		os.Remove(fresh)
 		return "", fmt.Errorf("The app's folder cannot be changed: %v", err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, fresh, "--version")
-	ffmpeg.Prepare(cmd, false)
-	out, err := cmd.Output()
+	got, err := askVersion(ctx, fresh)
 	if err != nil {
 		os.Remove(fresh)
 		return "", fmt.Errorf("Windows would not run the new version, so this one stays: %v", err)
 	}
-	if got := strings.TrimSpace(string(out)); got != version {
+	if got != version {
 		os.Remove(fresh)
 		return "", fmt.Errorf("The package holds version %q instead of %s, so this one stays.", got, version)
 	}
@@ -460,6 +484,16 @@ func stage(ctx context.Context, exe, version string, files map[string][]byte) (s
 		}
 	}
 	return fresh, nil
+}
+
+// askVersion lets a program say which version it is.
+func askVersion(ctx context.Context, exe string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "--version")
+	ffmpeg.Prepare(cmd, false)
+	out, err := cmd.Output()
+	return strings.TrimSpace(string(out)), err
 }
 
 func oldName(exe string) string { return strings.TrimSuffix(exe, ".exe") + ".old.exe" }
@@ -496,14 +530,100 @@ func (a *App) Updated() {
 	a.notify("Hunt Recorder was updated", "You now have version "+Version+".")
 }
 
-// dropOld deletes the previous version once this one has proved itself.
-func (a *App) dropOld() {
-	select {
-	case <-a.ctx.Done():
+// previous says which version the program next to this one is.
+type previous struct{ Version string }
+
+func (a *App) previousFile() string { return filepath.Join(a.Data, "previous.json") }
+
+// keepPrevious notes that this version is the one to go back to.
+func (a *App) keepPrevious() {
+	if err := library.WriteJSON(a.previousFile(), previous{Version}); err != nil {
+		a.Log.Printf("previous version: %v", err)
+	}
+}
+
+// findPrevious looks whether there is a version to go back to.
+func (a *App) findPrevious() {
+	exe, err := os.Executable()
+	if err != nil {
 		return
-	case <-time.After(time.Minute):
 	}
-	if exe, err := os.Executable(); err == nil {
-		os.Remove(oldName(exe))
+	old := oldName(exe)
+	if _, err := os.Stat(old); err != nil {
+		return
 	}
+	var p previous
+	if b, err := os.ReadFile(a.previousFile()); err != nil || json.Unmarshal(b, &p) != nil || p.Version == "" {
+		// Left by a version that did not write it down. Every version that can
+		// update itself answers this question.
+		if p.Version, err = askVersion(a.ctx, old); err != nil {
+			a.Log.Printf("previous version: %v", err)
+			return
+		}
+		library.WriteJSON(a.previousFile(), p)
+	}
+	if p.Version == Version {
+		return
+	}
+	a.mu.Lock()
+	a.update.Back = p.Version
+	a.mu.Unlock()
+	a.changed()
+}
+
+// GoBack returns to the version before this one and stays there until there is
+// something newer than this one.
+func (a *App) GoBack() error {
+	exe, err := os.Executable()
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	to, busy, quiet := a.update.Back, a.update.Busy, a.quietLocked()
+	a.mu.Unlock()
+	if to == "" {
+		return errors.New("there is no earlier version to go back to")
+	}
+	if busy || !quiet {
+		return errors.New("close the game and let the current work finish first")
+	}
+	b, err := os.ReadFile(oldName(exe))
+	if err != nil {
+		return err
+	}
+	fresh, err := stage(a.ctx, exe, to, map[string][]byte{programFile: b})
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	if !a.quietLocked() || a.Restart == nil {
+		a.mu.Unlock()
+		os.Remove(fresh)
+		return errNotNow
+	}
+	set := a.set
+	a.set.SkipVersion = Version
+	if newer("1.5.0", to) {
+		a.set.AutoUpdate = false // it would not know what to skip and come straight back
+	}
+	err = a.set.Save(a.Data)
+	if err == nil {
+		a.starting = true
+		if err = swap(exe, fresh); err != nil {
+			a.starting, a.set = false, set
+			a.set.Save(a.Data)
+		}
+	}
+	open := len(a.subs) > 0
+	a.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	a.Log.Printf("going back to version %s", to)
+	a.keepPrevious()
+	a.Restart(exe, open)
+	return nil
 }

@@ -95,7 +95,7 @@ func TestPrivateProject(t *testing.T) {
 	findTool = func() string { return gh }
 	run := func(script string) Update {
 		os.WriteFile(gh, []byte("#!/bin/sh\n"+script), 0o755)
-		return lookUp(context.Background(), "me/hunt")
+		return lookUp(context.Background(), "me/hunt", false)
 	}
 	if u := run("echo 'To get started, please run:  gh auth login' >&2; exit 4"); u.Need != "login" {
 		t.Errorf("not signed in: %+v", u)
@@ -112,7 +112,7 @@ func TestPrivateProject(t *testing.T) {
 		t.Errorf("package not found: %+v", u)
 	}
 	findTool = func() string { return "" }
-	if u := lookUp(context.Background(), "me/hunt"); u.Need != "tool" {
+	if u := lookUp(context.Background(), "me/hunt", false); u.Need != "tool" {
 		t.Errorf("no program: %+v", u)
 	}
 	if _, err := fetch(context.Background(), "x", "y", 1); !errors.Is(err, errNoTool) {

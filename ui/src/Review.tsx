@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { Clock, Confirm, Dialog, useAct, useTell } from "./bits";
 import { bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponLabel, weaponName } from "./format";
+import { ResultPicture } from "./ResultPicture";
+import { RunReport } from "./RunReport";
 import { kindOf, outcomeText, resultText } from "./Tape";
 import { Timeline, type Range } from "./Timeline";
 import type { Clip, Hunt, Outcome, Session, State, Timeline as Data } from "./types";
@@ -124,7 +126,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
         </div>
       </div>
       <aside className="side">
-        {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
+        {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} data={data} video={video} onSeek={seek} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
         <section className="others">
           <h2>{count(s.hunts.length, "try", "tries")} in this recording</h2>
           <p className="dim small">{s.gameName}, {dayIn(new Date(s.began))} {timeText(new Date(s.began))}, {s.width}&times;{s.height}</p>
@@ -144,9 +146,9 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
 
 export const Svg = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="currentColor" /></svg>;
 
-function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session; h: Hunt; best: Set<string>; go: (to: string) => void; saving: boolean; onSave: () => void }) {
+function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek }: { st: State; s: Session; h: Hunt; best: Set<string>; go: (to: string) => void; saving: boolean; onSave: () => void; data: Data | null; video: React.RefObject<HTMLVideoElement | null>; onSeek: (t: number) => void }) {
   const act = useAct();
-  const [dlg, setDlg] = useState<"" | "quest" | "result" | "delete">("");
+  const [dlg, setDlg] = useState<"" | "quest" | "result" | "delete" | "picture">("");
   const [note, setNote] = useState(h.note || "");
   const patch = (b: object, msg?: string) => act(() => api("PATCH", `sessions/${s.id}/hunts/${h.id}`, b), msg);
   const q = questOf(st, h), like = clearsLike(st, h);
@@ -174,8 +176,10 @@ function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session
       <div className="row wrap">
         {!!h.clearMs && rival && !s.videoGone && !rival.s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${rival.s.id}/${rival.h.id}`)}>Compare both runs</button>}
         {!s.videoGone && <button className="btn" disabled={saving} onClick={onSave} title="The whole hunt with its result, as its own video">{saving ? "Saving" : "Save this hunt"}</button>}
+        {!!h.clearMs && h.outcome === "clear" && <button className="btn" onClick={() => setDlg("picture")}>Result picture</button>}
         <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>
       </div>
+      {!!h.clearMs && h.outcome === "clear" && <RunReport h={h} data={data} other={rival} isBest={isBest} onSeek={onSeek} />}
       <dl className="facts">
         <dt><label htmlFor="weapon">Weapon</label></dt>
         <dd><select id="weapon" value={h.weapon || ""} onChange={(e) => patch({ Weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></dd>
@@ -185,6 +189,7 @@ function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session
         {!h.exact && <><dt>Start</dt><dd className="dim">Worked out from the clear time</dd></>}
       </dl>
       <textarea placeholder="Notes on this run" aria-label="Notes on this run" value={note} rows={2} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (h.note || "") && patch({ Note: note })} />
+      {dlg === "picture" && <ResultPicture st={st} s={s} h={h} best={isBest} data={data} video={video.current} onClose={() => setDlg("")} />}
       {dlg === "quest" && <QuestDialog st={st} s={s} h={h} onClose={() => setDlg("")} />}
       {dlg === "result" && <ResultDialog h={h} onSave={(b) => { setDlg(""); patch(b, "Result corrected"); }} onRemove={() => setDlg("delete")} onClose={() => setDlg("")} />}
       {dlg === "delete" && <Confirm title="Remove this hunt?" action="Remove hunt" text="It leaves the list and your records. The video is not touched." onClose={() => setDlg("")} onYes={() => act(async () => { await api("DELETE", `sessions/${s.id}/hunts/${h.id}`); go(`recording/${s.id}`); })} />}

@@ -22,6 +22,7 @@ import (
 
 	"huntrecorder/internal/analyze"
 	"huntrecorder/internal/app"
+	"huntrecorder/internal/i18n"
 	"huntrecorder/internal/library"
 	"huntrecorder/internal/platform"
 	"huntrecorder/internal/vision"
@@ -156,6 +157,23 @@ func (s *Server) routes() http.Handler {
 		return nil, a.UpdateSettings(in)
 	})
 	do("POST /api/update/check", func(r *http.Request) (any, error) { a.CheckUpdate(); return nil, nil })
+	do("POST /api/update/back", func(r *http.Request) (any, error) { return nil, a.GoBack() })
+	do("POST /api/backup", func(r *http.Request) (any, error) {
+		p, err := platform.PickPath(platform.PickFolder, i18n.T("Choose where to put the backup"))
+		if err != nil || p == "" {
+			return map[string]string{"file": ""}, err
+		}
+		p, err = a.Backup(p)
+		return map[string]string{"file": p}, err
+	})
+	do("POST /api/restore", func(r *http.Request) (any, error) {
+		p, err := platform.PickPath(platform.PickBackup, i18n.T("Choose a backup"))
+		if err != nil || p == "" {
+			return map[string]any{"file": ""}, err
+		}
+		added, known, err := a.Restore(p)
+		return map[string]any{"file": p, "added": added, "known": known}, err
+	})
 	do("POST /api/update/install", func(r *http.Request) (any, error) { return nil, a.InstallUpdate() })
 	do("GET /api/devices", func(r *http.Request) (any, error) {
 		out, in := a.SoundDevices()
@@ -177,7 +195,7 @@ func (s *Server) routes() http.Handler {
 		if in.Kind == "program" {
 			kind, title = platform.PickProgram, "Choose the game's program file"
 		}
-		p, err := platform.PickPath(kind, title)
+		p, err := platform.PickPath(kind, i18n.T(title))
 		return map[string]string{"path": p}, err
 	})
 	do("POST /api/import", func(r *http.Request) (any, error) {

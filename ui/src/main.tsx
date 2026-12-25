@@ -32,7 +32,7 @@ function App() {
         {!first && <StatusBar st={st} />}
       </header>
       {lost && <div className="banner bad">The connection to the app was lost. If it was closed, start it again.</div>}
-      {!first && st.update.version && <UpdateBanner st={st} />}
+      {!first && st.update.version && st.update.version !== st.settings.skipVersion && <UpdateBanner st={st} />}
       {!first && st.status.problem && <div className="banner bad">{st.status.problem} <a href="#/settings">Open settings</a></div>}
       {first ? <Setup st={st} />
         : page === "recording" && r[1] ? <Review key={r[1]} st={st} sid={r[1]} hid={r[2]} go={go} />
@@ -49,7 +49,7 @@ function UpdateBanner({ st }: { st: State }) {
   if (u.busy) return <div className="banner new">Installing version {u.version}. The window closes and opens again by itself.</div>;
   return (
     <div className="banner new">
-      {u.failed ? <>Version {u.version} was not installed. {u.failed} </> : <>Hunt Recorder {u.version} is available. {st.settings.autoUpdate ? "It installs by itself when you close this window. " : ""}</>}
+      {u.failed ? <>Version {u.version} was not installed. {u.failed} </> : <>{u.test ? `Test version ${u.version} is available. ` : `Hunt Recorder ${u.version} is available. `}{st.settings.autoUpdate ? "It installs by itself when you close this window. " : ""}</>}
       <button className="link" onClick={() => act(() => api("POST", "update/install"))}>{u.failed ? "Try again" : "Install now"}</button>{" "}
       <button className="link" onClick={() => api("POST", "open", { What: "update" })}>Open the download page</button>
     </div>

@@ -50,6 +50,7 @@ const (
 	PickVideo FileKind = iota
 	PickFolder
 	PickProgram
+	PickBackup
 )
 
 // GPUs lists graphics cards in the order FFmpeg numbers them.

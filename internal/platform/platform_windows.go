@@ -669,6 +669,9 @@ func pickPath(kind FileKind, title string) (string, error) {
 		if kind == PickProgram {
 			name, spec = wstr("Programs"), wstr("*.exe")
 		}
+		if kind == PickBackup {
+			name, spec = wstr("Hunt Recorder backup"), wstr("*.zip")
+		}
 		types := [1]struct{ name, spec *uint16 }{{name, spec}}
 		vcall(dlg, 4, 1, uintptr(unsafe.Pointer(&types)))
 		runtime.KeepAlive(name)

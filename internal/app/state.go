@@ -247,7 +247,7 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	}
 	a.mu.Lock()
 	old := a.set
-	n.Encoders, n.Older = old.Encoders, old.Older
+	n.Encoders, n.Older, n.SkipVersion = old.Encoders, old.Older, old.SkipVersion
 	n.Pipeline = old.Pipeline
 	if n.Method != old.Method || n.GameOnly != old.GameOnly {
 		n.Pipeline = nil
@@ -281,7 +281,7 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	if n.Language != old.Language {
 		go a.checkOCR()
 	}
-	if n.UpdateRepo != old.UpdateRepo {
+	if n.UpdateRepo != old.UpdateRepo || n.TestVersions != old.TestVersions {
 		go a.CheckUpdate()
 	}
 	if n.KeepDays != old.KeepDays {
