@@ -69,14 +69,6 @@ jobs:
         run: |
           Expand-Archive out/HuntRecorder.zip out
           ./tools/installer/build.ps1
-      - uses: actions/upload-artifact@v6
-        if: github.event_name == 'push'
-        with:
-          name: installer
-          path: |
-            out/pictures
-            out/HuntRecorder-Setup.exe
-          retention-days: 1
       - name: Attach the installer
         if: github.event_name == 'release'
         shell: pwsh

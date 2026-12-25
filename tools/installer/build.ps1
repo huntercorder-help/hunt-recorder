@@ -49,19 +49,22 @@ foreach ($lang in "en", "ja", "zh") {
   Write-Host "Installed, ran and removed: $lang"
 }
 
-# Pictures of the first page, to check the text by eye. Never a reason to fail.
-try {
-  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-  New-Item -ItemType Directory -Force "$root\out\pictures" | Out-Null
-  foreach ($lang in "en", "ja", "zh") {
-    Start-Process $setup -ArgumentList "/LANG=$lang"
-    Start-Sleep -Seconds 4
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $pic = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-    [System.Drawing.Graphics]::FromImage($pic).CopyFromScreen(0, 0, 0, 0, $pic.Size)
-    $pic.Save("$root\out\pictures\$lang.png")
-    Get-Process HuntRecorder-Setup* -ErrorAction SilentlyContinue | Stop-Process -Force
+# Opens the installer in each language and reads the text on its first page,
+# to see that nothing is garbled.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$expected = @{ en = "Put an icon on the desktop"; ja = "デスクトップにアイコンを作成する"; zh = "在桌面建立圖示|安裝 - Hunt Recorder|選擇附加工作|下一步|取消" }
+foreach ($lang in "en", "ja", "zh") {
+  Start-Process $setup -ArgumentList "/LANG=$lang"
+  $text = ""
+  for ($i = 0; $i -lt 20 -and $text -notlike "*Hunt Recorder*$($expected[$lang].Split('|')[0])*"; $i++) {
     Start-Sleep -Seconds 1
+    $w = Get-Process HuntRecorder-Setup* -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
+    if (-not $w) { continue }
+    $all = [System.Windows.Automation.AutomationElement]::FromHandle($w.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Subtree, [System.Windows.Automation.Condition]::TrueCondition)
+    $text = ($all | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique) -join " | "
   }
-} catch { Write-Host "No pictures: $_" }
+  Get-Process HuntRecorder-Setup* -ErrorAction SilentlyContinue | Stop-Process -Force
+  Write-Host "On screen ($lang): $text"
+  foreach ($e in $expected[$lang].Split("|")) { if (-not $text.Contains($e)) { throw "The installer does not show '$e' ($lang)" } }
+}
 exit 0
