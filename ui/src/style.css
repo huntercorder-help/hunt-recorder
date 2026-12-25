@@ -254,3 +254,8 @@ dialog::backdrop { background: rgb(10 14 13 / .66); }
 .sweep i { position: absolute; top: 0; height: 100%; width: 16%; border-radius: 3px; background: var(--clear); }
 .gap { margin-top: 10px; }
 .banner.new { background: var(--plate); }
+
+.steps-note { padding: 4px 0 14px; max-width: 62ch; }
+.steps-note p { margin: 6px 0; }
+.steps-note pre { margin: 6px 0; padding: 8px 12px; background: var(--plate); white-space: pre-wrap; user-select: all; }
+.banner .link + .link { margin-left: 14px; }

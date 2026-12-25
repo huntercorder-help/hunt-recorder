@@ -155,6 +155,7 @@ func (s *Server) routes() http.Handler {
 		return nil, a.UpdateSettings(in)
 	})
 	do("POST /api/update/check", func(r *http.Request) (any, error) { a.CheckUpdate(); return nil, nil })
+	do("POST /api/update/install", func(r *http.Request) (any, error) { return nil, a.InstallUpdate() })
 	do("GET /api/devices", func(r *http.Request) (any, error) {
 		out, in := a.SoundDevices()
 		return map[string]any{"out": out, "in": in}, nil

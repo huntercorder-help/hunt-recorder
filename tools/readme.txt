@@ -1,0 +1,54 @@
+Hunt Recorder 1.2.0
+
+Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
+video: quest, clear time, faints, hits taken and personal bests.
+
+
+Start
+
+1. Put this folder somewhere permanent, for example in Documents.
+2. Double-click HuntRecorder.exe. If Windows says "Windows protected your PC",
+   choose "More info", then "Run anyway". It asks because the app is not signed.
+3. Follow the three steps on screen: download FFmpeg (about 110 MB, once),
+   record a five-second test, pick your weapon.
+
+Then leave it next to the clock and start the game. Recording begins and ends
+with the game. The hunts are analysed after you quit.
+
+You need Windows 10 (version 2004 or later) or Windows 11.
+
+
+If something goes wrong
+
+- Windows blocks the program: it is not signed, so Windows does not know it.
+  "Windows protected your PC" has "More info", then "Run anyway". For any other
+  message see "Windows blocks the program" in source\README.md. Do not switch
+  your protection off for it.
+- The test recording fails: update the graphics driver. If it still fails, set
+  "What to capture" to "Whole screen" in Settings.
+- No sound: in Settings, pick the headphones or speakers you actually use.
+- A quest name or time is wrong: open the hunt and correct it there.
+- Anything else: Settings, "Copy report" makes a short technical report that
+  you can paste to whoever is helping you.
+
+
+Good to know
+
+- The app only films the screen. It never opens the game's program, memory or
+  files, never draws over the game and never presses anything.
+- It records only the game's window and sound (Windows 11). Voice chat inside
+  the game is part of that, so get the OK of the people you talk to there.
+- If you post videos, follow https://www.capcom.com/video-policy
+- Recordings are in Videos\Hunt Recorder. Settings, quest names and FFmpeg are
+  in %LOCALAPPDATA%\HuntRecorder.
+- New versions install by themselves, never while the game runs. Settings shows
+  what to set up once for that, and can turn it off.
+- The app does not start with Windows. Open it before you play.
+- To remove the app, quit it from its icon next
+  to the clock, then delete this folder and the one above.
+
+The complete source code and a longer guide (README.md) are in "source".
+
+This is a fan-made tool. It is not made, approved or supported by Capcom, and
+it contains no game files, artwork or sounds. Monster Hunter Wilds is a
+trademark of Capcom. Software by others in this app is listed in LICENSES.txt.

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"slices"
@@ -24,9 +25,19 @@ type contact struct{ Addr, Token, Version string }
 func contactFile() string { return filepath.Join(platform.DataDir(), "running.json") }
 
 func main() {
+	if slices.Contains(os.Args[1:], "--version") {
+		fmt.Println(app.Version) // asked by the previous version before it steps aside
+		return
+	}
 	platform.Setup()
 	background := slices.Contains(os.Args[1:], "--background")
-	if !platform.FirstInstance() {
+	updated := slices.Contains(os.Args[1:], "--updated")
+	first := platform.FirstInstance()
+	for i := 0; updated && !first && i < 150; i++ { // the previous version is closing
+		time.Sleep(200 * time.Millisecond)
+		first = platform.FirstInstance()
+	}
+	if !first {
 		if !background {
 			wakeOther()
 		}
@@ -48,6 +59,7 @@ func main() {
 	defer os.Remove(contactFile())
 
 	open := func() {
+		a.Showing()
 		if err := platform.OpenUI(srv.URL(), filepath.Join(a.Data, "window")); err != nil {
 			a.Log.Printf("opening the window: %v", err)
 		}
@@ -57,7 +69,24 @@ func main() {
 		a.Shutdown()
 		platform.QuitTray()
 	}
+	var next *exec.Cmd
+	a.Restart = func(exe string, show bool) {
+		next = exec.Command(exe, "--updated")
+		if !show {
+			next.Args = append(next.Args, "--background")
+		}
+		next.Dir = filepath.Dir(exe)
+		go func() {
+			if show {
+				platform.CloseUI()
+			}
+			quit()
+		}()
+	}
 	go a.Run()
+	if updated {
+		go a.Updated()
+	}
 	if !background {
 		go open()
 	}
@@ -83,6 +112,11 @@ func main() {
 		a.Log.Printf("tray: %v", err)
 		platform.Alert("Hunt Recorder", fmt.Sprintf("The icon next to the clock could not be shown: %v", err))
 		a.Shutdown()
+	}
+	if next != nil {
+		if err := next.Start(); err != nil {
+			a.Log.Printf("starting the new version: %v", err)
+		}
 	}
 }
 

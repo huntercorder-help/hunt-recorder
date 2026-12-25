@@ -32,6 +32,7 @@ func TestUpdate(t *testing.T) {
 	if u := lookUp(context.Background(), "me/hunt"); u.Version != "" || !u.Checked {
 		t.Errorf("same version offered: %+v", u)
 	}
+	findTool = func() string { return "" }
 	if code = 404; lookUp(context.Background(), "me/hunt").Error == "" {
 		t.Error("missing release not reported")
 	}

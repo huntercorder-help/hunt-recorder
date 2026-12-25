@@ -16,6 +16,7 @@ type Settings struct {
 	Height      int                `json:"height"`      // 0 = same as the game
 	GameOnly    bool               `json:"gameOnly"`    // only the game's window and its own sound
 	UpdateRepo  string             `json:"updateRepo"`  // GitHub owner/name to look for new versions
+	AutoUpdate  bool               `json:"autoUpdate"`  // install them without asking
 	Method      string             `json:"method"`      // auto, window, screen
 	Sound       bool               `json:"sound"`       //
 	SoundDevice string             `json:"soundDevice"` // "" = Windows default
@@ -37,9 +38,12 @@ type Settings struct {
 	Pipeline    *recorder.Pipeline `json:"pipeline"` // last one that worked
 }
 
+// UpdateSource is where new versions are published.
+const UpdateSource = "kkwok0915-a11y/mhwilds-video-record-tool"
+
 // DefaultSettings are used on first start.
 func DefaultSettings(folder string) Settings {
-	return Settings{Auto: true, GameOnly: true, Analyse: true, Folder: folder, Quality: "balanced", FPS: 60, Method: "auto", Sound: true, MicGain: 1,
+	return Settings{Auto: true, UpdateRepo: UpdateSource, AutoUpdate: true, GameOnly: true, Analyse: true, Folder: folder, Quality: "balanced", FPS: 60, Method: "auto", Sound: true, MicGain: 1,
 		Language: "zh-Hant", HotRecord: "Ctrl+Shift+F10", HotMark: "Ctrl+Shift+F9", Notify: true, MinFreeGB: 8, ExtraGames: []string{}}
 }
 
@@ -48,6 +52,10 @@ func LoadSettings(data, folder string) Settings {
 	s := DefaultSettings(folder)
 	if readJSON(filepath.Join(data, "settings.json"), &s) != nil {
 		return DefaultSettings(folder)
+	}
+	var seen struct{ AutoUpdate *bool }
+	if readJSON(filepath.Join(data, "settings.json"), &seen) == nil && seen.AutoUpdate == nil && s.UpdateRepo == "" {
+		s.UpdateRepo = UpdateSource // from before 1.2, when there was nothing to enter
 	}
 	if s.Folder == "" {
 		s.Folder = folder

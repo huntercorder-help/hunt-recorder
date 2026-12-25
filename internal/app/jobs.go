@@ -454,6 +454,8 @@ func (a *App) ClipDir() string { return filepath.Join(a.store.Root, "Clips") }
 
 // MakeClip copies part of a recording into an MP4 file without re-encoding.
 func (a *App) MakeClip(id string, from, to float64, name string) (*library.Clip, error) {
+	a.clips.Add(1)
+	defer a.clips.Add(-1)
 	s, ok := a.store.Get(id)
 	if !ok {
 		return nil, library.ErrNotFound

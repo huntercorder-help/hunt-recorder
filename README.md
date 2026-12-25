@@ -35,7 +35,8 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 - **Quest names in Traditional Chinese** need Windows' text recognition for that language. It is there if 繁體中文 is one of your Windows languages. Otherwise add it under Settings, Time & language, Language & region. Without it you name each quest once and it is recognised from then on.
 - **Space.** Roughly 14 GB per hour at 1440p60 with the balanced setting. Settings has a smaller quality and can delete old videos by itself while keeping all times. It is off unless you turn it on.
 - **Only the game.** By default the video holds just the game's window and the game's own sound. Discord, music and other windows stay out. If the game's own sound cannot be had, the video is silent and the app says so; it never switches to recording everything by itself. This needs Windows 11. On Windows 10, turn **Record only the game** off in Settings.
-- **Updates.** The app can look once a day whether a GitHub project has a newer release, and tell you. Enter the project in Settings. It opens the download page but never replaces itself.
+- **Updates.** The app looks for a newer release of this GitHub project when it starts and every six hours, and installs it by itself: right after you open the app, or while its window is closed. It never does so while the game runs or during a recording or analysis. The download is compared with GitHub's checksum, and the new version has to start correctly before it replaces the old one. Settings can turn this off.
+- **Updates from a private project** go through GitHub's own program, which you set up once. This app never sees your password or key. In Terminal, run `winget install --id GitHub.cli`, open Terminal again, and run `gh auth login -h github.com -p https -w`.
 - **HDR.** Recordings are standard range. If colours look washed out, turn HDR off in the game while recording.
 - **Rules for submitted runs.** The recording is one uncut file per game session, and **Make a clip** copies a part without re-encoding, from a moment before the quest starts to the end of the result screen.
 
@@ -90,8 +91,9 @@ No tool can promise that an account is never suspended or that nobody ever compl
 - **Windows blocks the program.** It is not signed, so Windows does not know it. Do not switch your protection off for it. What to do depends on the message:
   - *"Windows protected your PC"*: choose **More info**, then **Run anyway**. If there is no such button, right-click the zip you downloaded, choose **Properties**, tick **Unblock**, and unzip it again.
   - *"Threat found"*, or the file disappears: this can be a false alarm, but do not restore the file on trust. Have it checked on virustotal.com, or build the program yourself as described below.
+  - *An alert right after an update*: do not allow it. Turn off **Install new versions by itself** in Settings and update by hand until it is cleared up.
   - *"Smart App Control blocked an app"*: it blocks every unsigned program Windows does not know, and has no exception for a single one. Turning it off lowers the protection of the whole PC, so that is your decision. With recent Windows 11 updates you can turn it on again afterwards.
-  - *A firewall question*: not expected, because the app only talks to itself on your own PC. You can refuse it.
+  - *A firewall question*: not expected, because the app takes no connections from outside your PC. You can refuse it.
 - **Anything else.** Settings, **Copy report** puts a short technical report on the clipboard. It leaves out your Windows user name.
 
 ## Where things are
@@ -130,3 +132,10 @@ There is no account, no upload and no tracking. The app goes online to download 
 The app's own code may be used, changed and shared freely. It contains React (MIT), the Go runtime (BSD) and the Fira Sans typeface (SIL Open Font License). FFmpeg is a separate program under the GPL and is downloaded from its Windows distributor, not included here. Details are in `LICENSES.txt`.
 
 Monster Hunter and Monster Hunter Wilds are trademarks of Capcom. This is a fan-made tool. It is not made, approved or supported by Capcom, and it contains no game files, artwork or sounds.
+
+## Publishing a new version
+
+1. Change `Version` in `internal/app/app.go`, run `go run ./tools/winres`, and push to `main`.
+2. Publish a release on GitHub with the tag `v` plus that version, for example `v1.2.0`.
+
+GitHub then builds the program (`.github/workflows/release.yml`) and attaches `HuntRecorder.zip`. Installed copies pick it up from there.

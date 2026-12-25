@@ -517,6 +517,20 @@ func OpenUI(url, profile string) error {
 
 var ui opener
 
+// CloseUI closes the app's own window and waits for it to go.
+func CloseUI() {
+	for i := 0; i < 30; i++ {
+		h := uiWindow()
+		if h == 0 {
+			return
+		}
+		if i == 0 {
+			pPostMessageW.Call(h, 0x0010, 0, 0) // WM_CLOSE
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 func launchUI(url, profile string) error {
 	if b, ok := browser(); ok {
 		cmd := exec.Command(b, "--app="+url, "--user-data-dir="+profile, "--window-size=1320,880",

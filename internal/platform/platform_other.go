@@ -105,6 +105,7 @@ func FirstInstance() bool {
 }
 
 func YieldForeground()            {}
+func CloseUI()                    {}
 func OpenUI(url, _ string) error  { fmt.Println("UI:", url); return nil }
 func Alert(title, text string)    { fmt.Println("ALERT", title, text) }
 func OpenFolder(dir string) error { return nil }

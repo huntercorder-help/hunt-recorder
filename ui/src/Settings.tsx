@@ -114,16 +114,34 @@ export function GameOnlyToggle({ st }: { st: State }) {
   return <Toggle label="Record only the game" on={st.settings.gameOnly} set={(gameOnly) => save({ gameOnly })}>Just the game&#39;s window and its own sound. Discord, music, notifications and other windows stay out. Needs Windows 11.</Toggle>;
 }
 
-/** New versions are announced, not installed: see update.go for why. */
+/** New versions come from the project's releases on GitHub. */
 function UpdateRow({ st }: { st: State }) {
-  const save = useSave(st), act = useAct(), u = st.update, repo = st.settings.updateRepo;
+  const save = useSave(st), act = useAct(), u = st.update, repo = st.settings.updateRepo, auto = st.settings.autoUpdate;
   const [v, setV] = useState(repo);
   useEffect(() => setV(repo), [repo]);
+  const help = !repo ? "Off. Enter the project's address, such as name/hunt-recorder."
+    : u.busy ? `Installing version ${u.version}.`
+    : u.failed ? `Version ${u.version} was not installed. ${u.failed}`
+    : u.error ? u.error
+    : u.version ? `Version ${u.version} is available.`
+    : u.checked ? `${st.version} is the newest version.` : "Checking";
   return (
-    <Row label="Look for updates on GitHub" id="repo" help={!repo ? "Off. Enter the project's address, such as name/hunt-recorder, to be told about new versions." : u.error ? u.error : u.version ? `Version ${u.version} is available.` : u.checked ? `${st.version} is the newest version. Checked once a day.` : "Checking"}>
-      <input id="repo" value={v} placeholder="name/hunt-recorder" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== repo && save({ updateRepo: v })} />
-      {repo && <button className="btn" onClick={() => act(() => api("POST", "update/check"))}>Check now</button>}
-    </Row>
+    <>
+      <Toggle label="Install new versions by itself" on={auto} set={(autoUpdate) => save({ autoUpdate })}>Right after you open the app, or while its window is closed. Never while the game runs, or during a recording or analysis.</Toggle>
+      <Row label="Look for updates on GitHub" id="repo" help={help}>
+        <input id="repo" value={v} placeholder="name/hunt-recorder" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== repo && save({ updateRepo: v })} />
+        {repo && <button className="btn" disabled={u.busy} onClick={() => act(() => api("POST", "update/check"))}>Check now</button>}
+      </Row>
+      {repo && u.need && (
+        <div className="steps-note">
+          <p>A private project needs GitHub&#39;s own program, once. This app never sees your password. Right-click the Windows Start button, open Terminal and run:</p>
+          {u.need === "tool" && <pre>winget install --id GitHub.cli</pre>}
+          {u.need === "tool" && <p>Then close Terminal, open it again and sign in:</p>}
+          <pre>gh auth login -h github.com -p https -w</pre>
+          <p>Then choose Check now.</p>
+        </div>
+      )}
+    </>
   );
 }
 

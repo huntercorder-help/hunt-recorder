@@ -23,12 +23,15 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.1.1"
+const Version = "1.2.0"
 
 // App is the running program.
 type App struct {
 	Data string // settings, logs, FFmpeg
 	Log  *Logger
+
+	// Restart quits and starts exe instead, with its window if open is set.
+	Restart func(exe string, open bool)
 
 	mu       sync.Mutex
 	set      library.Settings
@@ -48,7 +51,9 @@ type App struct {
 	order    []string
 	wake     chan struct{}
 	update   Update
-	tidyNow  atomic.Bool // the player just changed how long videos are kept
+	shown    time.Time    // when the window was last asked for
+	clips    atomic.Int32 // clips being written
+	tidyNow  atomic.Bool  // the player just changed how long videos are kept
 	subs     map[chan string]struct{}
 	ocr      OCRState
 	quit     context.CancelFunc
@@ -134,6 +139,7 @@ func (a *App) Run() {
 	go a.checkOCR()
 	go a.worker()
 	go a.watchUpdates()
+	go a.dropOld()
 	t := time.NewTicker(1500 * time.Millisecond)
 	defer t.Stop()
 	for {

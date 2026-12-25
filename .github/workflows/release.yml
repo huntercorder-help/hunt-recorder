@@ -1,0 +1,39 @@
+# When a release is published, builds the app from that release's code and
+# attaches HuntRecorder.zip to it. Copies of the app that are already installed
+# pick the new version up from there.
+name: Build the release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - name: Check that the tag matches the version in the code
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(sed -n 's/^const Version = "\(.*\)"$/\1/p' internal/app/app.go)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG but the code is version $version. Use the tag v$version."
+            exit 1
+          fi
+      - name: Build
+        run: bash tools/package.sh
+      - name: Attach the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" out/HuntRecorder.zip --clobber --repo "$GITHUB_REPOSITORY"
