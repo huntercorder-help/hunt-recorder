@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Tip, useWidth } from "./bits";
 import { clearText, posText } from "./format";
-import { HuntTip, kindOf } from "./Tape";
+import { BlockText, HuntTip, kindOf } from "./Tape";
 import type { Hunt, Session, State, Timeline as Data } from "./types";
 
 export type Range = { a: number; b: number };
@@ -84,7 +84,7 @@ export function Timeline({ st, s, data, view, best, current, video, clip, onClip
               <button key={h.id} className={`block ${kindOf(h, best)}${current === h.id ? " current" : ""}`} style={{ left: x, width }} aria-label={h.clearMs ? clearText(h.clearMs) : h.outcome}
                 onPointerDown={(e) => e.stopPropagation()} onClick={() => onPick(h)}
                 onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: Math.min(innerWidth, Math.max(0, e.clientX)), y: r.top }); }} onPointerLeave={() => setTip(null)}>
-                {h.clearMs && width > 74 ? clearText(h.clearMs) : ""}
+                <BlockText st={st} h={h} width={width} size={13} />
               </button>
             );
           })}

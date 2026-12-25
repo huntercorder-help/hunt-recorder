@@ -57,6 +57,33 @@ export const weaponName = (id?: string) => WEAPONS.find((w) => w[0] === id)?.[1]
 
 export const questOf = (st: State, h: Hunt): Quest | undefined => st.quests.find((q) => q.id === h.quest);
 
+/** The monster a hunt is about, in the language of the game, or "". */
+export function monsterName(st: State, h: Hunt): string {
+  const id = questOf(st, h)?.monster;
+  if (!id) return "";
+  const m = st.monsters.find((x) => x.id === id), l = st.settings.language;
+  return m ? (l.startsWith("ja") ? m.ja : l.startsWith("zh") ? m.tc : m.en) || m.tc || m.en : id;
+}
+
+/** The same, unless the quest is named after it anyway. */
+export function otherMonster(st: State, h: Hunt): string {
+  const m = monsterName(st, h);
+  return m && !questName(st, h).includes(m) ? m : "";
+}
+
+/** Roughly how wide a text is, in letters as wide as they are high. */
+const ems = (t: string) => [...t].reduce((n, c) => n + (c > "\u2e80" ? 1 : 0.56), 0);
+
+/** What fits inside a block on the timeline: monster and clear time, or less. */
+export function blockText(st: State, h: Hunt, width: number, size: number, tall = false): string[] {
+  if (h.outcome !== "clear") return [];
+  const m = monsterName(st, h), t = h.clearMs ? clearText(h.clearMs) : "", room = width - 14;
+  if (m && t && room >= (ems(m) + ems(t) + 0.8) * size) return [m, t];
+  if (m && t && tall && room >= Math.max(ems(m), ems(t)) * size) return [m, t];
+  if (t && room >= ems(t) * size) return ["", t];
+  return m && !t && room >= ems(m) * size ? [m, ""] : [];
+}
+
 /** What to call a hunt when space is short. */
 export function questName(st: State, h: Hunt) {
   const q = questOf(st, h);

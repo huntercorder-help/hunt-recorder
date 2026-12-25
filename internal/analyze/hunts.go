@@ -116,6 +116,20 @@ func Assemble(s []Sample, duration float64) []Hunt {
 				pick = i
 			}
 		}
+		// If the clear emblem was seen, the clock stopped just before it. A start
+		// that fits that much better is the right one.
+		for _, e := range ends {
+			if e.kind != vision.QuestClear || e.t0 > r.t0 || e.t0 < r.t0-120 || e.t0 < prev || pick < 0 {
+				continue
+			}
+			off := func(i int) float64 { return math.Abs(starts[i].t0 + clear - e.t0) }
+			for i, x := range starts {
+				if !used[i] && x.t0 >= prev-1 && x.t0 < e.t0 && off(i) < off(pick)-6 {
+					pick = i
+				}
+			}
+			break
+		}
 		h := Hunt{Outcome: Clear, Results: r.t0, Done: r.t1, ClearMs: r.ms, Conf: r.conf, Faints: -1, Party: -1}
 		if pick >= 0 {
 			used[pick] = true

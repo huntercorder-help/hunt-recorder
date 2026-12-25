@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { Clock, Confirm, Dialog, useAct, useTell } from "./bits";
-import { bestIds, clearsLike, clearText, count, gapText, lengthText, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponName } from "./format";
+import { bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponName } from "./format";
 import { kindOf, outcomeText, resultText } from "./Tape";
 import { Timeline, type Range } from "./Timeline";
 import type { Clip, Hunt, Outcome, Session, State, Timeline as Data } from "./types";
@@ -158,7 +158,8 @@ function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session
     <section className="details">
       {h.quest && !q?.name && h.namePic && <img className="name-pic" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />}
       <h1>{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</h1>
-      <button className="link small" onClick={() => setDlg("quest")}>{h.guessed ? "Change quest" : q?.name ? "Rename or change quest" : "Name this quest"}</button>{h.guessed && <span className="dim small"> Guessed from your next clear</span>}
+      {otherMonster(st, h) && <p className="beast">{otherMonster(st, h)}</p>}
+      <button className="link small" onClick={() => setDlg("quest")}>{h.guessed ? "Change quest" : q?.name ? "Change quest or monster" : "Name this quest"}</button>{h.guessed && <span className="dim small"> Guessed from your next clear</span>}
       {h.outcome === "clear" && !h.clearMs ? (
         <p className="outcome"><i className="clear" /><span>Cleared, but the result screen was not seen</span></p>
       ) : h.outcome === "clear" ? (
@@ -196,10 +197,13 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
   const q = questOf(st, h);
   const [name, setName] = useState(q?.name || h.readName || "");
   const [only, setOnly] = useState(!q || !!h.guessed);
+  const [monster, setMonster] = useState(monsterName(st, h));
   const known = [...new Set([...st.quests.map((x) => x.name), ...st.monsters.map((m) => m.tc || m.en)])].filter(Boolean);
+  // Left as it was, the app may work it out again from the new name.
+  const monsterId = () => { const t = monster.trim(); return t === monsterName(st, h) && name.trim() !== (q?.name || "") ? "" : st.monsters.find((m) => [m.tc, m.en, m.ja].some((n) => n && n.toLowerCase() === t.toLowerCase()))?.id || t; };
   const save = () => act(async () => {
-    if (q && !only) await api("PUT", `quests/${q.id}`, { Name: name, Monster: "" });
-    else { const { id } = await api<{ id: string }>("POST", "quests", { Name: name, Stars: h.stars || 0 }); await api("PATCH", `sessions/${s.id}/hunts/${h.id}`, { Quest: id }); }
+    if (q && !only) await api("PUT", `quests/${q.id}`, { Name: name, Monster: monsterId() });
+    else { const { id } = await api<{ id: string }>("POST", "quests", { Name: name, Stars: h.stars || 0 }); await api("PATCH", `sessions/${s.id}/hunts/${h.id}`, { Quest: id }); if (monster.trim() !== monsterName(st, h)) await api("PUT", `quests/${id}`, { Name: name, Monster: monsterId() }); }
     onClose();
   }, "Quest saved");
   return (
@@ -208,6 +212,8 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save(); }}>
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} list="known" aria-label="Quest name" placeholder="Quest or monster name" />
         <datalist id="known">{known.map((n) => <option key={n} value={n} />)}</datalist>
+        <label className="field">Monster<input value={monster} onChange={(e) => setMonster(e.target.value)} list="beasts" placeholder="Shown on the timeline" /></label>
+        <datalist id="beasts">{st.monsters.map((m) => <option key={m.id} value={(st.settings.language.startsWith("ja") ? m.ja : st.settings.language.startsWith("zh") ? m.tc : m.en) || m.en} />)}</datalist>
         {q && !h.guessed && (
           <div className="choices">
             <label><input type="radio" checked={!only} onChange={() => setOnly(false)} />Rename the quest. Every hunt with this name on screen follows, now and later.</label>

@@ -130,7 +130,11 @@ func (a *App) State() State {
 		}
 	}
 	for _, q := range a.store.Quests() {
-		st.Quests = append(st.Quests, QuestView{q.ID, q.Name, q.Monster, q.Stars, q.Named})
+		m := q.Monster
+		if x := monsters.OfQuest(q.Name); m == "" && x != nil {
+			m = x.ID // named before this quest was known
+		}
+		st.Quests = append(st.Quests, QuestView{q.ID, q.Name, m, q.Stars, q.Named})
 	}
 	for _, l := range ocr.Languages {
 		st.Languages = append(st.Languages, [2]string{l.Code, l.Name})

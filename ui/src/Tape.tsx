@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Tip, useWidth } from "./bits";
-import { clearText, posText, questName, weaponName } from "./format";
+import { blockText, clearText, otherMonster, posText, questName, weaponName } from "./format";
 import type { Hunt, Session, State } from "./types";
 
 export const kindOf = (h: Hunt, best: Set<string>) => (h.outcome === "clear" ? (best.has(h.id) ? "best" : "clear") : h.outcome);
@@ -29,17 +29,22 @@ export function Tape({ st, s, best, tall, current, onPick }: { st: State; s: Ses
       <div className="rail" />
       {blocks.map(({ h, x, width }) => (
         <button key={h.id} className={`block ${kindOf(h, best)}${current === h.id ? " current" : ""}`} style={{ left: x, width }}
-          aria-label={`${questName(st, h)}, ${outcomeText(h)}${h.clearMs ? " in " + clearText(h.clearMs) : ""}`}
+          aria-label={`${otherMonster(st, h) ? otherMonster(st, h) + ", " : ""}${questName(st, h)}, ${outcomeText(h)}${h.clearMs ? " in " + clearText(h.clearMs) : ""}`}
           onClick={() => onPick(h)}
           onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: r.left + r.width / 2, y: r.top }); }}
           onFocus={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: r.left + r.width / 2, y: r.top }); }}
           onPointerLeave={() => setTip(null)} onBlur={() => setTip(null)}>
-          {h.clearMs && width > 74 ? clearText(h.clearMs) : ""}
+          <BlockText st={st} h={h} width={width} size={tall ? 15 : 13} tall={tall} />
         </button>
       ))}
       {tip && <Tip x={tip.x} y={tip.y}><HuntTip st={st} h={tip.h} best={best} /></Tip>}
     </div>
   );
+}
+
+export function BlockText({ st, h, width, size, tall }: { st: State; h: Hunt; width: number; size: number; tall?: boolean }) {
+  const [m, t] = blockText(st, h, width, size, tall);
+  return m || t ? <span className="in">{m && <span>{m}</span>}{t && <span>{t}</span>}</span> : null;
 }
 
 export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string> }) {
@@ -48,6 +53,7 @@ export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string>
       <b>{resultText(h)}</b>
       {best.has(h.id) && <span className="tip-best">Personal best</span>}
       <span>{questName(st, h)}{h.stars ? ` \u2605${h.stars}` : ""}</span>
+      {otherMonster(st, h) && <span>{otherMonster(st, h)}</span>}
       {h.weapon && <span>{weaponName(h.weapon)}</span>}
       <span className="dim">{posText(h.start)} into the recording</span>
     </>

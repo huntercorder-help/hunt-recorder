@@ -391,7 +391,7 @@ func (s *Store) MatchQuest(sig vision.Signature, hasSig bool, stars int, text st
 			}
 			if best.Name == "" && text != "" {
 				best.Name, changed = text, true
-				if m := monsters.Find(text); m != nil {
+				if m := monsters.OfQuest(text); m != nil {
 					best.Monster = m.ID
 				}
 			}
@@ -418,7 +418,7 @@ func (s *Store) MatchQuest(sig vision.Signature, hasSig bool, stars int, text st
 	if hasSig {
 		q.Sigs = []vision.Signature{sig}
 	}
-	if m := monsters.Find(text); m != nil {
+	if m := monsters.OfQuest(text); m != nil {
 		q.Monster = m.ID
 	}
 	s.quests = append(s.quests, q)
@@ -441,9 +441,9 @@ func (s *Store) NameQuest(id, name, monster string) error {
 		return ErrNotFound
 	}
 	q.Name, q.Named = name, name != ""
-	q.Monster = monster
-	if monster == "" {
-		if m := monsters.Find(name); m != nil {
+	q.Monster = strings.TrimSpace(monster) // an id from the list, or a name the player typed
+	if q.Monster == "" {
+		if m := monsters.OfQuest(name); m != nil {
 			q.Monster = m.ID
 		}
 	}

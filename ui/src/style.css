@@ -267,3 +267,5 @@ dialog::backdrop { background: rgb(10 14 13 / .66); }
 .saved .size { min-width: 64px; text-align: right; }
 video.clip { width: 100%; max-height: 66vh; background: #000; display: block; }
 dialog:has(video.clip) { width: min(1100px, 92vw); max-width: none; }
+.block .in { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 3px 0.7em; }
+.beast { margin: 2px 0 4px; font-size: 15px; }

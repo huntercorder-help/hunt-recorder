@@ -312,6 +312,12 @@ func (a *App) watchUpdates() {
 // current version stays if anything is wrong with the new one.
 func (a *App) InstallUpdate() error {
 	a.mu.Lock()
+	stale := a.update.Version != "" && a.update.file == 0 && !a.update.Busy
+	a.mu.Unlock()
+	if stale {
+		a.CheckUpdate() // GitHub may have finished building it since the last look
+	}
+	a.mu.Lock()
 	u, repo := a.update, a.set.UpdateRepo
 	switch {
 	case u.Version == "":
