@@ -35,6 +35,8 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 - **Quest names in Traditional Chinese** need Windows' text recognition for that language. It is there if 繁體中文 is one of your Windows languages. Otherwise add it under Settings, Time & language, Language & region. Without it you name each quest once and it is recognised from then on.
 - **Space.** Roughly 14 GB per hour at 1440p60 with the balanced setting. Settings has a smaller quality and can delete old videos by itself while keeping all times. It is off unless you turn it on.
 - **Only the game.** By default the video holds just the game's window and the game's own sound. Discord, music and other windows stay out. If the game's own sound cannot be had, the video is silent and the app says so; it never switches to recording everything by itself. This needs Windows 11. On Windows 10, turn **Record only the game** off in Settings.
+- **Languages.** The app is shown in English, 日本語 or 繁體中文, and reads game text in those languages (also 简体中文 and 한국어). Both are at the top of Settings.
+- **Deleting.** Every recording and saved video has **Delete**, which moves the file to the Recycle Bin. Under Records you can delete a single run or a whole record; the videos stay.
 - **Updates.** The app looks for a newer release of this GitHub project when it starts and every six hours, and installs it by itself: right after you open the app, or while its window is closed. It never does so while the game runs or during a recording or analysis. The download is compared with GitHub's checksum, and the new version has to start correctly before it replaces the old one. Settings can turn this off.
 - **Updates from a private project** go through GitHub's own program, which you set up once. This app never sees your password or key. In Terminal, run `winget install --id GitHub.cli`, open Terminal again, and run `gh auth login -h github.com -p https -w`.
 - **HDR.** Recordings are standard range. If colours look washed out, turn HDR off in the game while recording.
@@ -46,7 +48,9 @@ No tool can promise that an account is never suspended or that nobody ever compl
 
 **What the app looks at while you play:** the list of running program names, the size of the game's window, which game Steam says is running, and the picture and sound that Windows hands to any recorder. To get only the game's sound it gives Windows the number of the running program; it does not open the program.
 
-**What it never does:** open the game's program, read its memory or files, add code to it, draw over it, press keys or buttons, touch its network traffic, or tell you anything about a hunt while it is running. Recordings are analysed after the game has closed. The one exception is a hunt you ask to save with the key: the app then reads the last minutes of its own video file to find where that hunt began and ended.
+**What it never does:** open the game's program, read its memory or files, add code to it, draw inside it, press keys or buttons, touch its network traffic, or tell you anything about a hunt while it is running. Recordings are analysed after the game has closed. The one exception is a hunt you ask to save with the key: the app then reads the last minutes of its own video file to find where that hunt began and ended.
+
+**The popup** after pressing the save key is a small window of its own in the corner of the screen. It takes no clicks and has no connection to the game, but it does stay on top of it for a few seconds. If you want nothing on top of the game, for example in ranked quests, turn off **Show a popup after pressing it** in Settings.
 
 **Your account**
 

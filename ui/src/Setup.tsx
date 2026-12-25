@@ -1,6 +1,6 @@
 import { api } from "./api";
 import { useAct } from "./bits";
-import { sizeText, WEAPONS } from "./format";
+import { sizeText, WEAPONS, weaponLabel } from "./format";
 import { GameOnlyToggle, LanguageRow, Row, SoundToggle, TestRecording, useSave } from "./Settings";
 import type { State } from "./types";
 
@@ -11,7 +11,9 @@ export function Setup({ st }: { st: State }) {
   const pct = u.total > 0 ? u.done / u.total : 0;
   return (
     <main className="page setup">
-      <h1>Three steps, then play</h1>
+      <div className="bar"><h1>Three steps, then play</h1><span className="spacer" />
+        <select aria-label="Language of this app" value={st.settings.uiLanguage || st.lang} onChange={(e) => save({ uiLanguage: e.target.value })}><option value="en">English</option><option value="ja">日本語</option><option value="zh-Hant">繁體中文</option></select>
+      </div>
       <ol className="steps">
         <li className={step === 1 ? "now" : "done"}>
           <h2>Get FFmpeg</h2>
@@ -19,7 +21,7 @@ export function Setup({ st }: { st: State }) {
             <>
               <p>FFmpeg is the free tool that does the filming. It is downloaded once, about 110 MB, from gyan.dev, the Windows build that ffmpeg.org links to, and checked against its published fingerprint.</p>
               {u.busy === "downloading" || u.busy === "checking" ? (
-                <div className="progress" role="progressbar" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${pct * 100}%` }} /><span>{u.busy === "checking" ? "Checking what your graphics card can do" : u.total > 0 ? `${sizeText(u.done)} of ${sizeText(u.total)}` : "Connecting"}</span></div>
+                <div className="progress" role="progressbar" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${pct * 100}%` }} /><span>{u.busy === "checking" ? "Checking what your graphics card can do" : u.total > 0 ? `${sizeText(u.done)} / ${sizeText(u.total)}` : "Connecting"}</span></div>
               ) : <button className="btn main" onClick={() => act(() => api("POST", "setup/install"))}>Download FFmpeg</button>}
               {u.error && <><p className="warn gap">{u.error}</p><p className="dim small gap">You can also put ffmpeg.exe and ffprobe.exe next to HuntRecorder.exe yourself and start the app again.</p></>}
             </>
@@ -33,7 +35,7 @@ export function Setup({ st }: { st: State }) {
         <li className={step === 3 ? "now" : "later"}>
           <h2>Tell it how you play</h2>
           <LanguageRow st={st} />
-          <Row label="Weapon you play most" id="w0"><select id="w0" value={st.settings.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id, en, tc]) => <option key={id} value={id}>{en} {tc}</option>)}</select></Row>
+          <Row label="Weapon you play most" id="w0"><select id="w0" value={st.settings.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></Row>
           <GameOnlyToggle st={st} />
           <SoundToggle st={st} />
           <div className="row">

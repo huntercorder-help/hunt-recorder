@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Tip, useWidth } from "./bits";
 import { clearText, posText } from "./format";
+import { tr } from "./i18n";
 import { BlockText, HuntTip, kindOf } from "./Tape";
 import type { Hunt, Session, State, Timeline as Data } from "./types";
 
@@ -103,8 +104,8 @@ export function Timeline({ st, s, data, view, best, current, video, clip, onClip
         <div className="axis">
           {ticks.map((t) => <span key={t} style={{ left: X(t) }}>{posText(t)}</span>)}
           {s.marks.filter((m) => m.t >= view.a && m.t <= view.b).map((m, i) => (
-            <button key={i} className="mark" style={{ left: X(m.t) }} aria-label={`Bookmark ${m.label || posText(m.t)}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onSeek(m.t)}
-              onPointerEnter={(e) => setTip({ x: e.clientX, y: e.currentTarget.getBoundingClientRect().top, text: `${m.label || "Bookmark"} at ${posText(m.t)}` })} onPointerLeave={() => setTip(null)} />
+            <button key={i} className="mark" style={{ left: X(m.t) }} aria-label={`${tr(m.label || "Bookmark")}, ${posText(m.t)}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onSeek(m.t)}
+              onPointerEnter={(e) => setTip({ x: e.clientX, y: e.currentTarget.getBoundingClientRect().top, text: `${tr(m.label || "Bookmark")}, ${posText(m.t)}` })} onPointerLeave={() => setTip(null)} />
           ))}
         </div>
         {clip && (

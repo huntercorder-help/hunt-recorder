@@ -298,6 +298,20 @@ func (s *Server) routes() http.Handler {
 			return nil
 		})
 	})
+	do("POST /api/hunts/delete", func(r *http.Request) (any, error) {
+		in, err := body[[]app.HuntRef](r)
+		if err != nil {
+			return nil, err
+		}
+		return nil, a.DeleteHunts(in)
+	})
+	do("POST /api/clips/delete", func(r *http.Request) (any, error) {
+		in, err := body[struct{ File string }](r)
+		if err != nil {
+			return nil, err
+		}
+		return nil, a.DeleteClip(in.File)
+	})
 	do("DELETE /api/sessions/{id}/hunts/{hunt}", func(r *http.Request) (any, error) {
 		_, err := a.Store().Update(r.PathValue("id"), func(x *library.Session) error {
 			for i := range x.Hunts {

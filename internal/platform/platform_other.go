@@ -17,6 +17,8 @@ import (
 
 	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/recorder"
+
+	"huntrecorder/internal/i18n"
 )
 
 func init() {
@@ -131,5 +133,9 @@ var quit = make(chan struct{})
 func RunTray(act TrayActions, _ func(string)) error { <-quit; return nil }
 func SetTray(TrayState)                             {}
 func SetHotkeys(record, bookmark, keep Hotkey)      {}
-func Notify(title, text string)                     { fmt.Printf("NOTIFY %s | %s\n", title, text) }
-func QuitTray()                                     { close(quit) }
+func Notify(title, text string)                     { fmt.Printf("NOTIFY %s | %s\n", i18n.T(title), i18n.T(text)) }
+func Popup(title, text string)                      { fmt.Printf("POPUP %s | %s\n", i18n.T(title), i18n.T(text)) }
+
+// UILanguage is the language of the system.
+func UILanguage() string { return os.Getenv("WR_LANG") }
+func QuitTray()          { close(quit) }

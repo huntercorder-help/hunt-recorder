@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"huntrecorder/internal/app"
+	"huntrecorder/internal/i18n"
 	"huntrecorder/internal/platform"
 	"huntrecorder/internal/server"
 )
@@ -30,6 +31,7 @@ func main() {
 		return
 	}
 	platform.Setup()
+	i18n.Set(platform.UILanguage())
 	background := slices.Contains(os.Args[1:], "--background")
 	updated := slices.Contains(os.Args[1:], "--updated")
 	first := platform.FirstInstance()
@@ -108,7 +110,7 @@ func main() {
 		Bookmark:   func() { a.Bookmark("") },
 		KeepHunt: func() {
 			if err := a.KeepHunt(); err != nil {
-				platform.Notify("Nothing to save", "No game is being recorded right now.")
+				a.Tell("Nothing to save", "No game is being recorded right now.")
 			}
 		},
 		Quit: quit,

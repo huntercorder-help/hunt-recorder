@@ -49,20 +49,22 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
 /** Hunts saved as their own video, newest first. They can be watched while the game is still open. */
 function Saved({ list }: { list: { s: Session; c: Clip; n: number }[] }) {
   const act = useAct();
-  const [gone, setGone] = useState(false), [all, setAll] = useState(false), [open, setOpen] = useState<{ s: Session; c: Clip; n: number } | null>(null);
+  const [ask, setAsk] = useState<Clip | null>(null), [gone, setGone] = useState(false), [all, setAll] = useState(false), [open, setOpen] = useState<{ s: Session; c: Clip; n: number } | null>(null);
   return (
     <section className="saved">
       <h2>Saved videos</h2>
       <ul>{(all ? list : list.slice(0, 5)).map((x) => (
         <li key={x.c.file}>
-          <button className="link name" onClick={() => { setGone(false); setOpen(x); }}>{x.c.name}</button>
+          <button className="link name" translate="no" onClick={() => { setGone(false); setOpen(x); }}>{x.c.name}</button>
           <span className="dim">{lengthText(x.c.end - x.c.start)}</span><span className="spacer" />
           <button className="link" onClick={() => act(() => api("POST", "open", { What: "clip", File: x.c.file }))}>Show file</button>
+          <button className="link" onClick={() => setAsk(x.c)}>Delete</button>
           <span className="dim">{timeText(new Date(x.c.made))}, {dayIn(new Date(x.c.made))}</span><span className="dim size">{sizeText(x.c.size)}</span>
         </li>
       ))}</ul>
       {list.length > 5 && <button className="link" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
-      {open && <Dialog wide title={open.c.name} onClose={() => setOpen(null)}>
+      {ask && <Confirm title="Delete this video?" action="Move to Recycle Bin" text={`${ask.name} goes to the Recycle Bin. The recording it came from and your records stay.`} onClose={() => setAsk(null)} onYes={() => act(() => api("POST", "clips/delete", { File: ask.file }), "Moved to the Recycle Bin")} />}
+      {open && <Dialog wide name title={open.c.name} onClose={() => setOpen(null)}>
         {gone ? <p>This video cannot be played. The file may have been moved or deleted.</p> : <video className="clip" src={`/media/${open.s.id}/clip/${open.n}`} controls autoPlay onError={() => setGone(true)} />}
         <div className="row end"><button className="btn" onClick={() => setOpen(null)}>Close</button></div>
       </Dialog>}
@@ -109,7 +111,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
           <ul className="results">
             {(first ? clears : fast).map((h) => (
               <li key={h.id}><button className="link plain" onClick={() => go(`recording/${s.id}/${h.id}`)}>
-                <i className={best.has(h.id) ? "best" : "clear"} /><span>{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</span>{otherMonster(st, h) && <span className="dim">{otherMonster(st, h)}</span>}<b>{resultText(h)}</b>
+                <i className={best.has(h.id) ? "best" : "clear"} /><span translate="no">{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</span>{otherMonster(st, h) && <span className="dim">{otherMonster(st, h)}</span>}<b>{resultText(h)}</b>
               </button></li>
             ))}
           </ul>

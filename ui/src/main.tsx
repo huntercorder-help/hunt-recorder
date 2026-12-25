@@ -4,6 +4,7 @@ import { api, useAppState, useRoute } from "./api";
 import { Toasts, useAct } from "./bits";
 import { Compare } from "./Compare";
 import { count, posText, sizeText } from "./format";
+import { setLang } from "./i18n";
 import { Library } from "./Library";
 import { Records } from "./Records";
 import { Review } from "./Review";
@@ -16,6 +17,7 @@ function App() {
   const [r, go] = useRoute();
   useEffect(() => { document.title = st?.status.mode === "recording" ? "Hunt Recorder, recording" : "Hunt Recorder"; }, [st?.status.mode]);
   if (!st) return lost ? <main className="page empty"><h1>Hunt Recorder has closed</h1><p>Start it again from its folder or the Start menu, then this window can be closed.</p></main> : null;
+  setLang(st.lang);
   const first = !st.settings.setupDone;
   const page = r[0] || "recordings";
   const tab = page === "recording" ? "recordings" : page === "compare" ? "records" : page;

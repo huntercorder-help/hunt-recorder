@@ -60,6 +60,7 @@ type State struct {
 	Folder    string             `json:"folder"`
 	Monsters  []monsters.Monster `json:"monsters"`
 	Languages [][2]string        `json:"languages"`
+	Lang      string             `json:"lang"` // what the app is shown in
 	Encoders  []string           `json:"encoderLabels"`
 	Update    Update             `json:"update"`
 }
@@ -142,6 +143,7 @@ func (a *App) State() State {
 	st.FreeBytes, _ = platform.FreeSpace(a.store.Root)
 	a.mu.Lock()
 	st.Update = a.update
+	st.Lang = a.useLanguage()
 	defer a.mu.Unlock()
 	st.Settings, st.OCR = a.set, a.ocr
 	st.Tools.Error = a.toolErr
@@ -272,6 +274,7 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	}
 	a.mu.Lock()
 	a.set = n
+	a.useLanguage()
 	err = a.set.Save(a.Data)
 	a.mu.Unlock()
 	a.applyHotkeys()

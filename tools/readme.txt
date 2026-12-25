@@ -1,4 +1,4 @@
-Hunt Recorder 1.3.1
+Hunt Recorder 1.4.0
 
 Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
 video: quest, clear time, faints, hits taken and personal bests.
@@ -43,7 +43,8 @@ Keep a hunt you are happy with
 Good to know
 
 - The app only films the screen. It never opens the game's program, memory or
-  files, never draws over the game and never presses anything.
+  files, adds nothing to the game and never presses anything. The small
+  popup after the save key is a window of its own and can be turned off.
 - It records only the game's window and sound (Windows 11). Voice chat inside
   the game is part of that, so get the OK of the people you talk to there.
 - If you post videos, follow https://www.capcom.com/video-policy

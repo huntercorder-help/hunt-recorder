@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { Clock, Confirm, Dialog, useAct, useTell } from "./bits";
-import { bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponName } from "./format";
+import { bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponLabel, weaponName } from "./format";
 import { kindOf, outcomeText, resultText } from "./Tape";
 import { Timeline, type Range } from "./Timeline";
 import type { Clip, Hunt, Outcome, Session, State, Timeline as Data } from "./types";
@@ -105,7 +105,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
           <button className="btn icon" onClick={() => near(-1)} aria-label="Previous hunt" title="Previous hunt (P)"><Svg d="M4 3h2v10H4zM14 3v10L7 8z" /></button>
           <button className="btn icon big" onClick={play} aria-label={playing ? "Pause" : "Play"} title="Play or pause (Space)"><Svg d={playing ? "M3 2h4v12H3zM9 2h4v12H9z" : "M4 2l10 6-10 6z"} /></button>
           <button className="btn icon" onClick={() => near(1)} aria-label="Next hunt" title="Next hunt (N)"><Svg d="M10 3h2v10h-2zM2 3l7 5-7 5z" /></button>
-          <span className="pos">{posText(time)} <span className="dim">of {posText(s.duration)}</span></span>
+          <span className="pos">{posText(time)} <span className="dim">/ {posText(s.duration)}</span></span>
           <span className="spacer" />
           <span className={inside ? "quest-clock on" : "quest-clock"} title="Time on the quest clock"><Clock ms={questMs} /></span>
           <span className="spacer" />
@@ -130,11 +130,11 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
           <p className="dim small">{s.gameName}, {dayIn(new Date(s.began))} {timeText(new Date(s.began))}, {s.width}&times;{s.height}</p>
           <ul>{s.hunts.map((x) => (
             <li key={x.id}><button className={x.id === h?.id ? "try on" : "try"} onClick={() => go(`recording/${sid}/${x.id}`)}>
-              <i className={kindOf(x, best)} /><span><span className={x.guessed ? "dim" : ""}>{questName(st, x)}</span></span><b>{resultText(x)}</b>
+              <i className={kindOf(x, best)} /><span><span className={x.guessed ? "dim" : ""} translate="no">{questName(st, x)}</span></span><b>{resultText(x)}</b>
             </button></li>
           ))}</ul>
           {!s.videoGone && <ManualHunt s={s} time={time} />}
-          {!!s.clips.length && <><h2>Saved videos</h2><ul>{s.clips.map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span>{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
+          {!!s.clips.length && <><h2>Saved videos</h2><ul>{s.clips.map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span translate="no">{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
           {s.warnings?.map((w) => <p key={w} className="warn small">{w}</p>)}
         </section>
       </aside>
@@ -157,8 +157,8 @@ function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session
   return (
     <section className="details">
       {h.quest && !q?.name && h.namePic && <img className="name-pic" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />}
-      <h1>{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</h1>
-      {otherMonster(st, h) && <p className="beast">{otherMonster(st, h)}</p>}
+      <h1 translate="no">{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</h1>
+      {otherMonster(st, h) && <p className="beast" translate="no">{otherMonster(st, h)}</p>}
       <button className="link small" onClick={() => setDlg("quest")}>{h.guessed ? "Change quest" : q?.name ? "Change quest or monster" : "Name this quest"}</button>{h.guessed && <span className="dim small"> Guessed from your next clear</span>}
       {h.outcome === "clear" && !h.clearMs ? (
         <p className="outcome"><i className="clear" /><span>Cleared, but the result screen was not seen</span></p>
@@ -178,7 +178,7 @@ function Details({ st, s, h, best, go, saving, onSave }: { st: State; s: Session
       </div>
       <dl className="facts">
         <dt><label htmlFor="weapon">Weapon</label></dt>
-        <dd><select id="weapon" value={h.weapon || ""} onChange={(e) => patch({ Weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id, en, tc]) => <option key={id} value={id}>{en} {tc}</option>)}</select></dd>
+        <dd><select id="weapon" value={h.weapon || ""} onChange={(e) => patch({ Weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></dd>
         {h.faints >= 0 && <><dt>Faints</dt><dd>{h.faints}</dd></>}
         {h.party > 0 && <><dt>Party size</dt><dd>{h.party}</dd></>}
         {h.healthSeen > 0.4 && <><dt>Hits taken</dt><dd>{h.hits.length}{h.hits.length > 0 && <span className="dim">, about {lost} health</span>}</dd></>}

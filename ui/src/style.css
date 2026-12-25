@@ -269,3 +269,7 @@ video.clip { width: 100%; max-height: 66vh; background: #000; display: block; }
 dialog:has(video.clip) { width: min(1100px, 92vw); max-width: none; }
 .block .in { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 3px 0.7em; }
 .beast { margin: 2px 0 4px; font-size: 15px; }
+.setup .bar { margin-bottom: 18px; } .setup .bar h1 { margin: 0; }
+:lang(ja) { font-family: "Fira Sans", "Yu Gothic UI", "Meiryo UI", "Noto Sans CJK JP", sans-serif; }
+.row.drop { margin: 16px 0 10px; }
+.runs td .link + .link { margin-left: 14px; }

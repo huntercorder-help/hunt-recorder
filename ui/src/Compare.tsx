@@ -75,11 +75,11 @@ export function Compare({ st, ids, go }: { st: State; ids: string[]; go: (to: st
     <main className="compare">
       <header>
         <button className="link" onClick={() => go(`recording/${a.s.id}/${a.h.id}`)}>Back to the run</button>
-        <h1>{questName(st, a.h)}{a.h.stars ? <em> &#9733;{a.h.stars}</em> : null}</h1>
+        <h1 translate="no">{questName(st, a.h)}{a.h.stars ? <em> &#9733;{a.h.stars}</em> : null}</h1>
         <span className="dim">{weaponName(a.h.weapon)}</span><span className="spacer" />
         <label className="inline">Compare with
           <select value={b.h.id} onChange={(e) => { const r = rivals.find((x) => x.h.id === e.target.value); if (r) go(`compare/${a.s.id}/${a.h.id}/${r.s.id}/${r.h.id}`); }}>
-            {rivals.map((r) => <option key={r.h.id} value={r.h.id}>{clearText(r.h.clearMs!)} from {dayIn(new Date(r.s.began))}</option>)}
+            {rivals.map((r) => <option key={r.h.id} value={r.h.id}>{clearText(r.h.clearMs!)}, {dayText(new Date(r.s.began))}</option>)}
           </select>
         </label>
       </header>

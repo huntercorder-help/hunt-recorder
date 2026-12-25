@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { Confirm, useAct, useTell } from "./bits";
-import { sizeText, WEAPONS } from "./format";
+import { sizeText, WEAPONS, weaponLabel } from "./format";
 import type { Device, Settings as S, State } from "./types";
 
 /** Bytes per hour, by the same rule the recorder uses. */
@@ -26,6 +26,10 @@ export function Settings({ st }: { st: State }) {
   const est = perHour(w, h, s);
   return (
     <main className="page settings">
+      <Group title="Language">
+        <Row label="Language of this app" id="ui"><select id="ui" value={s.uiLanguage} onChange={(e) => save({ uiLanguage: e.target.value })}><option value="">Same as Windows</option><option value="en">English</option><option value="ja">日本語</option><option value="zh-Hant">繁體中文</option></select></Row>
+        <LanguageRow st={st} />
+      </Group>
       <Group title="Recording">
         <Toggle label="Record whenever the game runs" on={s.auto} set={(auto) => save({ auto })}>Covers Monster Hunter Wilds, the Ascendance beta tests and the prologue demo.</Toggle>
         <GameOnlyToggle st={st} />
@@ -47,12 +51,12 @@ export function Settings({ st }: { st: State }) {
       </Group>
       <Group title="Hunts">
         <Toggle label="Find the hunts in new recordings" on={s.analyse} set={(analyse) => save({ analyse })}>Reads the finished video after the game has closed. Turn it off to use the app as a plain recorder.</Toggle>
-        {s.analyse && <LanguageRow st={st} />}
-        {s.analyse && <Row label="Weapon for new hunts" id="weapon"><select id="weapon" value={s.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id, en, tc]) => <option key={id} value={id}>{en} {tc}</option>)}</select></Row>}
+        {s.analyse && <Row label="Weapon for new hunts" id="weapon"><select id="weapon" value={s.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></Row>}
       </Group>
       <Group title="Hotkeys">
         <p className="dim">To change a key, click it and press the new one. Backspace turns it off.</p>
         <Row label="Save this hunt as a video" id="k0" help="Press it once the result is on screen. The video is ready about a minute later, while the game stays open."><HotkeyInput id="k0" value={s.hotSave} set={(hotSave) => save({ hotSave })} /></Row>
+        <Toggle label="Show a popup after pressing it" on={s.popup} set={(popup) => save({ popup })}>A small window in the corner of the screen for a few seconds. It is a normal Windows window: nothing is added to the game. It shows if the game runs in a borderless or normal window.</Toggle>
         <Row label="Bookmark a moment" id="k1"><HotkeyInput id="k1" value={s.hotMark} set={(hotMark) => save({ hotMark })} /></Row>
         <Row label="Start or stop recording" id="k2"><HotkeyInput id="k2" value={s.hotRecord} set={(hotRecord) => save({ hotRecord })} /></Row>
       </Group>
@@ -72,7 +76,7 @@ export function Settings({ st }: { st: State }) {
           <button id="diag" className="btn" onClick={() => act(async () => { const { text } = await api<{ text: string }>("GET", "diagnostics"); await navigator.clipboard.writeText(text); tell("Report copied"); })}>Copy report</button>
           <button className="btn" onClick={() => act(() => api("POST", "open", { What: "logs" }))}>Open log folder</button>
         </Row>
-        <p className="dim small">Hunt Recorder {st.version}. FFmpeg {st.tools.version || "not installed"}{st.encoderLabels.length ? `, encoding with ${st.encoderLabels[0]}` : ""}. A fan-made tool, not made or approved by Capcom. It films the screen like any recorder: it never opens the game&#39;s program, memory or files, never draws over the game and never presses anything.</p>
+        <p className="dim small">Hunt Recorder {st.version}. FFmpeg {st.tools.version || "not installed"}{st.encoderLabels.length ? ` (${st.encoderLabels[0]})` : ""}. A fan-made tool, not made or approved by Capcom. It films the screen like any recorder: it never opens the game&#39;s program, memory or files, adds nothing to the game and never presses anything.</p>
       </Group>
     </main>
   );
@@ -158,7 +162,7 @@ function KeepRow({ st }: { st: State }) {
       <Row label="Delete old videos by itself" id="keep" help="Times and records always stay, and your best runs are saved as clips first. These videos are deleted for good, not moved to the Recycle Bin.">
         <select id="keep" value={n} onChange={(e) => pick(+e.target.value)}><option value={0}>Never</option>{[3, 7, 14, 30, 90].map((d) => <option key={d} value={d}>After {d} days</option>)}</select>
       </Row>
-      {!!ask && <Confirm title={`Delete ${old(ask).length === 1 ? "one old video" : `${old(ask).length} old videos`} now?`} action="Delete old videos" onClose={() => setAsk(0)} onYes={() => save({ keepDays: ask })}
+      {!!ask && <Confirm title={old(ask).length === 1 ? "Delete one old video now?" : `Delete ${old(ask).length} old videos now?`} action="Delete old videos" onClose={() => setAsk(0)} onYes={() => save({ keepDays: ask })}
         text={`Recordings older than ${ask} days take up ${sizeText(old(ask).reduce((a, s) => a + s.size, 0))}. Their videos are deleted for good. Times and records stay, and your best runs are saved as clips first.`} />}
     </>
   );

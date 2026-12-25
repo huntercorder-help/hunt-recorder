@@ -39,12 +39,12 @@ export function useAct() {
   }, [tell]);
 }
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide, name }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; name?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current!; d.showModal(); return () => d.close(); }, []);
   return (
     <dialog ref={ref} className={wide ? "wide" : ""} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className="dialog-body"><h2>{title}</h2>{children}</div>
+      <div className="dialog-body"><h2 translate={name ? "no" : undefined}>{title}</h2>{children}</div>
     </dialog>
   );
 }

@@ -18,13 +18,14 @@ import (
 	"huntrecorder/internal/audio"
 	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/games"
+	"huntrecorder/internal/i18n"
 	"huntrecorder/internal/library"
 	"huntrecorder/internal/platform"
 	"huntrecorder/internal/recorder"
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.3.1"
+const Version = "1.4.0"
 
 // App is the running program.
 type App struct {
@@ -120,8 +121,14 @@ func New() (*App, error) {
 	a := &App{Data: data, Log: OpenLog(filepath.Join(data, "app.log")), jobs: map[string]*job{}, wake: make(chan struct{}, 1), subs: map[chan string]struct{}{}}
 	a.ctx, a.quit = context.WithCancel(context.Background())
 	def := filepath.Join(platform.VideosDir(), "Hunt Recorder")
+	_, err := os.Stat(filepath.Join(data, "settings.json"))
 	a.set = library.LoadSettings(data, def)
-	var err error
+	if errors.Is(err, os.ErrNotExist) {
+		if a.set.Language = platform.UILanguage(); a.set.Language == "" {
+			a.set.Language = "zh-Hant"
+		}
+	}
+	a.useLanguage()
 	if a.store, err = library.Open(a.set.Folder, a.set.Older, data); err != nil {
 		// The chosen drive may be unplugged. Fall back rather than not start.
 		a.Log.Printf("recordings folder unavailable: %v", err)
@@ -449,7 +456,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 			return nil
 		})
 		a.Log.Printf("recording %s at %dx%d with %s", g.match.Name, r.Width, r.Height, p)
-		a.notify("Recording "+g.match.Name, fmt.Sprintf("%dx%d with %s", r.Width, r.Height, recorder.Label(p.Encoder)))
+		a.notify("Recording "+g.match.Name, fmt.Sprintf("%dx%d, %s", r.Width, r.Height, recorder.Label(p.Encoder)))
 		return nil
 	}
 	a.discard(s)
@@ -626,7 +633,7 @@ func (a *App) KeepHunt() error {
 	if err != nil {
 		return err
 	}
-	a.notify("Saving this hunt", "The video will be in Hunt Recorder shortly.")
+	a.tell("Saving this hunt", "The video will be in Hunt Recorder shortly.")
 	go a.keepNow(l, t)
 	return nil
 }
@@ -654,6 +661,31 @@ func (a *App) SetPaused(p bool) {
 	a.paused = p
 	a.mu.Unlock()
 	a.changed()
+}
+
+// useLanguage shows the app in the chosen language, or the one of Windows.
+func (a *App) useLanguage() string {
+	l := a.set.UILanguage
+	if l == "" {
+		l = platform.UILanguage()
+	}
+	i18n.Set(l)
+	return l
+}
+
+// Tell answers the save key where the player can see it during a game: in a
+// small popup, because Windows holds back its notifications then.
+func (a *App) Tell(title, text string) { a.tell(title, text) }
+
+func (a *App) tell(title, text string) {
+	a.mu.Lock()
+	on := a.set.Popup
+	a.mu.Unlock()
+	if on {
+		platform.Popup(title, text)
+		return
+	}
+	a.notify(title, text)
 }
 
 func (a *App) notify(title, text string) {

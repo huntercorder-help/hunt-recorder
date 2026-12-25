@@ -45,7 +45,7 @@ func (a *App) keepNow(l *live, t float64) {
 			break
 		}
 	}
-	a.notify("This hunt is saved later", "It becomes its own video after you close the game.")
+	a.tell("This hunt is saved later", "It becomes its own video after you close the game.")
 }
 
 // keepLive makes one attempt. Without last, a hunt counts as not over until
@@ -213,7 +213,7 @@ func (a *App) keepPart(p *livefile.Part, s *library.Session, mark int, from, to 
 		return nil
 	})
 	a.Log.Printf("saved %s (%.1f to %.1f s) while recording", c.File, c.Start, c.End)
-	a.notify("Saved as its own video", c.Name)
+	a.tell("Saved as its own video", c.Name)
 	a.changed()
 	return err
 }

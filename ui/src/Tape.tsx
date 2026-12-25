@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Tip, useWidth } from "./bits";
 import { blockText, clearText, otherMonster, posText, questName, weaponName } from "./format";
+import { tr } from "./i18n";
 import type { Hunt, Session, State } from "./types";
 
 export const kindOf = (h: Hunt, best: Set<string>) => (h.outcome === "clear" ? (best.has(h.id) ? "best" : "clear") : h.outcome);
 
-export const outcomeText = (h: Hunt) => (h.outcome === "clear" ? "Cleared" : h.outcome === "failed" ? "Quest failed" : "Retried or left");
+export const outcomeText = (h: Hunt) => tr(h.outcome === "clear" ? "Cleared" : h.outcome === "failed" ? "Quest failed" : "Retried or left");
 
 /** The clear time, or a word when there is none. */
 export const resultText = (h: Hunt) => (h.outcome === "clear" && h.clearMs ? clearText(h.clearMs) : outcomeText(h));
@@ -29,7 +30,7 @@ export function Tape({ st, s, best, tall, current, onPick }: { st: State; s: Ses
       <div className="rail" />
       {blocks.map(({ h, x, width }) => (
         <button key={h.id} className={`block ${kindOf(h, best)}${current === h.id ? " current" : ""}`} style={{ left: x, width }}
-          aria-label={`${otherMonster(st, h) ? otherMonster(st, h) + ", " : ""}${questName(st, h)}, ${outcomeText(h)}${h.clearMs ? " in " + clearText(h.clearMs) : ""}`}
+          aria-label={`${otherMonster(st, h) ? otherMonster(st, h) + ", " : ""}${questName(st, h)}, ${outcomeText(h)}${h.clearMs ? ", " + clearText(h.clearMs) : ""}`}
           onClick={() => onPick(h)}
           onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: r.left + r.width / 2, y: r.top }); }}
           onFocus={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: r.left + r.width / 2, y: r.top }); }}
@@ -44,7 +45,7 @@ export function Tape({ st, s, best, tall, current, onPick }: { st: State; s: Ses
 
 export function BlockText({ st, h, width, size, tall }: { st: State; h: Hunt; width: number; size: number; tall?: boolean }) {
   const [m, t] = blockText(st, h, width, size, tall);
-  return m || t ? <span className="in">{m && <span>{m}</span>}{t && <span>{t}</span>}</span> : null;
+  return m || t ? <span className="in" translate="no">{m && <span>{m}</span>}{t && <span>{t}</span>}</span> : null;
 }
 
 export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string> }) {
@@ -52,7 +53,7 @@ export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string>
     <>
       <b>{resultText(h)}</b>
       {best.has(h.id) && <span className="tip-best">Personal best</span>}
-      <span>{questName(st, h)}{h.stars ? ` \u2605${h.stars}` : ""}</span>
+      <span translate="no">{questName(st, h)}{h.stars ? ` \u2605${h.stars}` : ""}</span>
       {otherMonster(st, h) && <span>{otherMonster(st, h)}</span>}
       {h.weapon && <span>{weaponName(h.weapon)}</span>}
       <span className="dim">{posText(h.start)} into the recording</span>

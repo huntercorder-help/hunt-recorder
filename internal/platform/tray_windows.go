@@ -10,6 +10,8 @@ import (
 	"sync"
 	"syscall"
 	"unsafe"
+
+	"huntrecorder/internal/i18n"
 )
 
 //go:embed icon_idle.ico
@@ -162,6 +164,7 @@ func (t *tray) post(msg uint32) {
 
 // SetTray updates the icon and its tooltip.
 func SetTray(s TrayState) {
+	s.Tip = i18n.T(s.Tip)
 	theTray.mu.Lock()
 	theTray.state = s
 	theTray.mu.Unlock()
@@ -178,6 +181,7 @@ func SetHotkeys(record, bookmark, keep Hotkey) {
 
 // Notify shows a Windows notification.
 func Notify(title, text string) {
+	title, text = i18n.T(title), i18n.T(text)
 	theTray.mu.Lock()
 	theTray.notes = append(theTray.notes, note{title, text})
 	theTray.mu.Unlock()
@@ -307,7 +311,7 @@ func (t *tray) menu(wnd uintptr) {
 		if checked {
 			f = 0x8
 		}
-		pAppendMenuW.Call(m, f, id, uintptr(unsafe.Pointer(wstr(text))))
+		pAppendMenuW.Call(m, f, id, uintptr(unsafe.Pointer(wstr(i18n.T(text)))))
 	}
 	sep := func() { pAppendMenuW.Call(m, 0x800, 0, 0) }
 	item(menuOpen, "Open Hunt Recorder", false)

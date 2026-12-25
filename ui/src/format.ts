@@ -1,3 +1,4 @@
+import { langNow, locale, tr } from "./i18n";
 import type { Hunt, Quest, Session, State } from "./types";
 
 const p2 = (n: number) => String(Math.floor(n)).padStart(2, "0");
@@ -37,9 +38,9 @@ export function sizeText(b: number) {
 export const dayText = (d: Date) => {
   const now = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const n = Math.round((b - a) / 864e5);
-  if (n === 0) return "Today";
-  if (n === 1) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+  if (n === 0) return tr("Today");
+  if (n === 1) return tr("Yesterday");
+  return d.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
 };
 /** The same inside a sentence: "today", but still "Mon 14 Dec". */
 export const dayIn = (d: Date) => dayText(d).replace(/^(Today|Yesterday)$/, (t) => t.toLowerCase());
@@ -47,13 +48,21 @@ export const timeText = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-di
 
 export const count = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
-export const WEAPONS: [string, string, string][] = [
-  ["gs", "Great sword", "大劍"], ["ls", "Long sword", "太刀"], ["sns", "Sword and shield", "單手劍"], ["db", "Dual blades", "雙劍"],
-  ["hm", "Hammer", "大錘"], ["hh", "Hunting horn", "狩獵笛"], ["la", "Lance", "長槍"], ["gl", "Gunlance", "銃槍"],
-  ["sa", "Switch axe", "斬擊斧"], ["cb", "Charge blade", "充能斧"], ["ig", "Insect glaive", "操蟲棍"],
-  ["lbg", "Light bowgun", "輕弩槍"], ["hbg", "Heavy bowgun", "重弩槍"], ["bow", "Bow", "弓"],
+export const WEAPONS: [string, string, string, string][] = [
+  ["gs", "Great sword", "大劍", "大剣"], ["ls", "Long sword", "太刀", "太刀"], ["sns", "Sword and shield", "單手劍", "片手剣"], ["db", "Dual blades", "雙劍", "双剣"],
+  ["hm", "Hammer", "大錘", "ハンマー"], ["hh", "Hunting horn", "狩獵笛", "狩猟笛"], ["la", "Lance", "長槍", "ランス"], ["gl", "Gunlance", "銃槍", "ガンランス"],
+  ["sa", "Switch axe", "斬擊斧", "スラッシュアックス"], ["cb", "Charge blade", "充能斧", "チャージアックス"], ["ig", "Insect glaive", "操蟲棍", "操虫棍"],
+  ["lbg", "Light bowgun", "輕弩槍", "ライトボウガン"], ["hbg", "Heavy bowgun", "重弩槍", "ヘビィボウガン"], ["bow", "Bow", "弓", "弓"],
 ];
-export const weaponName = (id?: string) => WEAPONS.find((w) => w[0] === id)?.[1] ?? "";
+/** Column of a weapon's name: English, Chinese, Japanese. */
+export const weaponName = (id?: string) => WEAPONS.find((w) => w[0] === id)?.[[1, 3, 2][langNow()]] ?? "";
+
+/** For lists: the name in the app's language and, if it differs, in the game's. */
+export function weaponLabel(st: State, id: string) {
+  const w = WEAPONS.find((x) => x[0] === id), l = st.settings.language, own = weaponName(id);
+  const game = w ? w[l.startsWith("ja") ? 3 : l.startsWith("zh") ? 2 : 1] : "";
+  return game && game !== own ? `${own} ${game}` : own;
+}
 
 export const questOf = (st: State, h: Hunt): Quest | undefined => st.quests.find((q) => q.id === h.quest);
 
@@ -89,7 +98,7 @@ export function questName(st: State, h: Hunt) {
   const q = questOf(st, h);
   if (q?.name) return q.name;
   if (h.readName) return h.readName;
-  return h.quest ? "Unnamed quest" : h.outcome === "clear" ? "Unnamed quest" : "Unknown quest";
+  return tr(h.quest || h.outcome === "clear" ? "Unnamed quest" : "Unknown quest");
 }
 
 export type Ref = { s: Session; h: Hunt };

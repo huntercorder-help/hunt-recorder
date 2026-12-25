@@ -19,6 +19,7 @@ import (
 	"unsafe"
 
 	"huntrecorder/internal/ffmpeg"
+	"huntrecorder/internal/i18n"
 	"huntrecorder/internal/recorder"
 )
 
@@ -553,6 +554,7 @@ func shellOpen(target string) error {
 
 // Alert shows a plain message box, for problems before the window can open.
 func Alert(title, text string) {
+	title, text = i18n.T(title), i18n.T(text)
 	user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(wstr(text))), uintptr(unsafe.Pointer(wstr(title))), 0x30)
 }
 
