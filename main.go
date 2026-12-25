@@ -19,7 +19,7 @@ import (
 	"huntrecorder/internal/server"
 )
 
-type contact struct{ Addr, Token string }
+type contact struct{ Addr, Token, Version string }
 
 func contactFile() string { return filepath.Join(platform.DataDir(), "running.json") }
 
@@ -32,6 +32,7 @@ func main() {
 		}
 		return
 	}
+	os.Remove(contactFile()) // left behind if the last run ended abruptly
 	a, err := app.New()
 	if err != nil {
 		platform.Alert("Hunt Recorder could not start", err.Error())
@@ -42,7 +43,7 @@ func main() {
 		platform.Alert("Hunt Recorder could not start", err.Error())
 		os.Exit(1)
 	}
-	b, _ := json.Marshal(contact{srv.Addr(), srv.Token()})
+	b, _ := json.Marshal(contact{srv.Addr(), srv.Token(), app.Version})
 	os.WriteFile(contactFile(), b, 0o600)
 	defer os.Remove(contactFile())
 
@@ -85,11 +86,20 @@ func main() {
 	}
 }
 
-// wakeOther asks the copy that is already running to show its window.
+// wakeOther asks the copy that is already running to show its window. If that is
+// another version it says so, or the player would think the new one had opened.
 func wakeOther() {
 	b, err := os.ReadFile(contactFile())
 	var c contact
 	if err != nil || json.Unmarshal(b, &c) != nil {
+		return
+	}
+	if c.Version != app.Version {
+		old := "Another version"
+		if c.Version != "" {
+			old = "Version " + c.Version
+		}
+		platform.Alert("Hunt Recorder is already open", old+" of Hunt Recorder is still running, so version "+app.Version+" was not started.\n\nRight-click its icon next to the clock, choose Quit, and open this one again.")
 		return
 	}
 	platform.YieldForeground()

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"huntrecorder/internal/ffmpeg"
@@ -432,8 +433,14 @@ func FreeSpace(path string) (uint64, error) {
 // FirstInstance is false when the app is already running.
 func FirstInstance() bool {
 	const alreadyExists = syscall.Errno(183)
-	_, _, err := pCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(wstr("Local\\HuntRecorderSingleInstance"))))
-	return err != alreadyExists
+	h, _, err := pCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(wstr("Local\\HuntRecorderSingleInstance"))))
+	if err == alreadyExists {
+		// Let go of it, or a copy that is only showing a message would keep the
+		// next one from starting after the first has quit.
+		syscall.CloseHandle(syscall.Handle(h))
+		return false
+	}
+	return true
 }
 
 // YieldForeground lets the copy that is already running bring its window to the
@@ -500,13 +507,17 @@ func UIWindow() Window {
 
 // OpenUI shows the app window, or brings it forward if it is already open.
 func OpenUI(url, profile string) error {
-	if h := uiWindow(); h != 0 {
+	return ui.open(time.Now(), uiWindow, func(h uintptr) {
 		if isTrue(pIsIconic, h) {
 			pShowWindow.Call(h, 9) // restore
 		}
 		pSetForegroundWindow.Call(h)
-		return nil
-	}
+	}, func() error { return launchUI(url, profile) })
+}
+
+var ui opener
+
+func launchUI(url, profile string) error {
 	if b, ok := browser(); ok {
 		cmd := exec.Command(b, "--app="+url, "--user-data-dir="+profile, "--window-size=1320,880",
 			"--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-background-mode",
