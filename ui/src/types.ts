@@ -1,0 +1,37 @@
+export type Hit = { t: number; loss: number };
+export type Outcome = "clear" | "failed" | "unfinished";
+export type Hunt = {
+  id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; start: number; end: number;
+  results?: number; done?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;
+  hits: Hit[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
+};
+export type Mark = { t: number; label: string };
+export type Clip = { file: string; name: string; start: number; end: number; made: string; size: number };
+export type Session = {
+  id: string; game: string; gameName: string; source: "recorded" | "imported"; file: string; began: string; duration: number;
+  width: number; height: number; size: number; state: "recording" | "analysing" | "ready" | "failed"; error?: string;
+  pipeline?: string; marks: Mark[]; hunts: Hunt[]; clips: Clip[]; warnings?: string[]; analysed?: boolean; keep?: boolean; videoGone?: boolean;
+};
+export type Quest = { id: string; name: string; monster: string; stars: number; named: boolean };
+export type Monster = { id: string; en: string; tc: string; ja: string };
+export type Settings = {
+  auto: boolean; folder: string; quality: "compact" | "balanced" | "high"; fps: number; height: number;
+  gameOnly: boolean; updateRepo: string; method: "auto" | "window" | "screen"; sound: boolean; soundDevice: string; mic: boolean; micDevice: string; micGain: number;
+  cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; notify: boolean; minFreeGB: number; keepDays: number;
+  extraGames: string[]; setupDone: boolean;
+};
+export type TestResult = { ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
+export type Setup = { busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
+export type Status = {
+  mode: "recording" | "starting" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number;
+  bytes: number; level: number; marks: number; problem: string; paused: boolean; skipped: boolean;
+  jobs: { id: string; stage: string; frac: number; active: boolean }[]; pipeline: string; setup: Setup;
+};
+export type State = {
+  version: string; status: Status; settings: Settings; sessions: Session[]; quests: Quest[];
+  tools: { ready: boolean; version: string; window: boolean; error: string };
+  ocr: { checked: boolean; engine: string; ready: boolean; message: string };
+  update: { checked: boolean; version: string; url: string; error: string }; freeBytes: number; folder: string; monsters: Monster[]; languages: [string, string][]; encoderLabels: string[];
+};
+export type Timeline = { t: number[]; health: number[]; motion: number[]; loud: number[] };
+export type Device = { id: string; name: string; default: boolean };

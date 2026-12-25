@@ -1,0 +1,47 @@
+import { api } from "./api";
+import { useAct } from "./bits";
+import { sizeText, WEAPONS } from "./format";
+import { GameOnlyToggle, LanguageRow, Row, SoundToggle, TestRecording, useSave } from "./Settings";
+import type { State } from "./types";
+
+/** First start: three things have to happen in this order, so they are numbered. */
+export function Setup({ st }: { st: State }) {
+  const act = useAct(), save = useSave(st);
+  const u = st.status.setup, step = !st.tools.ready ? 1 : !u.test?.ok ? 2 : 3;
+  const pct = u.total > 0 ? u.done / u.total : 0;
+  return (
+    <main className="page setup">
+      <h1>Three steps, then play</h1>
+      <ol className="steps">
+        <li className={step === 1 ? "now" : "done"}>
+          <h2>Get FFmpeg</h2>
+          {st.tools.ready ? <p className="dim">FFmpeg {st.tools.version} is ready.</p> : (
+            <>
+              <p>FFmpeg is the free tool that does the filming. It is downloaded once, about 110 MB, from gyan.dev, the Windows build that ffmpeg.org links to, and checked against its published fingerprint.</p>
+              {u.busy === "downloading" || u.busy === "checking" ? (
+                <div className="progress" role="progressbar" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${pct * 100}%` }} /><span>{u.busy === "checking" ? "Checking what your graphics card can do" : u.total > 0 ? `${sizeText(u.done)} of ${sizeText(u.total)}` : "Connecting"}</span></div>
+              ) : <button className="btn main" onClick={() => act(() => api("POST", "setup/install"))}>Download FFmpeg</button>}
+              {u.error && <><p className="warn gap">{u.error}</p><p className="dim small gap">You can also put ffmpeg.exe and ffprobe.exe next to HuntRecorder.exe yourself and start the app again.</p></>}
+            </>
+          )}
+        </li>
+        <li className={step === 2 ? "now" : step > 2 ? "done" : "later"}>
+          <h2>Record a test</h2>
+          <p className={step === 2 ? "" : "dim"}>Five seconds of this window, made exactly the way a hunt would be. You will hear a soft tone, which checks the sound.</p>
+          {step >= 2 && <TestRecording st={st} />}
+        </li>
+        <li className={step === 3 ? "now" : "later"}>
+          <h2>Tell it how you play</h2>
+          <LanguageRow st={st} />
+          <Row label="Weapon you play most" id="w0"><select id="w0" value={st.settings.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id, en, tc]) => <option key={id} value={id}>{en} {tc}</option>)}</select></Row>
+          <GameOnlyToggle st={st} />
+          <SoundToggle st={st} />
+          <div className="row">
+            <button className="btn main" disabled={!st.tools.ready} onClick={() => act(async () => { await api("PUT", "settings", { ...st.settings, setupDone: true }); })}>Finish setup</button>
+            {step === 2 && <span className="dim">You can finish without a test.</span>}
+          </div>
+        </li>
+      </ol>
+    </main>
+  );
+}

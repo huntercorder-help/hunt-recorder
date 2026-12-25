@@ -1,0 +1,132 @@
+# Hunt Recorder
+
+Records Monster Hunter Wilds on a Windows PC whenever the game runs, then finds every hunt in the video: quest, clear time, faints, hits taken, personal bests. Works with the main game, the Ascendance beta tests and the prologue demo.
+
+It only films the screen. It never opens the game's program, memory or files. See **Staying on the safe side** below.
+
+## Start
+
+1. Unzip the folder somewhere permanent, for example `Documents\HuntRecorder`.
+2. Double-click `HuntRecorder.exe`. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), record a five-second test, pick your weapon.
+
+The app never adds itself to Windows startup, so open it before you play. After that, leave it in the tray next to the clock and start the game. Recording begins and ends with the game. When you quit, the hunts are analysed and the app tells you about clears and new bests.
+
+You need Windows 10 (2004 or later) or Windows 11, 64-bit. A graphics card with a video encoder (nearly every NVIDIA, AMD or Intel one from the last ten years) keeps the cost to the game low.
+
+## What it finds
+
+| | How |
+|---|---|
+| Start, clear, failure | the large emblems the game shows |
+| Clear time | the digits on the result screen, to the hundredth |
+| Quest name | Windows' own text recognition, then by how the name looks |
+| Faints, stars, party size | the result screen |
+| Hits taken | drops in your health gauge |
+
+If something is wrong, open the hunt and choose **Correct result** or **Rename or change quest**. A corrected quest name is remembered for every later hunt.
+
+Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
+
+## Good to know
+
+- **Videos from other recorders work too,** for example MP4 clips exported from Steam's game recorder. Use **Import a video**. They are analysed the same way and stay where they are.
+- **Keep the HUD on.** Health is read from the gauge, and the result screen must be shown long enough to be seen (a second is enough).
+- **Quest names in Traditional Chinese** need Windows' text recognition for that language. It is there if 繁體中文 is one of your Windows languages. Otherwise add it under Settings, Time & language, Language & region. Without it you name each quest once and it is recognised from then on.
+- **Space.** Roughly 14 GB per hour at 1440p60 with the balanced setting. Settings has a smaller quality and can delete old videos by itself while keeping all times. It is off unless you turn it on.
+- **Only the game.** By default the video holds just the game's window and the game's own sound. Discord, music and other windows stay out. If the game's own sound cannot be had, the video is silent and the app says so; it never switches to recording everything by itself. This needs Windows 11. On Windows 10, turn **Record only the game** off in Settings.
+- **Updates.** The app can look once a day whether a GitHub project has a newer release, and tell you. Enter the project in Settings. It opens the download page but never replaces itself.
+- **HDR.** Recordings are standard range. If colours look washed out, turn HDR off in the game while recording.
+- **Rules for submitted runs.** The recording is one uncut file per game session, and **Make a clip** copies a part without re-encoding, from a moment before the quest starts to the end of the result screen.
+
+## Staying on the safe side
+
+No tool can promise that an account is never suspended or that nobody ever complains. This is not legal advice. It is what the app does and what is known, as of December 2026.
+
+**What the app looks at while you play:** the list of running program names, the size of the game's window, which game Steam says is running, and the picture and sound that Windows hands to any recorder. To get only the game's sound it gives Windows the number of the running program; it does not open the program.
+
+**What it never does:** open the game's program, read its memory or files, add code to it, draw over it, press keys or buttons, touch its network traffic, or tell you anything about a hunt while it is running. Only finished recordings are analysed, and that waits until the game has closed.
+
+**Your account**
+
+- Capcom suspends accounts for changed game data and for "cheating or external tools" in ranked time quests. It has not said what counts as an external tool. Recording is not mentioned, and Capcom's video policy allows PC capture.
+- For ranked quests, the most careful way is not to run this app at all while you play: quit it from the tray, record with Steam's own game recorder, export the clip as MP4, and use **Import a video** afterwards. The analysis is the same.
+- Do not run mods or trainers. Accounts have been suspended for those. Tools that read the game's memory, such as damage meters, may well count as "external tools" too.
+
+**Videos**
+
+- Keeping recordings for yourself is the simplest case. If you post them, follow Capcom's video policy (https://www.capcom.com/video-policy): add something of your own such as voice or captions, do not sell them or put them behind a paywall, do not leak unreleased content, and do not make them look official.
+- A beta test can have rules of its own. Check its page before you post footage from it.
+
+**Other people**
+
+- With **Record only the game** on, Discord stays out, but voice chat inside the game is part of the game's sound. With it off, everything your PC plays is recorded. Get the OK of the people you talk to first. In many places recording a private conversation without consent is against the law. You can turn sound off in Settings. Your own microphone is off unless you turn it on.
+
+**Passing the app on**
+
+- Keep `LICENSES.txt` with it, keep saying that it is fan-made, and do not put Capcom names, logos or artwork on it. Get legal advice before you charge money for it.
+
+## Keys
+
+| In the game | |
+|---|---|
+| Ctrl+Shift+F9 | bookmark this moment |
+| Ctrl+Shift+F10 | start or stop recording |
+
+| While reviewing | |
+|---|---|
+| Space | play or pause |
+| Left, Right | jump 5 seconds, 1 second with Shift |
+| Comma, full stop | one frame back or forward |
+| P, N | previous or next hunt |
+| M | bookmark |
+
+## If something goes wrong
+
+- **The FFmpeg download is blocked.** Download `ffmpeg-release-essentials.zip` from https://www.gyan.dev/ffmpeg/builds/ in your browser, copy `ffmpeg.exe` and `ffprobe.exe` from its `bin` folder next to `HuntRecorder.exe`, and start the app again.
+- **The test recording fails.** Update the graphics driver, then try **What to capture: Whole screen** in Settings.
+- **No sound.** Under Settings, Sound, pick the headphones or speakers you actually use. Some controllers show up as a sound device of their own.
+- **"The recording folder cannot be written to."** Windows Security's *Controlled folder access* may be blocking it. Allow `HuntRecorder.exe` and `ffmpeg.exe` there, or choose another folder.
+- **Windows blocks the program.** It is not signed, so Windows does not know it. Do not switch your protection off for it. What to do depends on the message:
+  - *"Windows protected your PC"*: choose **More info**, then **Run anyway**. If there is no such button, right-click the zip you downloaded, choose **Properties**, tick **Unblock**, and unzip it again.
+  - *"Threat found"*, or the file disappears: this can be a false alarm, but do not restore the file on trust. Have it checked on virustotal.com, or build the program yourself as described below.
+  - *"Smart App Control blocked an app"*: it blocks every unsigned program Windows does not know, and has no exception for a single one. Turning it off lowers the protection of the whole PC, so that is your decision. With recent Windows 11 updates you can turn it on again afterwards.
+  - *A firewall question*: not expected, because the app only talks to itself on your own PC. You can refuse it.
+- **Anything else.** Settings, **Copy report** puts a short technical report on the clipboard. It leaves out your Windows user name.
+
+## Where things are
+
+- Recordings and clips: `Videos\Hunt Recorder`, or the folder you chose. Each recording keeps its results next to it.
+- Settings, quest names, log, FFmpeg: `%LOCALAPPDATA%\HuntRecorder`
+- To remove the app: quit it from the tray, then delete its folder and the one above.
+
+## Building it yourself
+
+This folder is the complete source, and the interface in it is already built. With Go 1.23 or later (https://go.dev/dl) one command makes the program, run in this folder:
+
+```
+go build -trimpath -ldflags "-H windowsgui" -o HuntRecorder.exe .
+```
+
+On macOS or Linux, put `GOOS=windows GOARCH=amd64` in front of it. A program you build on your own PC does not carry the "downloaded from the internet" mark, so SmartScreen does not ask about it.
+
+If you change the interface, you also need Node.js 20 or later:
+
+```
+cd ui
+npm install
+npm run build
+cd ..
+```
+
+If you change the icon or the version number, run `go run ./tools/winres` before building. `go test ./...` runs the tests that need no game footage.
+
+## Privacy
+
+There is no account, no upload and no tracking. The app goes online to download FFmpeg once, and to ask GitHub for a newer release if you entered a project for that. Its window talks to the program over a private address that only works on your own PC.
+
+## Licences
+
+The app's own code may be used, changed and shared freely. It contains React (MIT), the Go runtime (BSD) and the Fira Sans typeface (SIL Open Font License). FFmpeg is a separate program under the GPL and is downloaded from its Windows distributor, not included here. Details are in `LICENSES.txt`.
+
+Monster Hunter and Monster Hunter Wilds are trademarks of Capcom. This is a fan-made tool. It is not made, approved or supported by Capcom, and it contains no game files, artwork or sounds.

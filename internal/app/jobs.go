@@ -1,0 +1,525 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"huntrecorder/internal/analyze"
+	"huntrecorder/internal/library"
+	"huntrecorder/internal/monsters"
+	"huntrecorder/internal/ocr"
+	"huntrecorder/internal/platform"
+)
+
+// job is a recording waiting for, or in, analysis.
+type job struct {
+	id     string
+	Stage  string
+	Frac   float64
+	force  bool // run even while the game is open
+	active bool
+	cancel context.CancelFunc
+}
+
+// Enqueue asks for a recording to be analysed. Unless forced, the work waits
+// until the game is closed so that it never costs frames during a hunt.
+func (a *App) Enqueue(id string, force bool) {
+	a.mu.Lock()
+	j := a.jobs[id]
+	if j == nil {
+		j = &job{id: id, Stage: "Waiting"}
+		a.jobs[id] = j
+		a.order = append(a.order, id)
+	}
+	j.force = j.force || force
+	a.mu.Unlock()
+	a.store.Update(id, func(x *library.Session) error {
+		x.State, x.Error = library.StateAnalysing, ""
+		return nil
+	})
+	a.nudge()
+	a.changed()
+}
+
+func (a *App) nudge() {
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (a *App) worker() {
+	var tidied time.Time
+	for {
+		j := a.nextJob()
+		if j == nil {
+			if time.Since(tidied) > 10*time.Minute || a.tidyNow.Swap(false) {
+				tidied = time.Now()
+				a.tidy()
+			}
+			select {
+			case <-a.ctx.Done():
+				return
+			case <-a.wake:
+			case <-time.After(5 * time.Second):
+			}
+			continue
+		}
+		ctx, cancel := context.WithCancel(a.ctx)
+		a.mu.Lock()
+		j.active, j.cancel = true, cancel
+		a.mu.Unlock()
+		stop := make(chan struct{})
+		go a.yieldToGame(j, cancel, stop)
+		err := a.analyse(ctx, j)
+		close(stop)
+		cancelled := ctx.Err() != nil && a.ctx.Err() == nil
+		cancel()
+		a.mu.Lock()
+		j.active = false
+		if cancelled {
+			j.Stage, j.Frac = "Waiting for the game to close", 0
+			a.mu.Unlock()
+			a.changed()
+			continue
+		}
+		delete(a.jobs, j.id)
+		for i, id := range a.order {
+			if id == j.id {
+				a.order = append(a.order[:i], a.order[i+1:]...)
+				break
+			}
+		}
+		a.mu.Unlock()
+		if err != nil && a.ctx.Err() == nil {
+			a.Log.Printf("analysis of %s failed: %v", j.id, err)
+			a.store.Update(j.id, func(x *library.Session) error {
+				x.State, x.Error = library.StateFailed, err.Error()
+				return nil
+			})
+		}
+		a.changed()
+	}
+}
+
+func (a *App) nextJob() *job {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.tools == nil {
+		return nil
+	}
+	for _, id := range a.order {
+		j := a.jobs[id]
+		if j.force || a.game == nil {
+			return j
+		}
+		j.Stage = "Waiting for the game to close"
+	}
+	return nil
+}
+
+// yieldToGame interrupts an analysis when the player starts the game.
+func (a *App) yieldToGame(j *job, cancel func(), stop chan struct{}) {
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+			a.mu.Lock()
+			busy := a.game != nil && !j.force
+			a.mu.Unlock()
+			if busy {
+				cancel()
+				return
+			}
+		}
+	}
+}
+
+func (a *App) analyse(ctx context.Context, j *job) error {
+	s, ok := a.store.Get(j.id)
+	if !ok {
+		return nil
+	}
+	a.mu.Lock()
+	tools, set := a.tools, a.set
+	a.mu.Unlock()
+	if s.VideoGone {
+		return errors.New("the video of this recording was deleted")
+	}
+	video := s.Video()
+	m, err := tools.Inspect(ctx, video)
+	if err != nil {
+		return err
+	}
+	began := time.Now()
+	last := time.Time{}
+	step := func(stage string, f float64) {
+		a.mu.Lock()
+		j.Stage, j.Frac = stage, f
+		a.mu.Unlock()
+		if time.Since(last) > 400*time.Millisecond {
+			last = time.Now()
+			a.changedLight()
+		}
+	}
+	step("Looking for hunts", 0)
+	rep, err := analyze.Run(ctx, tools, video, m, step)
+	if err != nil {
+		return err
+	}
+	step("Listening", 0.985)
+	loud := analyze.Loudness(ctx, tools, video)
+	tl := &library.Timeline{T: []float64{}, Health: []float64{}, Motion: []float64{}, Loud: []float64{}}
+	for _, x := range rep.Samples {
+		h := -1.0
+		if x.HasHealth {
+			h = math.Round(x.Health*1000) / 1000
+		}
+		tl.T = append(tl.T, math.Round(x.T*100)/100)
+		tl.Health = append(tl.Health, h)
+		tl.Motion = append(tl.Motion, math.Round(x.Motion*10)/10)
+	}
+	for _, v := range loud {
+		tl.Loud = append(tl.Loud, math.Round(v*1000)/1000)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err := a.store.SaveTimeline(s, tl); err != nil {
+		return err
+	}
+
+	step("Reading quest names", 0.99)
+	pics := filepath.Join(s.Dir, "pictures")
+	os.MkdirAll(pics, 0o755)
+	hunts := make([]library.Hunt, len(rep.Hunts))
+	var scans []string
+	var scanOf []int
+	for i, h := range rep.Hunts {
+		x := library.Hunt{ID: fmt.Sprintf("%s-%d", s.ID, int(h.Start*10)), Outcome: h.Outcome, ClearMs: h.ClearMs, Start: h.Start, End: h.End,
+			Results: h.Results, Done: h.Done, Exact: h.Exact, Conf: h.Conf, Stars: h.Stars, Faints: h.Faints, Party: h.Party, Hits: h.Hits, Seen: h.HealthSeen, Sig: h.Sig, Weapon: set.Weapon}
+		if x.Hits == nil {
+			x.Hits = []analyze.Hit{}
+		}
+		if h.Title != nil {
+			x.NamePic = fmt.Sprintf("name%d.png", i+1)
+			savePNG(h.Title, filepath.Join(pics, x.NamePic))
+			p := filepath.Join(pics, fmt.Sprintf("scan%d.png", i+1))
+			if ocr.Save(h.Title, p) == nil {
+				scans, scanOf = append(scans, p), append(scanOf, i)
+			}
+		}
+		hunts[i] = x
+	}
+	if len(scans) > 0 {
+		text, err := ocr.Read(ctx, set.Language, scans)
+		if err != nil {
+			a.Log.Printf("quest names: %v", err)
+		}
+		for k, t := range text {
+			hunts[scanOf[k]].ReadName = monsters.Correct(t, set.Language)
+		}
+		for _, p := range scans {
+			os.Remove(p)
+		}
+	}
+	for i := range hunts {
+		h := &hunts[i]
+		if h.Outcome == analyze.Clear {
+			q, err := a.store.MatchQuest(h.Sig, rep.Hunts[i].HasSig, h.Stars, h.ReadName)
+			if err != nil {
+				return err
+			}
+			h.Quest = q
+		}
+	}
+	guessUnfinished(hunts)
+	thumb := s.Duration * 0.3
+	for _, h := range hunts {
+		if h.Outcome == analyze.Clear {
+			thumb = h.Start + (h.End-h.Start)*0.6
+		}
+	}
+	for i := range hunts {
+		h := &hunts[i]
+		analyze.Snapshot(ctx, tools, video, h.Start+(h.End-h.Start)*0.6, 480, filepath.Join(pics, h.ID+".jpg"))
+	}
+	analyze.Snapshot(ctx, tools, video, thumb, 480, filepath.Join(pics, "cover.jpg"))
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+
+	first := len(s.Hunts) == 0
+	done, err := a.store.Update(s.ID, func(x *library.Session) error {
+		x.Hunts = mergeHunts(x.Hunts, hunts)
+		x.Duration, x.Width, x.Height, x.Size = m.Duration, m.Width, m.Height, m.Size
+		x.State, x.Error, x.Analysed = library.StateReady, "", true
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	a.Log.Printf("analysed %s: %d hunts in %.1f s", s.ID, len(hunts), time.Since(began).Seconds())
+	if first && s.Source == "recorded" {
+		a.announce(done)
+	}
+	return nil
+}
+
+// guessUnfinished ties attempts that never reached a result panel to the quest
+// that was being retried, which is nearly always the next or previous clear
+// when they follow each other closely.
+func guessUnfinished(h []library.Hunt) {
+	for i := range h {
+		if h[i].Quest != "" {
+			continue
+		}
+		for j := i + 1; j < len(h); j++ {
+			if h[j].Start-h[j-1].End > 180 {
+				break
+			}
+			if h[j].Quest != "" {
+				if h[j].Outcome == analyze.Clear {
+					h[i].Quest, h[i].Guessed = h[j].Quest, true
+				}
+				break
+			}
+		}
+	}
+}
+
+// mergeHunts keeps what the player corrected or added when a recording is
+// analysed again.
+func mergeHunts(old, fresh []library.Hunt) []library.Hunt {
+	used := make([]bool, len(old))
+	for i := range fresh {
+		for j, o := range old {
+			if used[j] || o.Manual || math.Abs(o.Start-fresh[i].Start) > 8 {
+				continue
+			}
+			used[j] = true
+			f := &fresh[i]
+			f.Weapon, f.Note = o.Weapon, o.Note
+			if o.Edited {
+				f.ClearMs, f.Quest, f.Guessed, f.Faints, f.Party, f.Outcome, f.Edited = o.ClearMs, o.Quest, o.Guessed, o.Faints, o.Party, o.Outcome, true
+			}
+			break
+		}
+	}
+	for _, o := range old {
+		if o.Manual {
+			fresh = append(fresh, o)
+		}
+	}
+	return fresh
+}
+
+// announce tells the player how the session went.
+func (a *App) announce(s *library.Session) {
+	clears, bests := 0, []string{}
+	names := a.questNames()
+	for _, h := range s.Hunts {
+		if h.Outcome != analyze.Clear {
+			continue
+		}
+		clears++
+		if h.Quest == "" || h.ClearMs == 0 {
+			continue
+		}
+		// A personal best beats every other clear, including earlier today.
+		if ms, ok := a.store.Best(h.Quest, h.Weapon, h.ID); ok && h.ClearMs < ms {
+			n := names[h.Quest]
+			if n == "" {
+				n = "unnamed quest"
+			}
+			bests = append(bests, fmt.Sprintf("%s %s", n, FormatMs(h.ClearMs)))
+		}
+	}
+	switch {
+	case len(bests) > 0:
+		a.notify("New personal best", strings.Join(bests, "\n"))
+	case clears == 1:
+		a.notify("1 clear ready to review", s.GameName)
+	case clears > 1:
+		a.notify(fmt.Sprintf("%d clears ready to review", clears), s.GameName)
+	}
+}
+
+func (a *App) questNames() map[string]string {
+	m := map[string]string{}
+	for _, q := range a.store.Quests() {
+		m[q.ID] = q.Name
+	}
+	return m
+}
+
+// FormatMs writes a clear time the way the game does: 08'27"05.
+func FormatMs(ms int) string {
+	return fmt.Sprintf(`%02d'%02d"%02d`, ms/60000, ms/1000%60, ms/10%100)
+}
+
+func savePNG(m interface{ ToPNG() ([]byte, error) }, path string) error {
+	b, err := m.ToPNG()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, b, 0o644)
+}
+
+// Import adds an existing video to the library without copying it.
+func (a *App) Import(path string) (string, error) {
+	a.mu.Lock()
+	tools := a.tools
+	a.mu.Unlock()
+	if tools == nil {
+		return "", errors.New("FFmpeg is not set up yet")
+	}
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	for _, s := range a.store.All() {
+		if strings.EqualFold(s.Video(), path) {
+			return "", errors.New("that video is already in the library")
+		}
+	}
+	m, err := tools.Inspect(a.ctx, path)
+	if err != nil {
+		return "", err
+	}
+	began := time.Now()
+	if st, err := os.Stat(path); err == nil {
+		began = st.ModTime().Add(-time.Duration(m.Duration * float64(time.Second)))
+	}
+	name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	s, err := a.store.New("import", name, "imported", began)
+	if err != nil {
+		return "", err
+	}
+	a.store.Update(s.ID, func(x *library.Session) error {
+		x.File, x.Duration, x.Width, x.Height, x.Size = path, m.Duration, m.Width, m.Height, m.Size
+		return nil
+	})
+	a.Log.Printf("imported %s (%dx%d, %.0f s, %s)", path, m.Width, m.Height, m.Duration, m.Codec)
+	a.Enqueue(s.ID, false)
+	return s.ID, nil
+}
+
+// Delete moves a recording to the Recycle Bin. An imported video stays where it
+// is; only the app's notes about it go.
+func (a *App) Delete(id string) error {
+	s, err := a.idle(id)
+	if err != nil {
+		return err
+	}
+	return a.remove(s, false)
+}
+
+func (a *App) remove(s *library.Session, forGood bool) error {
+	id, drop := s.ID, platform.Recycle
+	if forGood {
+		drop = os.RemoveAll
+	}
+	if s.Dir == "" || filepath.Clean(s.Dir) == filepath.Clean(a.store.Root) {
+		return errors.New("this recording has no folder of its own")
+	}
+	if err := drop(s.Dir); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	delete(a.jobs, id)
+	for i, x := range a.order {
+		if x == id {
+			a.order = append(a.order[:i], a.order[i+1:]...)
+			break
+		}
+	}
+	a.mu.Unlock()
+	a.store.Forget(id)
+	a.changed()
+	return nil
+}
+
+// ClipDir is where exported clips go.
+func (a *App) ClipDir() string { return filepath.Join(a.store.Root, "Clips") }
+
+// MakeClip copies part of a recording into an MP4 file without re-encoding.
+func (a *App) MakeClip(id string, from, to float64, name string) (*library.Clip, error) {
+	s, ok := a.store.Get(id)
+	if !ok {
+		return nil, library.ErrNotFound
+	}
+	a.mu.Lock()
+	tools := a.tools
+	a.mu.Unlock()
+	if tools == nil {
+		return nil, errors.New("FFmpeg is not set up yet")
+	}
+	if s.VideoGone {
+		return nil, errors.New("the video of this recording was deleted")
+	}
+	from, to = math.Max(0, from), math.Min(s.Duration, to)
+	if to-from < 0.5 {
+		return nil, errors.New("the clip is too short")
+	}
+	dir := a.ClipDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	name = strings.TrimSpace(safeName(name))
+	if name == "" {
+		name = "Clip"
+	}
+	out := filepath.Join(dir, name+".mp4")
+	for i := 2; ; i++ {
+		if _, err := os.Stat(out); errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		out = filepath.Join(dir, fmt.Sprintf("%s (%d).mp4", name, i))
+	}
+	cmd := tools.Command(a.ctx, true, ClipArgs(s.Video(), from, to, out)...)
+	if b, err := cmd.CombinedOutput(); err != nil {
+		os.Remove(out)
+		return nil, fmt.Errorf("the clip could not be made: %s", strings.TrimSpace(string(b)))
+	}
+	st, err := os.Stat(out)
+	if err != nil {
+		return nil, err
+	}
+	c := library.Clip{File: out, Name: strings.TrimSuffix(filepath.Base(out), ".mp4"), Start: from, End: to, Made: time.Now(), Size: st.Size()}
+	_, err = a.store.Update(id, func(x *library.Session) error { x.Clips = append(x.Clips, c); return nil })
+	a.Log.Printf("clip %s (%.1f to %.1f s)", out, from, to)
+	a.changed()
+	return &c, err
+}
+
+// ClipArgs cuts at the keyframe just before the wanted start. Recordings have
+// one every second, so at most a second is added.
+func ClipArgs(in string, from, to float64, out string) []string {
+	return []string{"-hide_banner", "-loglevel", "error", "-y", "-ss", fmt.Sprintf("%.3f", from), "-i", in, "-t", fmt.Sprintf("%.3f", to-from),
+		"-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out}
+}
+
+func safeName(n string) string {
+	n = strings.NewReplacer(`"`, ".", "'", ".", ":", ".").Replace(n)
+	n = strings.Map(func(r rune) rune {
+		if r < 32 || strings.ContainsRune(`<>/\|?*`, r) {
+			return -1
+		}
+		return r
+	}, n)
+	n = strings.Trim(n, " .")
+	if r := []rune(n); len(r) > 120 {
+		n = string(r[:120])
+	}
+	return n
+}

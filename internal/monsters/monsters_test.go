@@ -1,0 +1,32 @@
+package monsters
+
+import "testing"
+
+func TestFind(t *testing.T) {
+	for title, want := range map[string]string{
+		"歷戰鎖刃龍的調查": "arkveld", "歷戰護鎖刃龍的調查": "g-arkveld", "毒怪鳥 的 調查": "gypceros", "怪鳥的調查": "yian-kut-ku",
+		"雌火龍": "rathian", "火龍的狩獵": "rathalos", "護火龍": "g-rathalos", "歷 戰 煌 雷 龍 的 調 查": "rey-dau",
+		"Tempered Uth Duna Investigation": "uth-duna", "Arena: Chatacabra": "chatacabra", "チャタカブラ（歴戦の個体）の調査": "chatacabra",
+		"歷戰獄焰蛸的調查": "nu-udra", "桃毛獸王": "congalala", "Guardian Arkveld": "g-arkveld", "沙海中的獵影": "", "": "", "歴戦の海竜": "lagiacrus",
+		"歷戰王凍峰龍": "jin-dahaad", "巨戰龍討伐": "gogmazios",
+	} {
+		got := ""
+		if m := Find(title); m != nil {
+			got = m.ID
+		}
+		if got != want {
+			t.Errorf("%q -> %q, want %q", title, got, want)
+		}
+	}
+}
+
+func TestCorrect(t *testing.T) {
+	for _, c := range [][3]string{
+		{"歷戰燈雷龍的調查", "zh-Hant", "歷戰煌雷龍的調查"}, {"歷戰鎖刃龍的調查", "zh-Hant", "歷戰鎖刃龍的調查"}, {"沙海中的狼影", "zh-Hant", "沙海中的狼影"},
+		{"歷 戰 燈 雷 龍 的調查", "zh-Hant", "歷 戰 煌雷龍 的調查"}, {"Tempered Uth Duma", "en", "Tempered Uth Duna"}, {"歴戦の海竜", "ja", "歴戦の海竜"}, {"", "ja", ""},
+	} {
+		if got := Correct(c[0], c[1]); got != c[2] {
+			t.Errorf("%q -> %q, want %q", c[0], got, c[2])
+		}
+	}
+}

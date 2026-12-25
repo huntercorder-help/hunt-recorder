@@ -1,0 +1,650 @@
+// Package app ties everything together: it watches for the game, runs
+// recordings, queues their analysis and answers the user interface.
+package app
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"huntrecorder/internal/audio"
+	"huntrecorder/internal/ffmpeg"
+	"huntrecorder/internal/games"
+	"huntrecorder/internal/library"
+	"huntrecorder/internal/platform"
+	"huntrecorder/internal/recorder"
+)
+
+// Version is shown in the app and in diagnostics.
+const Version = "1.1.0"
+
+// App is the running program.
+type App struct {
+	Data string // settings, logs, FFmpeg
+	Log  *Logger
+
+	mu       sync.Mutex
+	set      library.Settings
+	store    *library.Store
+	tools    *ffmpeg.Tools
+	toolErr  string
+	game     *running
+	rec      *live
+	starting bool
+	paused   bool   // automatic recording paused from the tray
+	skipPID  uint32 // the player stopped this game's recording by hand
+	fails    int
+	retryAt  time.Time
+	problem  string // last recording problem, shown until the next success
+	setup    SetupState
+	jobs     map[string]*job
+	order    []string
+	wake     chan struct{}
+	update   Update
+	tidyNow  atomic.Bool // the player just changed how long videos are kept
+	subs     map[chan string]struct{}
+	ocr      OCRState
+	quit     context.CancelFunc
+	ctx      context.Context
+	version  int64
+}
+
+type running struct {
+	pid    uint32
+	exe    string
+	match  games.Match
+	win    platform.Window
+	stable int
+}
+
+type live struct {
+	id     string
+	r      *recorder.Recording
+	src    [4]int // see source
+	manual bool
+	peak   float64
+	heard  time.Time
+	warned bool
+}
+
+// SetupState reports on first-run setup.
+type SetupState struct {
+	Busy  string      `json:"busy"` // downloading, checking, testing or ""
+	Done  int64       `json:"done"`
+	Total int64       `json:"total"`
+	Error string      `json:"error"`
+	Test  *TestResult `json:"test"`
+}
+
+// TestResult is the outcome of a short trial recording.
+type TestResult struct {
+	OK       bool    `json:"ok"`
+	Pipeline string  `json:"pipeline"`
+	Width    int     `json:"width"`
+	Height   int     `json:"height"`
+	FPS      float64 `json:"fps"`
+	Peak     float64 `json:"peak"`
+	Error    string  `json:"error"`
+	Made     int64   `json:"made"`
+}
+
+// OCRState says whether quest names can be read.
+type OCRState struct {
+	Checked bool   `json:"checked"`
+	Engine  string `json:"engine"`
+	Ready   bool   `json:"ready"`
+	Message string `json:"message"`
+}
+
+// New loads settings and the library.
+func New() (*App, error) {
+	data := platform.DataDir()
+	if err := os.MkdirAll(data, 0o755); err != nil {
+		return nil, err
+	}
+	a := &App{Data: data, Log: OpenLog(filepath.Join(data, "app.log")), jobs: map[string]*job{}, wake: make(chan struct{}, 1), subs: map[chan string]struct{}{}}
+	a.ctx, a.quit = context.WithCancel(context.Background())
+	def := filepath.Join(platform.VideosDir(), "Hunt Recorder")
+	a.set = library.LoadSettings(data, def)
+	var err error
+	if a.store, err = library.Open(a.set.Folder, a.set.Older, data); err != nil {
+		// The chosen drive may be unplugged. Fall back rather than not start.
+		a.Log.Printf("recordings folder unavailable: %v", err)
+		a.problem = err.Error()
+		if a.store, err = library.Open(def, a.set.Older, data); err != nil {
+			return nil, err
+		}
+	}
+	a.Log.Printf("Hunt Recorder %s on %s", Version, platform.OSName())
+	return a, nil
+}
+
+// Run does the background work until Shutdown.
+func (a *App) Run() {
+	a.findTools()
+	go a.recover() // may have to copy a large file
+	a.applyHotkeys()
+	go a.checkOCR()
+	go a.worker()
+	go a.watchUpdates()
+	t := time.NewTicker(1500 * time.Millisecond)
+	defer t.Stop()
+	for {
+		a.tick()
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// Shutdown finishes any recording and stops background work.
+func (a *App) Shutdown() {
+	a.StopRecording(false)
+	a.quit()
+}
+
+func (a *App) binDir() string { return filepath.Join(a.Data, "bin") }
+
+func (a *App) findTools() {
+	t, err := ffmpeg.Find(a.ctx, a.binDir())
+	a.mu.Lock()
+	a.tools, a.toolErr = t, ""
+	if err != nil {
+		a.toolErr = err.Error()
+	}
+	known := len(a.set.Encoders) > 0
+	a.mu.Unlock()
+	if err != nil {
+		a.Log.Printf("FFmpeg: %v", err)
+		a.changed()
+		return
+	}
+	if runtime.GOOS != "windows" {
+		t.Filters["x11grab-test"] = true // development: record an X display instead
+	}
+	a.Log.Printf("FFmpeg %s at %s (window capture %v, screen capture %v)", t.Version, t.FFmpeg, t.Filters["gfxcapture"], t.Filters["ddagrab"])
+	if !known {
+		enc := recorder.TestEncoders(a.ctx, t)
+		a.Log.Printf("working encoders: %v", enc)
+		a.mu.Lock()
+		a.set.Encoders = enc
+		a.set.Save(a.Data)
+		a.mu.Unlock()
+	}
+	a.changed()
+}
+
+// recover finishes sessions that were cut short by a crash or power loss.
+func (a *App) recover() {
+	for _, s := range a.store.All() {
+		a.mu.Lock()
+		live := a.starting || a.rec != nil && a.rec.id == s.ID
+		a.mu.Unlock()
+		if live {
+			continue
+		}
+		switch s.State {
+		case library.StateRecording:
+			a.Log.Printf("recovering %s", s.Dir)
+			a.finish(s.ID, "This recording was cut short and has been repaired.", false)
+		case library.StateAnalysing:
+			a.Enqueue(s.ID, false)
+		}
+	}
+}
+
+// tick looks for the game and reacts to it starting or closing.
+func (a *App) tick() {
+	procs, err := platform.Processes()
+	if err != nil {
+		return
+	}
+	a.mu.Lock()
+	extra := a.set.ExtraGames
+	cur := a.game
+	a.mu.Unlock()
+	var found *platform.Process
+	for i := range procs {
+		if games.Candidate(procs[i].Exe, extra) && (found == nil || (cur != nil && procs[i].PID == cur.pid)) {
+			found = &procs[i]
+		}
+	}
+	if found == nil {
+		if cur != nil {
+			a.Log.Printf("%s closed", cur.match.Name)
+			a.mu.Lock()
+			a.game, a.skipPID, a.fails, a.retryAt = nil, 0, 0, time.Time{}
+			a.mu.Unlock()
+			a.StopRecording(false)
+			a.nudge()
+			a.changed()
+		}
+		return
+	}
+	if cur == nil || cur.pid != found.PID {
+		app, steam := platform.SteamGame(games.Known())
+		cur = &running{pid: found.PID, exe: found.Exe, match: games.Identify(found.Exe, app, steam)}
+		a.Log.Printf("%s started (process %d, Steam app %q)", cur.match.Name, cur.pid, cur.match.App)
+		a.mu.Lock()
+		a.game, a.fails, a.retryAt = cur, 0, time.Time{}
+		a.mu.Unlock()
+		a.changed()
+	}
+	win, ok := platform.GameWindow(cur.pid)
+	a.mu.Lock()
+	if ok && !win.Minimized && win.W >= 640 && win.H >= 360 {
+		if win.Handle == cur.win.Handle && win.W == cur.win.W && win.H == cur.win.H {
+			cur.stable++
+		} else {
+			cur.stable = 0
+		}
+		cur.win = win
+	} else {
+		cur.stable = 0
+	}
+	l := a.rec
+	ready := cur.stable >= 1 && a.set.Auto && !a.paused && a.skipPID != cur.pid && !a.starting && l == nil && a.tools != nil && time.Now().After(a.retryAt)
+	a.mu.Unlock()
+	if l != nil {
+		a.supervise(l, cur)
+		return
+	}
+	if ready {
+		a.startRecording(cur, false)
+	}
+}
+
+// supervise checks on a recording in progress.
+func (a *App) supervise(l *live, g *running) {
+	select {
+	case <-l.r.Done():
+		a.Log.Printf("recording ended by itself:\n%s", l.r.Log())
+		short := l.r.Elapsed() < 25*time.Second
+		a.endLive(l, "", false)
+		a.mu.Lock()
+		if short {
+			a.fails++
+			a.retryAt = time.Now().Add(time.Duration(a.fails*a.fails) * 5 * time.Second)
+			if a.fails >= 4 {
+				a.retryAt = time.Now().Add(2 * time.Minute)
+				a.problem = "Recording keeps stopping. Open Settings and run a test recording."
+			}
+		}
+		a.mu.Unlock()
+		return
+	default:
+	}
+	if g.stable >= 2 && l.src != source(g.win, l.r.Pipeline) {
+		a.Log.Printf("the picture changed to %dx%d; starting a new file", g.win.W, g.win.H)
+		a.StopRecording(false)
+		return
+	}
+	if g.win.Handle != 0 && !platform.WindowAlive(g.win.Handle) {
+		a.Log.Printf("game window was replaced; starting a new file")
+		a.StopRecording(false)
+		return
+	}
+	for i, p := range l.r.Levels() {
+		if i == 0 {
+			a.mu.Lock()
+			l.peak = p
+			if p > 0.004 {
+				l.heard = time.Now()
+			}
+			silent := a.set.Sound && !l.warned && time.Since(l.heard) > 90*time.Second && l.r.Elapsed() > 90*time.Second
+			if silent {
+				l.warned = true
+			}
+			a.mu.Unlock()
+			if silent {
+				a.mu.Lock()
+				tip := "Pick the right output under Settings > Sound."
+				if a.set.GameOnly {
+					tip = "Turn off \"Record only the game\" in Settings to record all sound instead."
+				}
+				a.mu.Unlock()
+				a.notify("No game sound is being recorded", tip)
+			}
+		}
+	}
+	a.mu.Lock()
+	limit := uint64(a.set.MinFreeGB) << 30
+	folder := a.store.Root
+	a.mu.Unlock()
+	if free, err := platform.FreeSpace(folder); err == nil && free < limit {
+		a.Log.Printf("only %d MB free; stopping", free>>20)
+		a.mu.Lock()
+		a.skipPID = g.pid
+		a.problem = fmt.Sprintf("Recording stopped because less than %d GB is free on the recordings drive.", a.set.MinFreeGB)
+		a.mu.Unlock()
+		a.StopRecording(false)
+		a.notify("Recording stopped: the drive is almost full", folder)
+	}
+	a.changedLight()
+}
+
+// source is what a recording depends on: when it changes, for example because
+// the player picks another resolution, the picture no longer fits the file.
+func source(w platform.Window, p recorder.Pipeline) [4]int {
+	if p.Capture == recorder.CaptureScreen {
+		return [4]int{w.MonAdapter, w.Monitor, w.MonW, w.MonH}
+	}
+	return [4]int{0, 0, w.W, w.H}
+}
+
+// sources picks what to listen to. pid is the program being recorded. If its
+// own sound cannot be had, the recording stays silent instead of quietly
+// taking in voice chat.
+func (a *App) sources(pid uint32) (src []audio.Source, gains []float64) {
+	if a.set.Sound {
+		s := audio.GameSound(a.set.SoundDevice)
+		if a.set.GameOnly {
+			s = audio.GameOnly(pid)
+		}
+		src, gains = append(src, s), append(gains, 1)
+	}
+	if a.set.Mic {
+		src, gains = append(src, audio.Microphone(a.set.MicDevice)), append(gains, a.set.MicGain)
+	}
+	return
+}
+
+// ladder lists the capture methods to try, starting with the one that worked
+// last time.
+func (a *App) ladder(monAdapter int) []recorder.Pipeline {
+	method := a.set.Method
+	if a.set.GameOnly {
+		method = recorder.CaptureWindow
+	}
+	l := recorder.Ladder(a.tools, a.set.Encoders, platform.Adapters(), method, platform.IsWindows11(), monAdapter)
+	if a.set.GameOnly { // never fall back to the whole screen
+		l = slices.DeleteFunc(l, func(p recorder.Pipeline) bool { return p.Capture == recorder.CaptureScreen })
+	}
+	if p := a.set.Pipeline; p != nil {
+		for i := range l {
+			if l[i] == *p {
+				l[0], l[i] = l[i], l[0]
+				break
+			}
+		}
+	}
+	return l
+}
+
+// startRecording begins a new file for the running game.
+func (a *App) startRecording(g *running, manual bool) error {
+	a.mu.Lock()
+	if a.starting || a.rec != nil {
+		a.mu.Unlock()
+		return nil
+	}
+	if a.tools == nil {
+		a.mu.Unlock()
+		return fmt.Errorf("FFmpeg is not set up yet")
+	}
+	a.starting = true
+	set, tools, store, win := a.set, a.tools, a.store, g.win
+	src, gains := a.sources(g.pid)
+	pipes := a.ladder(win.MonAdapter)
+	a.mu.Unlock()
+	a.changed()
+	defer func() {
+		a.mu.Lock()
+		a.starting = false
+		a.mu.Unlock()
+		a.changed()
+	}()
+
+	s, err := store.New(g.match.ID, g.match.Name, "recorded", time.Now())
+	if err != nil {
+		a.fail("The recording folder cannot be written to: "+err.Error(), g)
+		return err
+	}
+	target := recorder.Target{Window: win.Handle, W: win.W, H: win.H, Monitor: win.Monitor, MonW: win.MonW, MonH: win.MonH, Adapter: win.MonAdapter, Display: os.Getenv("WR_DISPLAY")}
+	var last error
+	for _, p := range pipes {
+		if a.ctx.Err() != nil {
+			break
+		}
+		r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: target,
+			Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: set.Cursor},
+			Sources: src, Gains: gains, File: filepath.Join(s.Dir, "recording.mkv"), Log: a.Log.Line})
+		if err != nil {
+			a.Log.Printf("could not record with %v", err)
+			last = err
+			if !platform.WindowAlive(win.Handle) && win.Handle != 0 {
+				break // the game closed while trying
+			}
+			continue
+		}
+		a.mu.Lock()
+		a.rec = &live{id: s.ID, r: r, src: source(win, p), manual: manual, heard: time.Now()}
+		a.problem = ""
+		if a.set.Pipeline == nil || *a.set.Pipeline != p {
+			q := p
+			a.set.Pipeline = &q
+			a.set.Save(a.Data)
+		}
+		a.mu.Unlock()
+		store.Update(s.ID, func(x *library.Session) error {
+			x.File, x.Began, x.Width, x.Height, x.Pipeline = "recording.mkv", r.Began, r.Width, r.Height, p.String()
+			return nil
+		})
+		a.Log.Printf("recording %s at %dx%d with %s", g.match.Name, r.Width, r.Height, p)
+		a.notify("Recording "+g.match.Name, fmt.Sprintf("%dx%d with %s", r.Width, r.Height, recorder.Label(p.Encoder)))
+		return nil
+	}
+	a.discard(s)
+	if last == nil {
+		last = fmt.Errorf("no way of capturing was found")
+	}
+	a.fail("Recording could not start. "+last.Error(), g)
+	return last
+}
+
+func (a *App) fail(msg string, g *running) {
+	a.Log.Printf("%s", msg)
+	a.mu.Lock()
+	a.problem = msg
+	a.fails++
+	a.retryAt = time.Now().Add(time.Duration(a.fails) * 20 * time.Second)
+	tell := a.fails == 3
+	if a.fails >= 3 { // keep trying, but not so often that it disturbs the game
+		a.retryAt = time.Now().Add(2 * time.Minute)
+	}
+	a.mu.Unlock()
+	if tell {
+		a.notify("Recording could not start", "It keeps trying. Open Hunt Recorder to see why.")
+	}
+}
+
+// StartManual records on request, even if automatic recording is off.
+func (a *App) StartManual() error {
+	a.mu.Lock()
+	g := a.game
+	a.skipPID = 0
+	a.mu.Unlock()
+	if g == nil {
+		return fmt.Errorf("the game is not running")
+	}
+	win, ok := platform.GameWindow(g.pid)
+	if !ok || win.Minimized {
+		return fmt.Errorf("the game window is not visible yet")
+	}
+	a.mu.Lock()
+	g.win = win
+	a.mu.Unlock()
+	return a.startRecording(g, true)
+}
+
+// StopRecording ends the current file. byHand keeps automatic recording from
+// starting again until the game is restarted.
+func (a *App) StopRecording(byHand bool) {
+	a.mu.Lock()
+	l := a.rec
+	if byHand && a.game != nil {
+		a.skipPID = a.game.pid
+	}
+	a.mu.Unlock()
+	if l == nil {
+		return
+	}
+	l.r.Stop()
+	a.endLive(l, "", byHand)
+}
+
+func (a *App) endLive(l *live, note string, byHand bool) {
+	a.mu.Lock()
+	if a.rec != l {
+		a.mu.Unlock()
+		return
+	}
+	a.rec = nil
+	a.mu.Unlock()
+	if w := l.r.Warnings(); len(w) > 0 {
+		a.store.Update(l.id, func(x *library.Session) error { x.Warnings = append(x.Warnings, w...); return nil })
+	}
+	a.finish(l.id, note, byHand)
+}
+
+// finish reads the finished file's details and queues the analysis.
+func (a *App) finish(id, note string, byHand bool) {
+	s, ok := a.store.Get(id)
+	if !ok {
+		return
+	}
+	if s.File == "" {
+		s.File = "recording.mkv"
+	}
+	a.mu.Lock()
+	tools := a.tools
+	a.mu.Unlock()
+	if tools == nil {
+		return
+	}
+	video := s.Video()
+	m, err := tools.Inspect(a.ctx, video)
+	if err == nil && (note != "" || m.Duration == 0) {
+		// Cut off mid-write: rewrite the index so the video can be scrubbed.
+		if e := a.repair(tools, video); e != nil {
+			a.Log.Printf("repair: %v", e)
+		} else if m2, e := tools.Inspect(a.ctx, video); e == nil {
+			m = m2
+		}
+	}
+	size := int64(0)
+	if st, e := os.Stat(video); e == nil {
+		size = st.Size()
+	}
+	if err != nil && size > 4<<20 {
+		// It may still be hours of footage: keep it and let the player try again.
+		a.Log.Printf("cannot read %s (%d MB): %v", video, size>>20, err)
+		a.store.Update(id, func(x *library.Session) error {
+			x.File, x.Size, x.State, x.Error = s.File, size, library.StateFailed, "This recording could not be read: "+err.Error()
+			return nil
+		})
+		a.changed()
+		return
+	}
+	if err != nil || (m.Duration < 15 && len(s.Marks) == 0 && len(s.Warnings) == 0 && !byHand) {
+		a.Log.Printf("dropping an empty or very short recording (%.1f s, %v)", m.Duration, err)
+		a.discard(s)
+		a.changed()
+		return
+	}
+	a.mu.Lock()
+	look := a.set.Analyse
+	a.mu.Unlock()
+	a.store.Update(id, func(x *library.Session) error {
+		x.File = s.File
+		x.Duration, x.Width, x.Height, x.Size = m.Duration, m.Width, m.Height, m.Size
+		x.State = library.StateReady
+		if note != "" {
+			x.Warnings = append(x.Warnings, note)
+		}
+		return nil
+	})
+	a.Log.Printf("saved %s (%.0f s, %d MB)", video, m.Duration, m.Size>>20)
+	if look {
+		a.Enqueue(id, false)
+		return
+	}
+	a.notify("Recording saved", fmt.Sprintf("%s, %d min", s.GameName, int(m.Duration/60+0.5)))
+	a.changed()
+}
+
+func (a *App) repair(t *ffmpeg.Tools, video string) error {
+	tmp := strings.TrimSuffix(video, filepath.Ext(video)) + ".fixed.mkv"
+	cmd := t.Command(a.ctx, true, "-hide_banner", "-loglevel", "error", "-y", "-i", video, "-map", "0", "-c", "copy", "-f", "matroska", tmp)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		os.Remove(tmp)
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
+	}
+	if err := os.Remove(video); err != nil {
+		return err
+	}
+	return os.Rename(tmp, video)
+}
+
+// discard removes a session folder the app itself just made and has no use for.
+func (a *App) discard(s *library.Session) {
+	a.store.Forget(s.ID)
+	if s.Source == "recorded" && s.Dir != "" && strings.HasPrefix(s.Dir, a.store.Root) {
+		os.RemoveAll(s.Dir)
+	}
+}
+
+// Bookmark marks the current moment.
+func (a *App) Bookmark(label string) error {
+	a.mu.Lock()
+	l := a.rec
+	a.mu.Unlock()
+	if l == nil {
+		return fmt.Errorf("nothing is being recorded")
+	}
+	t := l.r.Elapsed().Seconds()
+	_, err := a.store.Update(l.id, func(x *library.Session) error {
+		x.Marks = append(x.Marks, library.Mark{T: t, Label: label})
+		return nil
+	})
+	a.Log.Printf("bookmark at %.1f s", t)
+	a.changed()
+	return err
+}
+
+// SetPaused turns automatic recording off until the app restarts.
+func (a *App) SetPaused(p bool) {
+	a.mu.Lock()
+	a.paused = p
+	a.mu.Unlock()
+	a.changed()
+}
+
+func (a *App) notify(title, text string) {
+	a.mu.Lock()
+	on := a.set.Notify
+	a.mu.Unlock()
+	if on {
+		platform.Notify(title, text)
+	}
+}
+
+func (a *App) applyHotkeys() {
+	a.mu.Lock()
+	r, e1 := platform.ParseHotkey(a.set.HotRecord)
+	m, e2 := platform.ParseHotkey(a.set.HotMark)
+	a.mu.Unlock()
+	if e1 != nil || e2 != nil {
+		a.Log.Printf("hotkeys: %v %v", e1, e2)
+	}
+	platform.SetHotkeys(r, m)
+}

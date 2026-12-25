@@ -1,0 +1,14 @@
+# Built files
+*.exe
+*.zip
+node_modules/
+__pycache__/
+
+# Never commit recordings or personal data
+*.mkv
+*.mp4
+*.log
+session.json
+settings.json
+quests.json
+running.json

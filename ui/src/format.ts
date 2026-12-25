@@ -1,0 +1,92 @@
+import type { Hunt, Quest, Session, State } from "./types";
+
+const p2 = (n: number) => String(Math.floor(n)).padStart(2, "0");
+
+/** A clear time the way the game writes it: 08'27"05 */
+export const clearText = (ms: number) => `${p2(ms / 60000)}'${p2((ms / 1000) % 60)}"${p2((ms / 10) % 100)}`;
+
+/** A position in a recording: 1:02:03 */
+export function posText(s: number, tenths = false) {
+  s = Math.max(0, s);
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = Math.floor(s % 60);
+  const t = tenths ? "." + Math.floor((s * 10) % 10) : "";
+  return (h ? h + ":" + p2(m) : m) + ":" + p2(x) + t;
+}
+
+export function lengthText(s: number) {
+  const m = Math.round(s / 60);
+  if (s < 90) return Math.round(s) + " s";
+  if (m < 60) return m + " min";
+  return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+}
+
+/** A difference between two clear times: +8.21 s */
+export function gapText(ms: number) {
+  const a = Math.abs(ms) / 1000, sign = ms > 0 ? "+" : ms < 0 ? "\u2212" : "\u00b1";
+  if (a >= 60) return `${sign}${Math.floor(a / 60)} min ${(a % 60).toFixed(2)} s`;
+  return `${sign}${a.toFixed(2)} s`;
+}
+
+export function sizeText(b: number) {
+  if (b >= 1e12) return (b / 1e12).toFixed(1) + " TB";
+  if (b >= 1e10) return Math.round(b / 1e9) + " GB";
+  if (b >= 1e9) return (b / 1e9).toFixed(1) + " GB";
+  return Math.max(1, Math.round(b / 1e6)) + " MB";
+}
+
+export const dayText = (d: Date) => {
+  const now = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const n = Math.round((b - a) / 864e5);
+  if (n === 0) return "Today";
+  if (n === 1) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+};
+/** The same inside a sentence: "today", but still "Mon 14 Dec". */
+export const dayIn = (d: Date) => dayText(d).replace(/^(Today|Yesterday)$/, (t) => t.toLowerCase());
+export const timeText = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+export const count = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+export const WEAPONS: [string, string, string][] = [
+  ["gs", "Great sword", "大劍"], ["ls", "Long sword", "太刀"], ["sns", "Sword and shield", "單手劍"], ["db", "Dual blades", "雙劍"],
+  ["hm", "Hammer", "大錘"], ["hh", "Hunting horn", "狩獵笛"], ["la", "Lance", "長槍"], ["gl", "Gunlance", "銃槍"],
+  ["sa", "Switch axe", "斬擊斧"], ["cb", "Charge blade", "充能斧"], ["ig", "Insect glaive", "操蟲棍"],
+  ["lbg", "Light bowgun", "輕弩槍"], ["hbg", "Heavy bowgun", "重弩槍"], ["bow", "Bow", "弓"],
+];
+export const weaponName = (id?: string) => WEAPONS.find((w) => w[0] === id)?.[1] ?? "";
+
+export const questOf = (st: State, h: Hunt): Quest | undefined => st.quests.find((q) => q.id === h.quest);
+
+/** What to call a hunt when space is short. */
+export function questName(st: State, h: Hunt) {
+  const q = questOf(st, h);
+  if (q?.name) return q.name;
+  if (h.readName) return h.readName;
+  return h.quest ? "Unnamed quest" : h.outcome === "clear" ? "Unnamed quest" : "Unknown quest";
+}
+
+export type Ref = { s: Session; h: Hunt };
+
+/** Every clear of the same quest with the same weapon, oldest first. */
+export function clearsLike(st: State, h: Hunt): Ref[] {
+  if (!h.quest) return [];
+  return allHunts(st).filter((r) => r.h.outcome === "clear" && r.h.quest === h.quest && (r.h.weapon || "") === (h.weapon || "") && !!r.h.clearMs);
+}
+
+export function allHunts(st: State): Ref[] {
+  const out: Ref[] = [];
+  for (const s of st.sessions) for (const h of s.hunts) out.push({ s, h });
+  return out.sort((a, b) => when(a) - when(b));
+}
+export const when = (r: Ref) => new Date(r.s.began).getTime() + r.h.start * 1000;
+
+/** The ids of every hunt that is a current personal best. */
+export function bestIds(st: State): Set<string> {
+  const best = new Map<string, Ref>();
+  for (const r of allHunts(st)) {
+    if (r.h.outcome !== "clear" || !r.h.quest || !r.h.clearMs) continue;
+    const k = r.h.quest + "|" + (r.h.weapon || ""), b = best.get(k);
+    if (!b || r.h.clearMs < b.h.clearMs!) best.set(k, r);
+  }
+  return new Set([...best.values()].map((r) => r.h.id));
+}

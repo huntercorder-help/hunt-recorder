@@ -1,0 +1,194 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { api } from "./api";
+import { Confirm, useAct, useTell } from "./bits";
+import { sizeText, WEAPONS } from "./format";
+import type { Device, Settings as S, State } from "./types";
+
+/** Bytes per hour, by the same rule the recorder uses. */
+export function perHour(w: number, h: number, s: S) {
+  if (s.height && h > s.height) { w = (w * s.height) / h; h = s.height; }
+  const q = s.quality === "compact" ? 0.55 : s.quality === "high" ? 1.7 : 1;
+  return ((20e6 * ((w * h) / 2073600) ** 0.75 * (s.fps / 60) ** 0.7 * q + 192000) / 8) * 3600;
+}
+
+export function useSave(st: State) {
+  const act = useAct();
+  return (patch: Partial<S>) => act(() => api("PUT", "settings", { ...st.settings, ...patch }));
+}
+
+export function Settings({ st }: { st: State }) {
+  const s = st.settings, save = useSave(st), act = useAct(), tell = useTell();
+  const [dev, setDev] = useState<{ out: Device[]; in: Device[] } | null>(null);
+  const [extra, setExtra] = useState(s.extraGames.join(", "));
+  useEffect(() => { api<{ out: Device[] | null; in: Device[] | null }>("GET", "devices").then((d) => setDev({ out: d.out || [], in: d.in || [] })).catch(() => setDev({ out: [], in: [] })); }, []);
+  const last = st.sessions.find((x) => x.source === "recorded" && x.width);
+  const [w, h] = last && !s.height ? [last.width, last.height] : [2560, 1440];
+  const est = perHour(w, h, s);
+  return (
+    <main className="page settings">
+      <Group title="Recording">
+        <Toggle label="Record whenever the game runs" on={s.auto} set={(auto) => save({ auto })}>Covers Monster Hunter Wilds, the Ascendance beta tests and the prologue demo.</Toggle>
+        <GameOnlyToggle st={st} />
+        <Row label="Quality" id="quality" help={`About ${sizeText(est)} per hour at ${s.height ? `${s.height}p` : `${w}\u00d7${h}`}.`}>
+          <select id="quality" value={s.quality} onChange={(e) => save({ quality: e.target.value as S["quality"] })}><option value="compact">Smaller files</option><option value="balanced">Balanced</option><option value="high">Best picture</option></select>
+        </Row>
+        <Row label="Picture size" id="size"><select id="size" value={s.height} onChange={(e) => save({ height: +e.target.value })}><option value={0}>Same as the game</option><option value={1440}>1440p at most</option><option value={1080}>1080p at most</option></select></Row>
+        <Row label="Frame rate" id="fps"><select id="fps" value={s.fps} onChange={(e) => save({ fps: +e.target.value })}><option value={30}>30 fps</option><option value={60}>60 fps</option><option value={120}>120 fps</option></select></Row>
+        {!s.gameOnly && <Row label="What to capture" id="method" help={s.method === "screen" ? "Anything that covers the game is recorded too." : st.tools.window ? "Only the game window is recorded, even when something covers it." : "This FFmpeg version can only capture the whole screen."}>
+          <select id="method" value={s.method} onChange={(e) => save({ method: e.target.value as S["method"] })}><option value="auto">Choose for me</option><option value="window">Game window</option><option value="screen">Whole screen</option></select>
+        </Row>}
+        <Toggle label="Show the mouse pointer" on={s.cursor} set={(cursor) => save({ cursor })} />
+      </Group>
+      <Group title="Sound">
+        <SoundToggle st={st} />
+        {s.sound && !s.gameOnly && <Row label="From" id="out" help="Some controllers, such as the DualSense, show up as a sound device of their own. If recordings are silent, pick your headphones or speakers here."><DeviceSelect id="out" list={dev?.out} value={s.soundDevice} set={(soundDevice) => save({ soundDevice })} /></Row>}
+        <Toggle label="Record my microphone" on={s.mic} set={(mic) => save({ mic })} />
+        {s.mic && <Row label="Microphone" id="in"><DeviceSelect id="in" list={dev?.in} value={s.micDevice} set={(micDevice) => save({ micDevice })} /></Row>}
+      </Group>
+      <Group title="Hunts">
+        <Toggle label="Find the hunts in new recordings" on={s.analyse} set={(analyse) => save({ analyse })}>Reads the finished video after the game has closed. Turn it off to use the app as a plain recorder.</Toggle>
+        {s.analyse && <LanguageRow st={st} />}
+        {s.analyse && <Row label="Weapon for new hunts" id="weapon"><select id="weapon" value={s.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id, en, tc]) => <option key={id} value={id}>{en} {tc}</option>)}</select></Row>}
+      </Group>
+      <Group title="Hotkeys">
+        <Row label="Bookmark a moment" id="k1"><HotkeyInput id="k1" value={s.hotMark} set={(hotMark) => save({ hotMark })} /></Row>
+        <Row label="Start or stop recording" id="k2"><HotkeyInput id="k2" value={s.hotRecord} set={(hotRecord) => save({ hotRecord })} /></Row>
+      </Group>
+      <Group title="Files">
+        <Row label="Recordings folder" id="folder" help={st.folder}><button id="folder" className="btn" onClick={() => act(async () => { const { path } = await api<{ path: string }>("POST", "pick", { Kind: "folder" }); if (path) await api("PUT", "settings", { ...s, folder: path }); })}>Change folder</button></Row>
+        <Row label="Stop recording when free space drops below" id="free" help={`${sizeText(st.freeBytes)} free now.`}><select id="free" value={s.minFreeGB} onChange={(e) => save({ minFreeGB: +e.target.value })}>{[4, 8, 20, 50, 100].map((n) => <option key={n} value={n}>{n} GB</option>)}</select></Row>
+        <KeepRow st={st} />
+      </Group>
+      <Group title="Windows">
+        <UpdateRow st={st} />
+        <Toggle label="Show notifications" on={s.notify} set={(notify) => save({ notify })} />
+        <Row label="Also record these programs" id="extra" help="Program names such as Game.exe, separated by commas. Useful if a future beta test uses a different name."><input id="extra" value={extra} placeholder="None" onChange={(e) => setExtra(e.target.value)} onBlur={() => { const l = extra.split(",").map((x) => x.trim()).filter(Boolean); if (l.join() !== s.extraGames.join()) save({ extraGames: l }); }} /></Row>
+      </Group>
+      <Group title="Check that it works">
+        <TestRecording st={st} />
+        <Row label="Something is wrong?" id="diag" help="Copies a short technical report without your Windows user name. Paste it to whoever is helping you.">
+          <button id="diag" className="btn" onClick={() => act(async () => { const { text } = await api<{ text: string }>("GET", "diagnostics"); await navigator.clipboard.writeText(text); tell("Report copied"); })}>Copy report</button>
+          <button className="btn" onClick={() => act(() => api("POST", "open", { What: "logs" }))}>Open log folder</button>
+        </Row>
+        <p className="dim small">Hunt Recorder {st.version}. FFmpeg {st.tools.version || "not installed"}{st.encoderLabels.length ? `, encoding with ${st.encoderLabels[0]}` : ""}. A fan-made tool, not made or approved by Capcom. It films the screen like any recorder: it never opens the game&#39;s program, memory or files, never draws over the game and never presses anything.</p>
+      </Group>
+    </main>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) { return <section className="group"><h2>{title}</h2><div>{children}</div></section>; }
+
+export function Row({ label, id, help, children }: { label: string; id: string; help?: ReactNode; children: ReactNode }) {
+  return <div className="set"><label htmlFor={id}>{label}</label><div className="ctl">{children}</div>{help && <p className="help">{help}</p>}</div>;
+}
+
+export function Toggle({ label, on, set, children }: { label: string; on: boolean; set: (v: boolean) => void; children?: ReactNode }) {
+  return <div className="set"><label><input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} />{label}</label>{children && <p className="help">{children}</p>}</div>;
+}
+
+function DeviceSelect({ id, list, value, set }: { id: string; list?: Device[]; value: string; set: (v: string) => void }) {
+  const def = list?.find((d) => d.default);
+  return <select id={id} value={value} onChange={(e) => set(e.target.value)}><option value="">Windows default{def ? ` (${def.name})` : ""}</option>{list?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}{value && list && !list.some((d) => d.id === value) && <option value={value}>Unplugged device</option>}</select>;
+}
+
+export function LanguageRow({ st }: { st: State }) {
+  const save = useSave(st), act = useAct();
+  const name = st.languages.find((l) => l[0] === st.settings.language)?.[1];
+  return (
+    <Row label="Language of the game's text" id="lang" help={!st.ocr.checked ? "Checking whether Windows can read it." : st.ocr.ready ? "Quest names are read automatically." : (
+      <>Windows cannot read {name} yet, so you name each quest once and it is recognised by its looks from then on. To have names filled in for you, open Windows Settings, Time &amp; language, Language &amp; region, and add {name} as a language. <button className="link" onClick={() => act(() => api("POST", "setup/language"), "Checking again")}>Check again</button></>
+    )}>
+      <select id="lang" value={st.settings.language} onChange={(e) => save({ language: e.target.value })}>{st.languages.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
+    </Row>
+  );
+}
+
+/** Shown in setup as well: other people's voices are in the recording too, and they should know. */
+export function SoundToggle({ st }: { st: State }) {
+  const save = useSave(st);
+  return <Toggle label="Record sound" on={st.settings.sound} set={(sound) => save({ sound })}>{st.settings.gameOnly ? "Only the game's own sound. Voice chat inside the game is part of it, so tell the people you talk to there and get their OK first." : "Everything this PC plays is recorded, including voice chat and music. Tell the people you talk to and get their OK first."} Your own microphone stays off unless you turn it on in Settings.</Toggle>;
+}
+
+export function GameOnlyToggle({ st }: { st: State }) {
+  const save = useSave(st);
+  return <Toggle label="Record only the game" on={st.settings.gameOnly} set={(gameOnly) => save({ gameOnly })}>Just the game&#39;s window and its own sound. Discord, music, notifications and other windows stay out. Needs Windows 11.</Toggle>;
+}
+
+/** New versions are announced, not installed: see update.go for why. */
+function UpdateRow({ st }: { st: State }) {
+  const save = useSave(st), act = useAct(), u = st.update, repo = st.settings.updateRepo;
+  const [v, setV] = useState(repo);
+  useEffect(() => setV(repo), [repo]);
+  return (
+    <Row label="Look for updates on GitHub" id="repo" help={!repo ? "Off. Enter the project's address, such as name/hunt-recorder, to be told about new versions." : u.error ? u.error : u.version ? `Version ${u.version} is available.` : u.checked ? `${st.version} is the newest version. Checked once a day.` : "Checking"}>
+      <input id="repo" value={v} placeholder="name/hunt-recorder" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== repo && save({ updateRepo: v })} />
+      {repo && <button className="btn" onClick={() => act(() => api("POST", "update/check"))}>Check now</button>}
+    </Row>
+  );
+}
+
+/** Off unless chosen, because it deletes for good. */
+function KeepRow({ st }: { st: State }) {
+  const save = useSave(st), n = st.settings.keepDays;
+  const [ask, setAsk] = useState(0);
+  const old = (days: number) => st.sessions.filter((s) => s.source === "recorded" && s.state === "ready" && !s.keep && !s.videoGone && Date.now() - new Date(s.began).getTime() > days * 864e5);
+  const pick = (d: number) => (d && old(d).length ? setAsk(d) : save({ keepDays: d }));
+  return (
+    <>
+      <Row label="Delete old videos by itself" id="keep" help="Times and records always stay, and your best runs are saved as clips first. These videos are deleted for good, not moved to the Recycle Bin.">
+        <select id="keep" value={n} onChange={(e) => pick(+e.target.value)}><option value={0}>Never</option>{[3, 7, 14, 30, 90].map((d) => <option key={d} value={d}>After {d} days</option>)}</select>
+      </Row>
+      {!!ask && <Confirm title={`Delete ${old(ask).length === 1 ? "one old video" : `${old(ask).length} old videos`} now?`} action="Delete old videos" onClose={() => setAsk(0)} onYes={() => save({ keepDays: ask })}
+        text={`Recordings older than ${ask} days take up ${sizeText(old(ask).reduce((a, s) => a + s.size, 0))}. Their videos are deleted for good. Times and records stay, and your best runs are saved as clips first.`} />}
+    </>
+  );
+}
+
+function HotkeyInput({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
+  const [wait, setWait] = useState(false);
+  const key = (e: React.KeyboardEvent) => {
+    if (e.key === "Tab") return;
+    e.preventDefault();
+    if (e.key === "Escape") return setWait(false);
+    if (e.key === "Backspace" || e.key === "Delete") { set(""); return setWait(false); }
+    if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+    const c = e.code, main = /^F\d+$/.test(c) ? c : /^Key[A-Z]$/.test(c) ? c.slice(3) : /^Digit\d$/.test(c) ? c.slice(5) : ["Insert", "Home", "End", "PageUp", "PageDown", "Pause"].includes(c) ? c : "";
+    if (!main) return;
+    set([e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", main].filter(Boolean).join("+"));
+    setWait(false);
+  };
+  return <button id={id} className={wait ? "btn hotkey wait" : "btn hotkey"} onClick={() => setWait(true)} onBlur={() => setWait(false)} onKeyDown={wait ? key : undefined}>{wait ? "Press the keys, or Backspace for none" : value || "None"}</button>;
+}
+
+/** Keeps the window moving during the trial: Windows only hands over a picture when something on it changes. */
+function Sweep() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { // a soft tone, so that the trial can also check the sound
+    const c = new AudioContext(), o = c.createOscillator(), g = c.createGain();
+    g.gain.value = 0.06; o.frequency.value = 440; o.connect(g).connect(c.destination); o.start();
+    return () => { c.close(); };
+  }, []);
+  useEffect(() => {
+    let id = 0;
+    const f = (t: number) => { if (ref.current) ref.current.style.left = `${((t / 24) % 116) - 16}%`; id = requestAnimationFrame(f); };
+    id = requestAnimationFrame(f);
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return <div className="sweep" role="progressbar" aria-label="Test recording in progress"><i ref={ref} /></div>;
+}
+
+/** A five-second trial that goes through exactly the same steps as a real recording. */
+export function TestRecording({ st }: { st: State }) {
+  const act = useAct();
+  const u = st.status.setup, t = u.test, busy = u.busy === "testing";
+  return (
+    <div className="test">
+      <div className="row"><button className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Record another test" : "Record a five-second test"}</button>
+        {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
+      {busy && <Sweep />}
+      {t && !busy && t.ok && <video key={t.made} src={`/media/test?${t.made}`} controls muted />}
+      {t && !busy && !t.ok && <p className="warn small">{t.error}. Press Copy report in Settings and send it to whoever is helping you. An outdated graphics driver can also cause this.</p>}
+      {t && !busy && t.ok && t.error && <p className="warn small">{t.error}</p>}
+    </div>
+  );
+}

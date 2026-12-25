@@ -1,0 +1,65 @@
+import { useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { api, useAppState, useRoute } from "./api";
+import { Toasts, useAct } from "./bits";
+import { Compare } from "./Compare";
+import { count, posText, sizeText } from "./format";
+import { Library } from "./Library";
+import { Records } from "./Records";
+import { Review } from "./Review";
+import { Settings } from "./Settings";
+import { Setup } from "./Setup";
+import type { State } from "./types";
+
+function App() {
+  const { state: st, lost } = useAppState();
+  const [r, go] = useRoute();
+  useEffect(() => { document.title = st?.status.mode === "recording" ? "Hunt Recorder, recording" : "Hunt Recorder"; }, [st?.status.mode]);
+  if (!st) return lost ? <main className="page empty"><h1>Hunt Recorder has closed</h1><p>Start it again from its folder or the Start menu, then this window can be closed.</p></main> : null;
+  const first = !st.settings.setupDone;
+  const page = r[0] || "recordings";
+  const tab = page === "recording" ? "recordings" : page === "compare" ? "records" : page;
+  return (
+    <>
+      <header className="top">
+        <img src="icon.svg" alt="" width="24" height="24" />
+        {first ? <b className="brand">Hunt Recorder</b> : (
+          <nav>{[["recordings", "Recordings"], ["records", "Records"], ["settings", "Settings"]].map(([k, n]) => <a key={k} href={"#/" + k} aria-current={tab === k ? "page" : undefined}>{n}</a>)}</nav>
+        )}
+        <span className="spacer" />
+        {!first && <StatusBar st={st} />}
+      </header>
+      {lost && <div className="banner bad">The connection to the app was lost. If it was closed, start it again.</div>}
+      {!first && st.update.version && <div className="banner new">Hunt Recorder {st.update.version} is available. <button className="link" onClick={() => api("POST", "open", { What: "update" })}>Open the download page</button></div>}
+      {!first && st.status.problem && <div className="banner bad">{st.status.problem} <a href="#/settings">Open settings</a></div>}
+      {first ? <Setup st={st} />
+        : page === "recording" && r[1] ? <Review key={r[1]} st={st} sid={r[1]} hid={r[2]} go={go} />
+        : page === "compare" && r[4] ? <Compare key={r.join("/")} st={st} ids={r.slice(1)} go={go} />
+        : page === "records" ? <Records st={st} open={r[1]} go={go} />
+        : page === "settings" ? <Settings st={st} />
+        : <Library st={st} go={go} />}
+    </>
+  );
+}
+
+function StatusBar({ st }: { st: State }) {
+  const act = useAct(), s = st.status;
+  const pause = (Paused: boolean) => act(() => api("POST", "record/pause", { Paused }));
+  if (s.mode === "recording")
+    return (
+      <div className="status rec">
+        <i className="dot" /><span>Recording {s.game}</span><b className="num">{posText(s.elapsed)}</b>
+        <span className="dim">{sizeText(s.bytes)}{s.marks ? `, ${count(s.marks, "bookmark")}` : ""}</span>
+        {st.settings.sound && <span className="level" title="Sound level"><i style={{ transform: `scaleX(${Math.min(1, Math.sqrt(s.level) * 1.1)})` }} /></span>}
+        <button className="btn" onClick={() => act(() => api("POST", "bookmark", { Label: "" }), "Bookmark added")}>Bookmark</button>
+        <button className="btn" onClick={() => act(() => api("POST", "record/stop"))}>Stop</button>
+      </div>
+    );
+  if (s.mode === "starting") return <div className="status"><i className="dot dimmed" />Starting to record {s.game}</div>;
+  if (s.mode === "game") return <div className="status"><i className="dot dimmed" />{s.game} is running, not recording <button className="btn main" onClick={() => act(() => api("POST", "record/start"))}>Record now</button></div>;
+  if (s.mode === "paused") return <div className="status"><i className="dot dimmed" />Automatic recording is off <button className="btn" onClick={() => (s.paused ? pause(false) : act(() => api("PUT", "settings", { ...st.settings, auto: true })))}>Turn on</button></div>;
+  if (s.mode === "setup") return <div className="status warn">FFmpeg is missing <a className="btn" href="#/settings" onClick={() => act(() => api("POST", "setup/install"))}>Download again</a></div>;
+  return <div className="status"><i className="dot ready" />Waiting for the game</div>;
+}
+
+createRoot(document.getElementById("root")!).render(<Toasts><App /></Toasts>);
