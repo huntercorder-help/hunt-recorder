@@ -48,3 +48,20 @@ foreach ($lang in "en", "ja", "zh") {
   if (-not (Test-Path "$data\settings.json")) { throw "The settings were removed without asking ($lang)" }
   Write-Host "Installed, ran and removed: $lang"
 }
+
+# Pictures of the first page, to check the text by eye. Never a reason to fail.
+try {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  New-Item -ItemType Directory -Force "$root\out\pictures" | Out-Null
+  foreach ($lang in "en", "ja", "zh") {
+    Start-Process $setup -ArgumentList "/LANG=$lang"
+    Start-Sleep -Seconds 4
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $pic = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    [System.Drawing.Graphics]::FromImage($pic).CopyFromScreen(0, 0, 0, 0, $pic.Size)
+    $pic.Save("$root\out\pictures\$lang.png")
+    Get-Process HuntRecorder-Setup* -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 1
+  }
+} catch { Write-Host "No pictures: $_" }
+exit 0
