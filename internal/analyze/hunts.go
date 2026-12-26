@@ -220,6 +220,11 @@ func Assemble(s []Sample, duration float64) []Hunt {
 		}
 		h := Hunt{Outcome: Unfinished, Start: e.t0, Exact: true, End: limit, Faints: -1, Party: -1}
 		for _, x := range ends {
+			if x.t0 > e.t0 && x.t0 < limit {
+				if _, ok := toTitle(s, e.t1, x.t0, false); ok {
+					break // the player had left by then, so it belongs to something else
+				}
+			}
 			if x.t0 > e.t0 && x.t0 < limit && x.kind == vision.QuestLeft {
 				h.Outcome, h.End, h.Done = GaveUp, x.t0, x.t1
 				break // whatever comes after it has nothing to do with this quest

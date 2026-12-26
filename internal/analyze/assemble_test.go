@@ -107,3 +107,26 @@ func TestBackToTitle(t *testing.T) {
 		}
 	}
 }
+
+// Back in camp, a yellow tent was taken for the clear emblem of the quest that
+// the player had left by the title screen.
+func TestEmblemAfterTitle(t *testing.T) {
+	screen := "hhhhhhhhhhbbbbbbb..bb....bbbbbbbhhhhhhhhhhhh"
+	n := 25 + len(screen)
+	for _, k := range []vision.Banner{vision.QuestClear, vision.QuestFail, vision.QuestLeft} {
+		h := Assemble(samples(n, func(t int, s *Sample) {
+			if t >= 20 && t < 23 {
+				s.Banner = vision.QuestStart
+			}
+			if t >= 25 {
+				s.HasHealth, s.Dark = screen[t-25] == 'h', screen[t-25] == 'b'
+			}
+			if t >= 62 && t < 66 {
+				s.Banner = k
+			}
+		}), float64(n))
+		if len(h) != 1 || h[0].Outcome != GaveUp || h[0].End != 35 {
+			t.Errorf("%v: %+v", k, h)
+		}
+	}
+}

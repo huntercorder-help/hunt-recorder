@@ -93,10 +93,8 @@ func lookClosely(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Med
 		if b.Kind <= vision.QuestStart {
 			return
 		}
-		if b.Kind != vision.QuestClear {
-			if _, ok := vision.ReadHealth(gauges); ok {
-				return // the game hides the gauges when a quest has failed or was left
-			}
+		if _, ok := vision.ReadHealth(gauges); ok {
+			return // the game hides the gauges once a quest is over; a yellow tent in camp does not
 		}
 		l = append(l, look{ts, b.Kind, b.Box})
 	})
