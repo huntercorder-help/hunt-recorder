@@ -8,7 +8,7 @@ It only films the screen. It never opens the game's program, memory or files. Se
 
 Picture guides: [English](<docs/Guide English.pdf>), [日本語](<docs/Guide Japanese.pdf>), [繁體中文](<docs/Guide Traditional Chinese.pdf>).
 
-1. Download [`HuntRecorder-Setup.exe`](https://github.com/kkwok0915-a11y/mhwilds-video-record-tool/releases/latest/download/HuntRecorder-Setup.exe). If you would rather not install anything, [`HuntRecorder.zip`](https://github.com/kkwok0915-a11y/mhwilds-video-record-tool/releases/latest/download/HuntRecorder.zip) holds the same app: unzip it somewhere permanent.
+1. Download [`HuntRecorder-Setup.exe`](https://github.com/huntercorder-help/hunt-recorder/releases/latest/download/HuntRecorder-Setup.exe). If you would rather not install anything, [`HuntRecorder.zip`](https://github.com/huntercorder-help/hunt-recorder/releases/latest/download/HuntRecorder.zip) holds the same app: unzip it somewhere permanent.
 2. Open it. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), record a five-second test, pick your weapon.
 

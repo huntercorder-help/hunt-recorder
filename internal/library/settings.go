@@ -46,7 +46,11 @@ type Settings struct {
 }
 
 // UpdateSource is where new versions are published.
-const UpdateSource = "kkwok0915-a11y/mhwilds-video-record-tool"
+const UpdateSource = "huntercorder-help/hunt-recorder"
+
+// movedSource is where they were published up to 1.8.3. Every player's settings
+// still hold it, and GitHub only forwards it for as long as nobody takes the name.
+const movedSource = "kkwok0915-a11y/mhwilds-video-record-tool"
 
 // DefaultSettings are used on first start.
 func DefaultSettings(folder string) Settings {
@@ -64,6 +68,9 @@ func LoadSettings(data, folder string) Settings {
 	readJSON(filepath.Join(data, "settings.json"), &seen)
 	// It can no longer be entered, so it must not be missing. Tests leave it out.
 	if s.UpdateRepo == "" && (seen.AutoUpdate == nil || runtime.GOOS == "windows") {
+		s.UpdateRepo = UpdateSource
+	}
+	if strings.EqualFold(s.UpdateRepo, movedSource) {
 		s.UpdateRepo = UpdateSource
 	}
 	if strings.EqualFold(s.HotSave, s.HotMark) || strings.EqualFold(s.HotSave, s.HotRecord) {

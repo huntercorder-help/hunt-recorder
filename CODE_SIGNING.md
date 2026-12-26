@@ -10,8 +10,8 @@
 
 | Role | Who |
 |---|---|
-| Authors and reviewers | [kkwok0915-a11y](https://github.com/kkwok0915-a11y) |
-| Approver of every release | [kkwok0915-a11y](https://github.com/kkwok0915-a11y) |
+| Authors and reviewers | [huntercorder-help](https://github.com/huntercorder-help) |
+| Approver of every release | [huntercorder-help](https://github.com/huntercorder-help) |
 
 Nobody else can change the project. Every release is approved by hand.
 
@@ -34,4 +34,4 @@ Windows Settings, Apps, **Hunt Recorder**, Uninstall. The recordings stay.
 
 ## Something wrong with a release?
 
-Please open an [issue](https://github.com/kkwok0915-a11y/mhwilds-video-record-tool/issues).
+Please open an [issue](https://github.com/huntercorder-help/hunt-recorder/issues).
