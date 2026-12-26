@@ -12,7 +12,7 @@ export type Session = {
   width: number; height: number; size: number; state: "recording" | "analysing" | "ready" | "failed"; error?: string;
   pipeline?: string; marks: Mark[]; hunts: Hunt[]; clips: Clip[]; warnings?: string[]; analysed?: boolean; keep?: boolean; videoGone?: boolean;
 };
-export type Quest = { id: string; name: string; monster: string; stars: number; named: boolean };
+export type Quest = { id: string; name: string; monster: string; rank: "" | "tempered" | "arch"; stars: number; named: boolean };
 export type Monster = { id: string; en: string; tc: string; ja: string };
 export type Settings = {
   auto: boolean; folder: string; quality: "compact" | "balanced" | "high"; fps: number; height: number;

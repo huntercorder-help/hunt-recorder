@@ -70,6 +70,7 @@ type QuestView struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Monster string `json:"monster"`
+	Rank    string `json:"rank"`
 	Stars   int    `json:"stars"`
 	Named   bool   `json:"named"`
 }
@@ -135,7 +136,13 @@ func (a *App) State() State {
 		if x := monsters.OfQuest(q.Name); m == "" && x != nil {
 			m = x.ID // named before this quest was known
 		}
-		st.Quests = append(st.Quests, QuestView{q.ID, q.Name, m, q.Stars, q.Named})
+		rank := q.Rank
+		if rank == "" {
+			rank = monsters.RankOf(q.Name)
+		} else if rank == "normal" {
+			rank = ""
+		}
+		st.Quests = append(st.Quests, QuestView{q.ID, q.Name, m, rank, q.Stars, q.Named})
 	}
 	for _, l := range ocr.Languages {
 		st.Languages = append(st.Languages, [2]string{l.Code, l.Name})

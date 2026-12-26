@@ -77,23 +77,42 @@ export function monsterName(st: State, h: Hunt): string {
   return m ? beastName(m) : id;
 }
 
-/** The same, unless the quest is named after it anyway. */
+/** The monster with its strength, the way players say it: Arch-tempered Rey Dau, 歷戰王煌雷龍. */
+export function beastText(st: State, h: Hunt): string {
+  const m = monsterName(st, h), r = questOf(st, h)?.rank;
+  if (!r) return m;
+  const word = { tempered: ["Tempered", "歴戦", "歷戰"], arch: ["Arch-tempered", "歴戦王", "歷戰王"] }[r][langNow()];
+  return m ? (langNow() ? word + m : `${word} ${m}`) : word;
+}
+
+/** The level of a quest: what the player entered, or what was read from the screen. */
+export function starsOf(st: State, h: Hunt): number {
+  const q = questOf(st, h);
+  return (q?.named && q.stars) || h.stars || q?.stars || 0;
+}
+
+/** The monster, unless the quest is named after it anyway. */
 export function otherMonster(st: State, h: Hunt): string {
-  const m = monsterName(st, h);
-  return m && !questName(st, h).includes(m) ? m : "";
+  const m = monsterName(st, h), r = questOf(st, h)?.rank, q = questName(st, h);
+  return (!m || q.includes(m)) && (!r || (r === "arch" ? /[歷歴][戰戦]王|arch.?tempered/i : /[歷歴][戰戦]|tempered/i).test(q)) ? "" : beastText(st, h);
 }
 
 /** Roughly how wide a text is, in letters as wide as they are high. */
 const ems = (t: string) => [...t].reduce((n, c) => n + (c > "\u2e80" ? 1 : 0.56), 0);
 
-/** What fits inside a block on the timeline: monster and clear time, or less. */
+/** What fits inside a block on the timeline: monster, level and clear time, or less. */
 export function blockText(st: State, h: Hunt, width: number, size: number, tall = false): string[] {
   if (h.outcome !== "clear") return [];
-  const m = monsterName(st, h), t = h.clearMs ? clearText(h.clearMs) : "", room = width - 14;
-  if (m && t && room >= (ems(m) + ems(t) + 0.8) * size) return [m, t];
-  if (m && t && tall && room >= Math.max(ems(m), ems(t)) * size) return [m, t];
-  if (t && room >= ems(t) * size) return ["", t];
-  return m && !t && room >= ems(m) * size ? [m, ""] : [];
+  const t = h.clearMs ? clearText(h.clearMs) : "", room = (width - 14) / size, level = starsOf(st, h), full = beastText(st, h), short = monsterName(st, h);
+  // Players shorten arch-tempered to AT.
+  const at = questOf(st, h)?.rank === "arch" && !langNow() && short ? `AT ${short}` : "";
+  const names = [full, at, ...(at ? [] : [short])].flatMap((m) => (m && level ? [`${m} \u2605${level}`] : [])).concat([full, at, short]).filter(Boolean);
+  for (const m of names) {
+    if (t && room >= ems(m) + ems(t) + 0.8) return [m, t];
+    if (t && tall && room >= Math.max(ems(m), ems(t))) return [m, t];
+    if (!t && room >= ems(m)) return [m, ""];
+  }
+  return t && room >= ems(t) ? ["", t] : [];
 }
 
 /** What to call a hunt when space is short. */

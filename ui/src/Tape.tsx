@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Tip, useWidth } from "./bits";
-import { blockText, clearText, otherMonster, posText, questName, weaponName } from "./format";
+import { blockText, clearText, otherMonster, posText, questName, weaponName, starsOf } from "./format";
 import { tr } from "./i18n";
 import type { Hunt, Session, State } from "./types";
 
@@ -53,7 +53,7 @@ export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string>
     <>
       <b>{resultText(h)}</b>
       {best.has(h.id) && <span className="tip-best">Personal best</span>}
-      <span translate="no">{questName(st, h)}{h.stars ? ` \u2605${h.stars}` : ""}</span>
+      <span translate="no">{questName(st, h)}{starsOf(st, h) ? ` \u2605${starsOf(st, h)}` : ""}</span>
       {otherMonster(st, h) && <span>{otherMonster(st, h)}</span>}
       {h.weapon && <span>{weaponName(h.weapon)}</span>}
       <span className="dim">{posText(h.start)} into the recording</span>

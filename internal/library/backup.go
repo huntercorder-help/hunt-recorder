@@ -216,7 +216,7 @@ func (s *Store) adoptQuests(in []*Quest) (map[string]string, error) {
 			same.Name, same.Named = q.Name, q.Named
 		}
 		if same.Monster == "" {
-			same.Monster = q.Monster
+			same.Monster, same.Rank = q.Monster, q.Rank
 		}
 		if len(same.Sigs) == 0 {
 			same.Sigs = q.Sigs

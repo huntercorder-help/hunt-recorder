@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { api } from "./api";
 import { Confirm, Tip, useAct, useWidth } from "./bits";
-import { allHunts, clearText, count, dayText, gapText, otherMonster, questName, timeText, weaponName, when, type Ref } from "./format";
+import { allHunts, clearText, count, dayText, gapText, otherMonster, questName, timeText, weaponName, when, type Ref, starsOf } from "./format";
 import type { State } from "./types";
 
 type Row = { key: string; quest: string; weapon: string; clears: Ref[]; all: Ref[]; tries: number; best: Ref; last: Ref; avg: number };
@@ -50,7 +50,7 @@ function RowView({ st, r, on, onClick, go }: { st: State; r: Row; on: boolean; o
   return (
     <>
       <tr className={on ? "on" : ""} onClick={onClick}>
-        <td><button className="link name" translate="no" aria-expanded={on} onClick={(e) => { e.stopPropagation(); onClick(); }}>{questName(st, r.best.h)}</button>{r.best.h.stars ? <em> &#9733;{r.best.h.stars}</em> : null}{otherMonster(st, r.best.h) && <span className="dim"> {otherMonster(st, r.best.h)}</span>}</td>
+        <td><button className="link name" translate="no" aria-expanded={on} onClick={(e) => { e.stopPropagation(); onClick(); }}>{questName(st, r.best.h)}</button>{starsOf(st, r.best.h) ? <em> &#9733;{starsOf(st, r.best.h)}</em> : null}{otherMonster(st, r.best.h) && <span className="dim"> {otherMonster(st, r.best.h)}</span>}</td>
         <td className="dim">{weaponName(r.weapon) || "Not set"}</td>
         <td className="n best-cell"><i className="best" />{clearText(r.best.h.clearMs!)}</td>
         <td className="n">{clearText(r.last.h.clearMs!)}</td>

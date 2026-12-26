@@ -26,7 +26,9 @@ You need Windows 10 (2004 or later) or Windows 11, 64-bit. A graphics card with 
 | Faints, stars, party size | the result screen |
 | Hits taken | drops in your health gauge |
 
-If something is wrong, open the hunt and choose **Correct result** or **Rename or change quest**. A corrected quest name is remembered for every later hunt.
+If something is wrong, open the hunt and choose **Correct result** or **Change quest or monster**. A corrected quest name is remembered for every later hunt.
+
+Tempered and arch-tempered monsters are recognised from the quest name, including the event quests against arch-tempered monsters, whose names do not say so. **Change quest or monster** on a hunt sets the monster, its strength and the quest level by hand.
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 

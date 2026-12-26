@@ -122,6 +122,7 @@ type Quest struct {
 	ID      string             `json:"id"`
 	Name    string             `json:"name"`
 	Monster string             `json:"monster,omitempty"`
+	Rank    string             `json:"rank,omitempty"` // tempered, arch or normal if the player chose it, "" to go by the name
 	Stars   int                `json:"stars,omitempty"`
 	Named   bool               `json:"named"` // named or confirmed by the player
 	Sigs    []vision.Signature `json:"sigs"`
@@ -426,10 +427,17 @@ func (s *Store) MatchQuest(sig vision.Signature, hasSig bool, stars int, text st
 	return q.ID, s.saveQuests()
 }
 
-// NameQuest renames a quest. If another quest already has that name and
+// QuestEdit is what a player may change about a quest. nil leaves a value as it is.
+type QuestEdit struct {
+	Name, Monster string
+	Rank          *string
+	Stars         *int
+}
+
+// NameQuest changes a quest. If another quest already has that name and
 // difficulty the two are merged, and every hunt follows.
-func (s *Store) NameQuest(id, name, monster string) error {
-	name = strings.TrimSpace(name)
+func (s *Store) NameQuest(id string, e QuestEdit) error {
+	name, monster := strings.TrimSpace(e.Name), e.Monster
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var q *Quest
@@ -442,6 +450,12 @@ func (s *Store) NameQuest(id, name, monster string) error {
 		return ErrNotFound
 	}
 	q.Name, q.Named = name, name != ""
+	if e.Rank != nil {
+		q.Rank = *e.Rank
+	}
+	if e.Stars != nil && *e.Stars >= 0 && *e.Stars <= 10 {
+		q.Stars = *e.Stars
+	}
 	q.Monster = strings.TrimSpace(monster) // an id from the list, or a name the player typed
 	if q.Monster == "" {
 		if m := monsters.OfQuest(name); m != nil {
@@ -460,6 +474,9 @@ func (s *Store) NameQuest(id, name, monster string) error {
 			q.Sigs = q.Sigs[:8]
 		}
 		q.Stars = max(q.Stars, x.Stars)
+		if q.Rank == "" {
+			q.Rank = x.Rank
+		}
 		for _, ses := range s.sessions {
 			dirty := false
 			for j := range ses.Hunts {

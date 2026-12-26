@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, useWidth } from "./bits";
-import { bestIds, clearsLike, clearText, dayIn, dayText, gapText, posText, questName, weaponName, type Ref } from "./format";
+import { bestIds, clearsLike, clearText, dayIn, dayText, gapText, posText, questName, weaponName, type Ref, starsOf } from "./format";
 import { Svg } from "./Review";
 import type { State } from "./types";
 
@@ -75,7 +75,7 @@ export function Compare({ st, ids, go }: { st: State; ids: string[]; go: (to: st
     <main className="compare">
       <header>
         <button className="link" onClick={() => go(`recording/${a.s.id}/${a.h.id}`)}>Back to the run</button>
-        <h1 translate="no">{questName(st, a.h)}{a.h.stars ? <em> &#9733;{a.h.stars}</em> : null}</h1>
+        <h1 translate="no">{questName(st, a.h)}{starsOf(st, a.h) ? <em> &#9733;{starsOf(st, a.h)}</em> : null}</h1>
         <span className="dim">{weaponName(a.h.weapon)}</span><span className="spacer" />
         <label className="inline">Compare with
           <select value={b.h.id} onChange={(e) => { const r = rivals.find((x) => x.h.id === e.target.value); if (r) go(`compare/${a.s.id}/${a.h.id}/${r.s.id}/${r.h.id}`); }}>

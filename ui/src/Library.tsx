@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "./api";
 import { Confirm, Dialog, useAct } from "./bits";
-import { bestIds, clearText, count, dayIn, dayText, lengthText, otherMonster, questName, sizeText, timeText } from "./format";
+import { bestIds, clearText, count, dayIn, dayText, lengthText, otherMonster, questName, sizeText, timeText, starsOf } from "./format";
 import { Key, resultText, Tape } from "./Tape";
 import type { Clip, Hunt, Session, State } from "./types";
 
@@ -171,7 +171,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
           <ul className="results">
             {(first ? clears : fast).map((h) => (
               <li key={h.id}><button className="link plain" onClick={() => go(`recording/${s.id}/${h.id}`)}>
-                <i className={best.has(h.id) ? "best" : "clear"} /><span translate="no">{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</span>{otherMonster(st, h) && <span className="dim">{otherMonster(st, h)}</span>}<b>{resultText(h)}</b>
+                <i className={best.has(h.id) ? "best" : "clear"} /><span translate="no">{questName(st, h)}{starsOf(st, h) ? <em> &#9733;{starsOf(st, h)}</em> : null}</span>{otherMonster(st, h) && <span className="dim">{otherMonster(st, h)}</span>}<b>{resultText(h)}</b>
               </button></li>
             ))}
           </ul>

@@ -357,11 +357,11 @@ func (s *Server) routes() http.Handler {
 		return map[string]string{"id": id}, err
 	})
 	do("PUT /api/quests/{id}", func(r *http.Request) (any, error) {
-		in, err := body[struct{ Name, Monster string }](r)
+		in, err := body[library.QuestEdit](r)
 		if err != nil {
 			return nil, err
 		}
-		return nil, a.Store().NameQuest(r.PathValue("id"), in.Name, in.Monster)
+		return nil, a.Store().NameQuest(r.PathValue("id"), in)
 	})
 	do("POST /api/open", func(r *http.Request) (any, error) {
 		in, err := body[struct{ What, ID, File string }](r)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, useAct, useTell } from "./bits";
-import { clearText, dayText, monsterName, questName, weaponName } from "./format";
+import { beastText, clearText, dayText, questName, starsOf, weaponName } from "./format";
 import { langNow, tr } from "./i18n";
 import type { Hunt, Session, State, Timeline } from "./types";
 
@@ -33,13 +33,13 @@ export function ResultPicture({ st, s, h, best, data, video, onClose }: { st: St
         shade.addColorStop(0, "rgba(22,30,28,.94)"); shade.addColorStop(0.62, "rgba(22,30,28,.72)"); shade.addColorStop(1, "rgba(22,30,28,.38)");
         g.fillStyle = shade; g.fillRect(0, 0, W, H);
       }
-      const X = 64, accent = best ? C.best : C.clear, monster = monsterName(st, h), quest = questName(st, h);
+      const X = 64, accent = best ? C.best : C.clear, monster = beastText(st, h), quest = questName(st, h);
       g.textBaseline = "alphabetic";
       const title = monster || quest, under = monster && !quest.includes(monster) ? quest : monster ? quest : "";
       text(title, X, 128, 72, 500, C.ink);
       let x = X;
       if (under && under !== title) x += text(under, x, 178, 30, 400, C.ink2, 760) + 16;
-      if (h.stars) text(`\u2605${h.stars}`, x, 178, 30, 400, C.ink2);
+      if (starsOf(st, h)) text(`\u2605${starsOf(st, h)}`, x, 178, 30, 400, C.ink2);
       const tw = text(clearText(h.clearMs || 0), X - 6, 370, 172, 300, C.ink);
       if (best) text(tr("Personal best"), Math.min(X + tw + 22, W - 270), 370, 34, 500, C.bestInk, W - (X + tw + 22) - 40);
       const facts = [weaponName(h.weapon), h.faints >= 0 ? `${tr("Faints")} ${h.faints}` : "", h.healthSeen > 0.4 ? `${tr("Hits taken")} ${h.hits.length}` : "", dayText(new Date(s.began)) === tr("Today") ? new Date(s.began).toLocaleDateString(["en-GB", "ja-JP", "zh-TW"][langNow()]) : dayText(new Date(s.began))].filter(Boolean);
@@ -62,7 +62,7 @@ export function ResultPicture({ st, s, h, best, data, video, onClose }: { st: St
     return () => { off = true; };
   }, [frame, h.id, st.lang]);
   const blob = () => new Promise<Blob>((ok, no) => ref.current!.toBlob((b) => (b ? ok(b) : no(new Error("The picture could not be made"))), "image/png"));
-  const name = `${monsterName(st, h) || questName(st, h)} ${clearText(h.clearMs || 0)}`.replace(/['"]/g, ".").replace(/[<>:/\\|?*]/g, "");
+  const name = `${beastText(st, h) || questName(st, h)} ${clearText(h.clearMs || 0)}`.replace(/['"]/g, ".").replace(/[<>:/\\|?*]/g, "");
   return (
     <Dialog wide title="Result picture" onClose={onClose}>
       <canvas ref={ref} width={W} height={H} className="card" role="img" aria-label={name} />

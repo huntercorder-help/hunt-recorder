@@ -174,16 +174,40 @@ var quests = map[string]string{
 }
 
 // OfQuest returns the monster a quest is about, from its name or, failing
-// that, from the list above. Text recognition may get one character wrong.
+// that, from the lists of quests.
 func OfQuest(title string) *Monster {
-	t := []rune(plain(title))
-	if len(t) == 0 {
-		return nil
+	if id, ok := lookUp(archQuests, title); ok {
+		return ByID(id)
 	}
-	var near string
-	for name, id := range quests {
+	if id, ok := exact(quests, title); ok {
+		return ByID(id)
+	}
+	if m := Find(title); m != nil {
+		return m
+	}
+	id, _ := lookUp(quests, title)
+	return ByID(id)
+}
+
+func exact(list map[string]string, title string) (string, bool) {
+	t := plain(title)
+	for name, id := range list {
+		if t != "" && plain(name) == t {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+// lookUp finds a quest in a list. Text recognition may get one character wrong.
+func lookUp(list map[string]string, title string) (string, bool) {
+	if id, ok := exact(list, title); ok {
+		return id, true
+	}
+	t := []rune(plain(title))
+	for name, id := range list {
 		n := []rune(plain(name))
-		if len(n) != len(t) {
+		if len(n) != len(t) || len(n) < 4 {
 			continue
 		}
 		miss := 0
@@ -192,17 +216,11 @@ func OfQuest(title string) *Monster {
 				miss++
 			}
 		}
-		if miss == 0 {
-			return ByID(id)
-		}
-		if miss == 1 && len(n) >= 4 {
-			near = id
+		if miss == 1 {
+			return id, true
 		}
 	}
-	if m := Find(title); m != nil {
-		return m
-	}
-	return ByID(near)
+	return "", false
 }
 
 // plain leaves out punctuation, which text recognition often misses.
