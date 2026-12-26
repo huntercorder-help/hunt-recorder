@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { Clock, Confirm, Dialog, useAct, useTell } from "./bits";
-import { bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponLabel, weaponName } from "./format";
+import { beastName, bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponLabel, weaponName } from "./format";
 import { ResultPicture } from "./ResultPicture";
 import { RunReport } from "./RunReport";
 import { kindOf, outcomeText, resultText } from "./Tape";
@@ -203,7 +203,7 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
   const [name, setName] = useState(q?.name || h.readName || "");
   const [only, setOnly] = useState(!q || !!h.guessed);
   const [monster, setMonster] = useState(monsterName(st, h));
-  const known = [...new Set([...st.quests.map((x) => x.name), ...st.monsters.map((m) => m.tc || m.en)])].filter(Boolean);
+  const known = [...new Set([...st.quests.map((x) => x.name), ...st.monsters.map(beastName)])].filter(Boolean);
   // Left as it was, the app may work it out again from the new name.
   const monsterId = () => { const t = monster.trim(); return t === monsterName(st, h) && name.trim() !== (q?.name || "") ? "" : st.monsters.find((m) => [m.tc, m.en, m.ja].some((n) => n && n.toLowerCase() === t.toLowerCase()))?.id || t; };
   const save = () => act(async () => {
@@ -218,7 +218,7 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
         <label className="field">Quest name<input autoFocus value={name} onChange={(e) => setName(e.target.value)} list="known" placeholder="Quest or monster name" /></label>
         <datalist id="known">{known.map((n) => <option key={n} value={n} />)}</datalist>
         <label className="field">Monster<input value={monster} onChange={(e) => setMonster(e.target.value)} list="beasts" placeholder="Shown on the timeline" /></label>
-        <datalist id="beasts">{st.monsters.map((m) => <option key={m.id} value={(st.settings.language.startsWith("ja") ? m.ja : st.settings.language.startsWith("zh") ? m.tc : m.en) || m.en} />)}</datalist>
+        <datalist id="beasts">{st.monsters.map((m) => <option key={m.id} value={beastName(m)} />)}</datalist>
         {q && !h.guessed && (
           <div className="choices">
             <label><input type="radio" checked={!only} onChange={() => setOnly(false)} />Rename the quest. Every hunt with this name on screen follows, now and later.</label>

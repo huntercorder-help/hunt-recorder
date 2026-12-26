@@ -1,5 +1,5 @@
 import { langNow, locale, tr } from "./i18n";
-import type { Hunt, Quest, Session, State } from "./types";
+import type { Hunt, Monster, Quest, Session, State } from "./types";
 
 const p2 = (n: number) => String(Math.floor(n)).padStart(2, "0");
 
@@ -66,12 +66,15 @@ export function weaponLabel(st: State, id: string) {
 
 export const questOf = (st: State, h: Hunt): Quest | undefined => st.quests.find((q) => q.id === h.quest);
 
-/** The monster a hunt is about, in the language of the game, or "". */
+/** A monster in the language the app is shown in. */
+export const beastName = (m: Monster) => [m.en, m.ja, m.tc][langNow()] || m.en || m.tc;
+
+/** The monster a hunt is about, or "". */
 export function monsterName(st: State, h: Hunt): string {
   const id = questOf(st, h)?.monster;
   if (!id) return "";
-  const m = st.monsters.find((x) => x.id === id), l = st.settings.language;
-  return m ? (l.startsWith("ja") ? m.ja : l.startsWith("zh") ? m.tc : m.en) || m.tc || m.en : id;
+  const m = st.monsters.find((x) => x.id === id);
+  return m ? beastName(m) : id;
 }
 
 /** The same, unless the quest is named after it anyway. */
