@@ -21,11 +21,11 @@ const (
 	sameShow  = 1.0  // gaps up to this long belong to one appearance
 )
 
-// steady lists the clear and fail emblems that were really shown. A white shirt
+// steady lists the clear, fail and back-to-camp emblems that were really shown. A white shirt
 // before golden steps, or the red flank of a monster, can look like one, but
 // only for a fraction of a second.
 func steady(l []look) (out []event) {
-	for _, k := range []vision.Banner{vision.QuestClear, vision.QuestFail} {
+	for _, k := range []vision.Banner{vision.QuestClear, vision.QuestFail, vision.QuestLeft} {
 		var e event
 		n := 0
 		flush := func() {
@@ -65,7 +65,7 @@ func lookClosely(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Med
 		"-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"}
 	var l []look
 	err := frames(ctx, t, args, ow, vision.OverviewH, func(ts float64, pix []byte) error {
-		if k := vision.FindBanner(&vision.RGB{W: ow, H: vision.OverviewH, Pix: pix}).Kind; k == vision.QuestClear || k == vision.QuestFail {
+		if k := vision.FindBanner(&vision.RGB{W: ow, H: vision.OverviewH, Pix: pix}).Kind; k > vision.QuestStart {
 			l = append(l, look{ts, k})
 		}
 		return nil
@@ -73,7 +73,7 @@ func lookClosely(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Med
 	return steady(l), err
 }
 
-// lastEmblem is the last clear or fail emblem between two times.
+// lastEmblem is the last emblem other than the start between two times.
 func lastEmblem(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, from, to float64) (vision.Banner, error) {
 	ev, err := lookClosely(ctx, t, file, m, from, to)
 	last := event{}
@@ -85,12 +85,12 @@ func lastEmblem(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Medi
 	return last.kind, err
 }
 
-// doubt looks again at every clear and fail emblem of the quick pass, which
+// doubt looks again at every emblem except the start of the quick pass, which
 // sees one picture a second, and takes back those that were not really there.
 func doubt(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, s []Sample) error {
 	for i := 0; i < len(s); {
 		k := s[i].Banner
-		if k != vision.QuestClear && k != vision.QuestFail {
+		if k <= vision.QuestStart {
 			i++
 			continue
 		}

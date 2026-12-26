@@ -41,3 +41,44 @@ func TestStartFitsTheClearEmblem(t *testing.T) {
 		t.Errorf("a retry and a clear: %+v", h)
 	}
 }
+
+// going makes one quest from the start emblem at 20 s and the emblems given.
+func going(panel int, emblems map[int]vision.Banner) []Hunt {
+	h := Assemble(samples(420, func(t int, s *Sample) {
+		if t >= 20 && t < 23 {
+			s.Banner = vision.QuestStart
+		}
+		for at, k := range emblems {
+			if t >= at && t < at+4 {
+				s.Banner = k
+			}
+		}
+		if panel > 0 && t >= panel && t < panel+10 {
+			s.HasTime, s.Time = true, vision.TimeRead{Ms: 60000, Conf: 0.9}
+		}
+	}), 420)
+	for i := range h {
+		h[i].settle()
+	}
+	return h
+}
+
+func TestBackToCamp(t *testing.T) {
+	left, clear, fail := vision.QuestLeft, vision.QuestClear, vision.QuestFail
+	for _, c := range []struct {
+		name    string
+		panel   int
+		emblems map[int]vision.Banner
+		want    string
+	}{
+		{"left", 0, map[int]vision.Banner{80: left}, Unfinished},
+		{"left, with a time shown", 100, map[int]vision.Banner{80: left}, Unfinished},
+		{"back to camp after the clear", 140, map[int]vision.Banner{80: clear, 110: left}, Clear},
+		{"back to camp after the failure", 140, map[int]vision.Banner{80: fail, 110: left}, Failed},
+		{"failed", 0, map[int]vision.Banner{80: fail}, Failed},
+	} {
+		if h := going(c.panel, c.emblems); len(h) != 1 || h[0].Outcome != c.want {
+			t.Errorf("%s: %+v", c.name, h)
+		}
+	}
+}

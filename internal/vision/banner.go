@@ -12,10 +12,11 @@ const (
 	QuestStart
 	QuestClear
 	QuestFail
+	QuestLeft // back to camp: the player left the quest
 )
 
 func (b Banner) String() string {
-	return [...]string{"none", "start", "clear", "fail"}[b]
+	return [...]string{"none", "start", "clear", "fail", "left"}[b]
 }
 
 // OverviewH is the height of the small full-frame picture banners are found in.
@@ -43,6 +44,8 @@ var bannerSpecs = []bannerSpec{
 	{QuestClear, 44, 64, 0.44, 0.62, -0.80, 0.55, 0.16, 0.80, 0.34, 0.80, 0.32, 0.62, 0.09, 0.62, 0.30, true, 0.10},
 	// Red frame in the middle of the screen.
 	{QuestFail, 330, 8, 0.40, 0.50, -0.36, 0.36, 0.20, 0.80, 0.34, 0.64, 0.32, 0.62, 0.08, 0.62, 0.30, false, 0.10},
+	// Blue-violet frame of the same shape, with glowing blue lettering.
+	{QuestLeft, 220, 250, 0.33, 0.48, -0.34, 0.34, 0.22, 0.78, 0.36, 0.60, 0.32, 0.52, 0.10, 0.70, 0.25, true, 0.10},
 }
 
 // BannerHit describes a match.

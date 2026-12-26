@@ -112,11 +112,15 @@ const beforeResult = 90.0
 // settle decides between a clear and a failure. The game shows a time after a
 // failed quest as well, so a time alone proves nothing: it takes the clear
 // emblem or, if no emblem was seen, the stars that a cleared quest's panel has.
+// A quest that the player left without either is not a failure.
 func (h *Hunt) settle() {
 	if h.Outcome != Clear || h.Results == 0 || h.emblem == vision.QuestClear || h.emblem != vision.QuestFail && h.Stars > 0 {
 		return
 	}
 	h.Outcome, h.ClearMs = Failed, 0
+	if h.emblem == vision.QuestLeft {
+		h.Outcome = Unfinished
+	}
 }
 
 // Assemble pieces skimmed samples together into hunts.
@@ -171,6 +175,9 @@ func Assemble(s []Sample, duration float64) []Hunt {
 			h.Start = math.Max(0, h.End-clear)
 		}
 		for _, e := range ends { // the last one counts
+			if e.kind == vision.QuestLeft && h.emblem != vision.NoBanner {
+				continue // going back to camp after the quest was decided changes nothing
+			}
 			if e.t0 > h.Start && e.t0 > r.t0-beforeResult && e.t0 <= r.t0+1 {
 				h.emblem = e.kind
 			}
@@ -201,6 +208,10 @@ func Assemble(s []Sample, duration float64) []Hunt {
 		}
 		h := Hunt{Outcome: Unfinished, Start: e.t0, Exact: true, End: limit, Faints: -1, Party: -1}
 		for _, x := range ends {
+			if x.t0 > e.t0 && x.t0 < limit && x.kind == vision.QuestLeft {
+				h.End, h.Done = x.t0, x.t1
+				break // whatever comes after it has nothing to do with this quest
+			}
 			if x.t0 > e.t0 && x.t0 < limit && x.kind == vision.QuestFail {
 				h.Outcome, h.End, h.Done = Failed, x.t0, x.t1
 				break
@@ -212,7 +223,7 @@ func Assemble(s []Sample, duration float64) []Hunt {
 				break
 			}
 		}
-		if h.Outcome == Unfinished {
+		if h.Outcome == Unfinished && h.Done == 0 {
 			// The gauge disappears when the player leaves the quest.
 			if v := lastHealth(s, e.t0, limit); v > e.t0 {
 				h.End = math.Min(limit, v+1)
@@ -245,7 +256,7 @@ func bannerEvents(s []Sample) (starts, ends []event) {
 			} else {
 				starts = append(starts, cur)
 			}
-		case vision.QuestClear, vision.QuestFail:
+		case vision.QuestClear, vision.QuestFail, vision.QuestLeft:
 			ends = append(ends, cur)
 		}
 		cur = event{}
