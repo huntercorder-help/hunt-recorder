@@ -8,7 +8,7 @@ It only films the screen. It never opens the game's program, memory or files. Se
 
 Picture guides: [English](<docs/Guide English.pdf>), [日本語](<docs/Guide Japanese.pdf>), [繁體中文](<docs/Guide Traditional Chinese.pdf>).
 
-1. Download `HuntRecorder-Setup.exe` from the newest release. If you would rather not install anything, `HuntRecorder.zip` holds the same app: unzip it somewhere permanent.
+1. Download [`HuntRecorder-Setup.exe`](https://github.com/kkwok0915-a11y/mhwilds-video-record-tool/releases/latest/download/HuntRecorder-Setup.exe). If you would rather not install anything, [`HuntRecorder.zip`](https://github.com/kkwok0915-a11y/mhwilds-video-record-tool/releases/latest/download/HuntRecorder.zip) holds the same app: unzip it somewhere permanent.
 2. Open it. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), record a five-second test, pick your weapon.
 
@@ -142,13 +142,17 @@ cd ..
 
 If you change the icon or the version number, run `go run ./tools/winres` before building. `go test ./...` runs the tests that need no game footage.
 
+## Code signing policy
+
+Releases are not signed yet. See the [code signing policy](CODE_SIGNING.md) for who builds and approves them, and for what is planned.
+
 ## Privacy
 
-There is no account, no upload and no tracking. The app goes online to download FFmpeg once, and to ask GitHub for a newer release if you entered a project for that. Its window talks to the program over a private address that only works on your own PC.
+There is no account, no upload and no tracking. The app goes online to download FFmpeg once and to ask GitHub for a newer version. Details are in the [code signing policy](CODE_SIGNING.md#privacy). Its window talks to the program over a private address that only works on your own PC.
 
 ## Licences
 
-The app's own code may be used, changed and shared freely. It contains React (MIT), the Go runtime (BSD) and the Fira Sans typeface (SIL Open Font License). FFmpeg is a separate program under the GPL and is downloaded from its Windows distributor, not included here. Details are in `LICENSES.txt`.
+The app's own code is under the [MIT licence](LICENSE). It contains React (MIT), the Go runtime (BSD) and the Fira Sans typeface (SIL Open Font License). FFmpeg is a separate program under the GPL and is downloaded from its Windows distributor, not included here. Details are in `LICENSES.txt`.
 
 Monster Hunter and Monster Hunter Wilds are trademarks of Capcom. This is a fan-made tool. It is not made, approved or supported by Capcom, and it contains no game files, artwork or sounds.
 

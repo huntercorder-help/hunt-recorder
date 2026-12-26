@@ -4,6 +4,10 @@
 ; Called from build.ps1, with the unpacked HuntRecorder.zip in ..\..\out\HuntRecorder.
 
 #define Name "Hunt Recorder"
+; build.ps1 passes the version of the code
+#ifndef Version
+  #define Version "0.0.0"
+#endif
 #define Package "..\..\out\HuntRecorder"
 
 [Setup]
@@ -24,6 +28,9 @@ AppMutex=Local\HuntRecorderSingleInstance
 CloseApplications=no
 UninstallDisplayIcon={app}\HuntRecorder.exe
 UninstallDisplayName={#Name}
+VersionInfoProductName={#Name}
+VersionInfoDescription={#Name} installer
+VersionInfoVersion={#Version}
 SetupIconFile=..\..\internal\platform\icon_rec.ico
 WizardStyle=modern
 OutputDir=..\..\out
@@ -61,6 +68,7 @@ Name: "desktop"; Description: "{cm:DesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "{#Package}\HuntRecorder.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Package}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\Read me.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\Guide English.pdf"; DestDir: "{app}"; DestName: "Guide.pdf"; Languages: en; Flags: ignoreversion

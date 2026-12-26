@@ -15,14 +15,16 @@ if (-not $iscc) {
 if (-not $iscc) { throw "Inno Setup is not on this machine" }
 Write-Host "Inno Setup: $($iscc.FullName)"
 
-& $iscc.FullName "/Qp" "$root\tools\installer\installer.iss"
+$version = (Select-String -Path "$root\internal\app\app.go" -Pattern '^const Version = "(.*)"$').Matches[0].Groups[1].Value
+& $iscc.FullName "/Qp" "/DVersion=$version" "$root\tools\installer\installer.iss"
 if ($LASTEXITCODE -ne 0) { throw "The installer could not be built ($LASTEXITCODE)" }
 $setup = "$root\out\HuntRecorder-Setup.exe"
+$info = (Get-Item $setup).VersionInfo
+if ("$($info.ProductName)".Trim() -ne "Hunt Recorder" -or -not "$($info.FileVersion)".Trim().StartsWith($version)) { throw "The installer says it is '$($info.ProductName)' '$($info.FileVersion)'" }
 
 $dir = "$env:LOCALAPPDATA\Programs\Hunt Recorder"
 $data = "$env:LOCALAPPDATA\HuntRecorder"
 $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Hunt Recorder.lnk"
-$version = (Select-String -Path "$root\internal\app\app.go" -Pattern '^const Version = "(.*)"$').Matches[0].Groups[1].Value
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 $before = (Get-Item $runKey -ErrorAction SilentlyContinue).Property -join ","
 
@@ -31,7 +33,7 @@ foreach ($lang in "en", "ja", "zh") {
   Set-Content "$data\settings.json" "{}"
   $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LANG=$lang", "/LOG=$root\out\install-$lang.log" -Wait -PassThru
   if ($p.ExitCode -ne 0) { Get-Content "$root\out\install-$lang.log" -Tail 40; throw "Installing ($lang) ended with $($p.ExitCode)" }
-  foreach ($f in "$dir\HuntRecorder.exe", "$dir\LICENSES.txt", "$dir\Read me.txt", "$dir\Guide.pdf", $menu) {
+  foreach ($f in "$dir\HuntRecorder.exe", "$dir\LICENSE.txt", "$dir\LICENSES.txt", "$dir\Read me.txt", "$dir\Guide.pdf", $menu) {
     if (-not (Test-Path $f)) { throw "Missing after installing ($lang): $f" }
   }
   $said = (& "$dir\HuntRecorder.exe" --version | Out-String).Trim()
