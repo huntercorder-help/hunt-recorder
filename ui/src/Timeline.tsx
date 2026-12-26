@@ -7,11 +7,13 @@ import type { Hunt, Session, State, Timeline as Data } from "./types";
 
 export type Range = { a: number; b: number };
 const HP = 46, SND = 24;
+/** A click on a faint or a kill plays from this many seconds before it. */
+const LEAD = 4;
 
 /** The scrubbing area: hunts, health and sound on one time axis. */
-export function Timeline({ st, s, data, view, best, current, video, clip, onClip, onSeek, onPick }: {
+export function Timeline({ st, s, data, view, best, current, video, clip, onClip, onSeek, onWatch, onPick }: {
   st: State; s: Session; data: Data | null; view: Range; best: Set<string>; current?: string; video: React.RefObject<HTMLVideoElement | null>;
-  clip: Range | null; onClip: (r: Range) => void; onSeek: (t: number) => void; onPick: (h: Hunt) => void;
+  clip: Range | null; onClip: (r: Range) => void; onSeek: (t: number) => void; onWatch: (t: number) => void; onPick: (h: Hunt) => void;
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const head = useRef<HTMLDivElement>(null);
@@ -90,10 +92,10 @@ export function Timeline({ st, s, data, view, best, current, video, clip, onClip
             );
           })}
           {hunts.flatMap((h) => [
-            ...(h.outcome === "clear" ? [{ t: h.end, to: h.end - 5, kind: "kill", text: `Monster defeated at ${posText(h.end)}` }] : []),
-            ...(h.down || []).map((f) => ({ t: f.t, to: f.from, kind: "faint", text: `Fainted at ${posText(f.t)}. Click to watch how it happened.` })),
+            ...(h.outcome === "clear" ? [{ t: h.end, to: h.end - LEAD, kind: "kill", text: `Monster defeated at ${posText(h.end)}` }] : []),
+            ...(h.down || []).map((f) => ({ t: f.t, to: Math.max(h.start, f.t - LEAD), kind: "faint", text: `Fainted at ${posText(f.t)}. Click to watch how it happened.` })),
           ].filter((e) => e.t >= view.a && e.t <= view.b).map((e) => (
-            <button key={h.id + e.kind + e.t} className={`event ${e.kind}`} style={{ left: Math.max(0, Math.min(w - 18, X(e.t) - (e.kind === "kill" ? 20 : 9))) }} aria-label={tr(e.text)} onPointerDown={(p) => p.stopPropagation()} onClick={() => onSeek(e.to)}
+            <button key={h.id + e.kind + e.t} className={`event ${e.kind}`} style={{ left: Math.max(0, Math.min(w - 18, X(e.t) - (e.kind === "kill" ? 20 : 9))) }} aria-label={tr(e.text)} onPointerDown={(p) => p.stopPropagation()} onClick={() => onWatch(e.to)}
               onPointerEnter={(p) => { const r = p.currentTarget.getBoundingClientRect(); setTip({ x: r.left + 9, y: r.top, text: e.text }); }} onPointerLeave={() => setTip(null)}>
               <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d={e.kind === "kill" ? "M3 1h2v14H3zM6 2l8 3.5L6 9z" : "M8 1a6 6 0 0 0-6 6c0 2.200 1.100 3.700 2.500 4.500V14h7v-2.500C12.900 10.700 14 9.200 14 7a6 6 0 0 0-6-6zM5.500 6a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zm5 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z"} fillRule="evenodd" fill="currentColor" /></svg>
             </button>

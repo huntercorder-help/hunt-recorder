@@ -38,6 +38,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
   }, [hidNow, sid]);
   useEffect(() => { if (video.current) video.current.playbackRate = speed; }, [speed]);
 
+  const watch = useCallback((t: number) => { seek(t); video.current?.play().catch(() => {}); }, [seek]);
   const play = useCallback(() => { const v = video.current; if (v) v.paused ? v.play().catch(() => {}) : v.pause(); }, []);
   const near = (d: number) => {
     if (!s?.hunts.length) return;
@@ -97,7 +98,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
   const inside = h && time >= h.start - 0.02 && time <= (h.done || h.end) + 0.5;
   const questMs = h ? Math.max(0, Math.min(time - h.start, h.clearMs ? h.clearMs / 1000 : h.end - h.start)) * 1000 : 0;
   return (
-    <main className="review">
+    <main className="review" onClickCapture={(e) => { if (e.detail) (e.target as HTMLElement).closest("button")?.blur(); }}>
       <div className="stage">
         <div className="screen">
           {s.videoGone ? <div className="broken"><p>The video of this recording was deleted. Its times stay in your records.</p></div> : <video ref={video} src={`/media/${sid}`} preload="metadata" onClick={play} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onSeeked={(e) => setTime(e.currentTarget.currentTime)} onError={() => setBroken(true)} onLoadedMetadata={() => setBroken(false)} />}
@@ -119,14 +120,14 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
              <button className="btn" title="Choose a part and save it as a video" onClick={() => { setWhole(false); setClip(h ? huntRange(h) : { a: time, b: Math.min(s.duration, time + 30) }); }}>Make a clip</button>
           )}
         </div>
-        <Timeline st={st} s={s} data={data} view={view} best={best} current={h?.id} video={video} clip={clip} onClip={setClip} onSeek={seek} onPick={(x) => (x.id === h?.id ? seek(x.start) : go(`recording/${sid}/${x.id}`))} />
+        <Timeline st={st} s={s} data={data} view={view} best={best} current={h?.id} video={video} clip={clip} onClip={setClip} onSeek={seek} onWatch={watch} onPick={(x) => (x.id === h?.id ? seek(x.start) : go(`recording/${sid}/${x.id}`))} />
         <div className="under">
           <div className="seg" role="group" aria-label="Zoom"><button aria-pressed={!whole && !!h} disabled={!h} onClick={() => setWhole(false)}>This hunt</button><button aria-pressed={whole || !h} onClick={() => setWhole(true)}>Whole recording</button></div>
           <span className="dim">{clip ? "Drag the two handles to choose the clip. It is copied without losing quality." : "Space plays, arrows jump 5 s, comma and full stop step one frame."}</span>
         </div>
       </div>
       <aside className="side">
-        {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} data={data} video={video} onSeek={seek} onWatch={(t) => { seek(t); video.current?.play().catch(() => {}); }} onClip={(r) => { setWhole(false); setClip(r); seek(r.a); }} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
+        {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} data={data} video={video} onSeek={seek} onWatch={watch} onClip={(r) => { setWhole(false); setClip(r); seek(r.a); }} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
         <section className="others">
           <h2>{count(s.hunts.length, "try", "tries")} in this recording</h2>
           <p className="dim small">{s.gameName}, {dayIn(new Date(s.began))} {timeText(new Date(s.began))}, {s.width}&times;{s.height}</p>
@@ -180,7 +181,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
         <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>
       </div>
       {!!h.clearMs && h.outcome === "clear" && <RunReport h={h} data={data} other={rival} isBest={isBest} onSeek={onSeek} />}
-      {!!h.down?.length && <Faints s={s} h={h} onSeek={onSeek} onWatch={onWatch} onClip={onClip} />}
+      {!!h.down?.length && <Faints s={s} h={h} onWatch={onWatch} onClip={onClip} />}
       <dl className="facts">
         <dt><label htmlFor="weapon">Weapon</label></dt>
         <dd><select id="weapon" value={h.weapon || ""} onChange={(e) => patch({ Weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></dd>
@@ -199,7 +200,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
 }
 
 /** The seconds before every faint, and the hits that led to it. */
-function Faints({ s, h, onSeek, onWatch, onClip }: { s: Session; h: Hunt; onSeek: (t: number) => void; onWatch: (t: number) => void; onClip: (r: Range) => void }) {
+function Faints({ s, h, onWatch, onClip }: { s: Session; h: Hunt; onWatch: (t: number) => void; onClip: (r: Range) => void }) {
   return (
     <section className="faints">
       <h2>How you fainted</h2>
@@ -208,7 +209,7 @@ function Faints({ s, h, onSeek, onWatch, onClip }: { s: Session; h: Hunt; onSeek
         return (
           <li key={f.t}>
             <p><b>{`Fainted at ${posText(f.t)}`}</b></p>
-            {hits.map((x, i) => <button key={x.t} className="link small" onClick={() => onSeek(x.t - 2)}>{i === hits.length - 1 ? `${posText(x.t)}, last hit: about ${Math.round(x.loss)} health` : `${posText(x.t)}, hit: about ${Math.round(x.loss)} health`}</button>)}
+            {hits.map((x, i) => <button key={x.t} className="link small" onClick={() => onWatch(x.t - 2)}>{i === hits.length - 1 ? `${posText(x.t)}, last hit: about ${Math.round(x.loss)} health` : `${posText(x.t)}, hit: about ${Math.round(x.loss)} health`}</button>)}
             {!s.videoGone && <div className="row wrap"><button className="btn main" onClick={() => onWatch(f.from)}>{`Watch the last ${Math.round(f.t - f.from)} seconds`}</button><button className="btn" onClick={() => onClip({ a: f.from, b: Math.min(s.duration, f.t + 3) })}>Make a clip</button></div>}
           </li>
         );
