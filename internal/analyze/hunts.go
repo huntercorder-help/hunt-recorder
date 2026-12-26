@@ -64,6 +64,9 @@ func Run(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, prog
 	if err != nil {
 		return nil, err
 	}
+	if err := doubt(ctx, t, file, m, s); err != nil {
+		return nil, err
+	}
 	h := Assemble(s, m.Duration)
 	for i := range h {
 		progress("Reading results", 0.85+0.13*float64(i)/float64(len(h)))
