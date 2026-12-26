@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -209,7 +210,7 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 		}
 		hunts[i] = x
 	}
-	i := huntAt(hunts, t)
+	i := huntAt(stillOn(hunts, p.End()), t)
 	if i < 0 {
 		return nil, "", false, nil
 	}
@@ -229,6 +230,18 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 		}
 	}
 	return &hunts[i], title, slices.ContainsFunc(hunts, func(x library.Hunt) bool { return x.Start > max(t, hunts[i].Start) }), nil
+}
+
+// stillOn marks a hunt that goes on up to the end of what is recorded so far,
+// which would otherwise look as if it had just ended there.
+func stillOn(h []library.Hunt, end float64) []library.Hunt {
+	h = slices.Clone(h)
+	for i := range h {
+		if h[i].Outcome == analyze.Unfinished && h[i].End > end-4 {
+			h[i].End = math.Inf(1)
+		}
+	}
+	return h
 }
 
 // keepPart writes a stretch of a running recording into its own video. It takes

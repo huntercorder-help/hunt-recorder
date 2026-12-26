@@ -239,7 +239,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	}
 	for i := range hunts {
 		h := &hunts[i]
-		if h.Outcome == analyze.Clear {
+		if h.Outcome == analyze.Clear || h.Outcome == analyze.Failed && h.ReadName != "" {
 			q, err := a.store.MatchQuest(h.Sig, rep.Hunts[i].HasSig, h.Stars, h.ReadName)
 			if err != nil {
 				return err
@@ -267,7 +267,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	done, err := a.store.Update(s.ID, func(x *library.Session) error {
 		x.Hunts = mergeHunts(x.Hunts, hunts)
 		x.Duration, x.Width, x.Height, x.Size = m.Duration, m.Width, m.Height, m.Size
-		x.State, x.Error, x.Analysed = library.StateReady, "", true
+		x.State, x.Error, x.Analysed, x.Rules = library.StateReady, "", true, huntRules
 		return nil
 	})
 	if err != nil {
@@ -280,6 +280,18 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	step("Saving your hunts", 0.995)
 	a.saveMarked(s.ID)
 	return nil
+}
+
+// huntRules goes up when hunts are told apart better than before. 1: a failed
+// quest that shows a time is no longer taken for a clear.
+const huntRules = 1
+
+// doubtful tells whether a recording has clears that the present rules might
+// call a failure, so that it is worth analysing again.
+func doubtful(s *library.Session) bool {
+	return s.State == library.StateReady && s.Rules < huntRules && !s.VideoGone && slices.ContainsFunc(s.Hunts, func(h library.Hunt) bool {
+		return h.Outcome == analyze.Clear && h.ClearMs > 0 && h.Stars == 0 && !h.Manual && !h.Edited
+	})
 }
 
 // guessUnfinished ties attempts that never reached a result panel to the quest

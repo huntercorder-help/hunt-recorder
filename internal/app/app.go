@@ -25,7 +25,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.6.3"
+const Version = "1.6.4"
 
 // App is the running program.
 type App struct {
@@ -210,6 +210,11 @@ func (a *App) recover() {
 		live := a.starting || a.rec != nil && a.rec.id == s.ID
 		a.mu.Unlock()
 		if live {
+			continue
+		}
+		if doubtful(s) {
+			a.Log.Printf("analysing %s again, a failed hunt may have been taken for a clear", s.Dir)
+			a.Enqueue(s.ID, false)
 			continue
 		}
 		switch s.State {

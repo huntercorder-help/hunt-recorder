@@ -84,6 +84,7 @@ type Session struct {
 	Hunts     []Hunt    `json:"hunts"`
 	Clips     []Clip    `json:"clips"`
 	Warnings  []string  `json:"warnings,omitempty"`
+	Rules     int       `json:"rules,omitempty"`     // which version of the rules the hunts were told apart by
 	Analysed  bool      `json:"analysed"`            // hunts have been looked for
 	Keep      bool      `json:"keep,omitempty"`      // never delete the video by itself
 	VideoGone bool      `json:"videoGone,omitempty"` // deleted, but its hunts still count

@@ -291,3 +291,4 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
 .tape.now + .dim, .what > .small { margin-top: 8px; }
 @media (max-width: 1240px) { .status.rec > .dim, .status.rec > .level { display: none; } }
 @media (max-width: 1000px) { .status.rec > .dot + span { display: none; } }
+.block.failed .in span { padding: 4px 7px; border-radius: 3px; background: var(--ground); color: var(--ink); }

@@ -64,6 +64,28 @@ func onset(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, ne
 	return first, found, err
 }
 
+// lastEmblem looks closely, several times a second, for the last clear or fail
+// emblem between two times. A single odd picture does not count.
+func lastEmblem(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, from, to float64) (vision.Banner, error) {
+	if to-from < 0.5 {
+		return vision.NoBanner, nil
+	}
+	ow := m.Width * vision.OverviewH / m.Height / 2 * 2
+	args := []string{"-hide_banner", "-nostats", "-loglevel", "info", "-ss", sec(from), "-t", sec(to - from), "-copyts", "-i", file, "-an", "-sn",
+		"-vf", fmt.Sprintf("select='isnan(prev_selected_t)+gte(t-prev_selected_t,0.24)',scale=%d:%d:flags=area,format=rgb24,showinfo=checksum=0", ow, vision.OverviewH),
+		"-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"}
+	last, before := vision.NoBanner, vision.NoBanner
+	err := frames(ctx, t, args, ow, vision.OverviewH, func(ts float64, pix []byte) error {
+		k := vision.FindBanner(&vision.RGB{W: ow, H: vision.OverviewH, Pix: pix}).Kind
+		if k == before && (k == vision.QuestClear || k == vision.QuestFail) {
+			last = k
+		}
+		before = k
+		return nil
+	})
+	return last, err
+}
+
 // readPanel rereads the result panel at full quality over several frames and
 // takes the majority for every value.
 func readPanel(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, h *Hunt) error {

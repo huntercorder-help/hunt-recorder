@@ -30,3 +30,15 @@ func TestHuntAt(t *testing.T) {
 		t.Error("no hunts")
 	}
 }
+
+// The key is pressed just after the next hunt has begun, and the recording
+// ends at that very moment.
+func TestHuntStillOn(t *testing.T) {
+	h := []library.Hunt{{Outcome: "clear", Start: 5, End: 30, Done: 44}, {Outcome: "unfinished", Start: 54, End: 64}}
+	if got := huntAt(stillOn(h, 64.4), 64.3); got != 0 {
+		t.Errorf("hunt %d, want the one before", got)
+	}
+	if got := huntAt(stillOn(h, 90), 64.3); got != 1 {
+		t.Errorf("hunt %d: the second one was left long before the end", got)
+	}
+}

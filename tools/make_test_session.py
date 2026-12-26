@@ -4,7 +4,8 @@
 Nothing here comes from the game: scenery is noise and the emblems are simple
 shapes. Only positions, colours and timing follow the real screens.
 
-    python3 tools/make_test_session.py out.mkv [WxH] [fps] [gop]
+    python3 tools/make_test_session.py out.mkv [WxH] [fps] [gop] [failed]
+With "failed", failed quests show a result with a time as well, as the game does.
 Writes out.json with the right answers next to the video.
 """
 import sys, json, math, subprocess, wave, os
@@ -119,20 +120,27 @@ def hud(fr, hp, t):
 # ---- the script of the session -------------------------------------------
 A = dict(title='歷戰鎖刃龍的調查', stars=8, party=1); B = dict(title='歷戰煌雷龍的調查', stars=8, party=1); C = dict(title='沙海中的獵影', stars=5, party=4)
 ev = []; truth = []; t = 7.0
-def quest(q, secs, scene_, hits, result, faints=0):
+def quest(q, secs, scene_, hits, result, faints=0, panel_after=False, emblem=True):
     global t
     ms = int(round(secs*1000/10)*10); e = dict(q, ms=ms, faints=faints, t0=t, scene=scene_, hits=hits, result=result); t1 = t+ms/1000
     truth.append(dict(result=result, start=round(t, 3), ms=ms if result == 'clear' else None, title=q['title'], stars=q['stars'], faints=faints, party=q['party'], hits=len(hits), end=round(t1, 3)))
     ev.append(e)
     if result == 'clear': e['emb'] = t1+6; e['pose'] = e['emb']+2.2; e['money'] = e['pose']+2.2; e['items'] = e['money']+2.6; e['done'] = e['items']+2.8; t = e['done']+5
+    elif result == 'fail' and panel_after: e['emb'] = t1 if emblem else 1e9; e['money'] = t1+5; e['items'] = t1+8; e['done'] = t1+11; e['stars'] = 0; t = e['done']+5
     elif result == 'fail': e['emb'] = t1; e['done'] = t1+3; t = e['done']+5
     else: e['done'] = t1; t = t1+4
-quest(A, 25.43, 'forest', [(6, .22), (14.5, .35)], 'clear')
-quest(B, 16.0, 'desert', [(4, .3), (8, .3), (12, .3)], 'fail')
-quest(A, 9.0, 'forest', [(5, .5)], 'reset')
-quest(A, 21.87, 'forest', [(11, .18)], 'clear')
-quest(C, 31.05, 'water', [(3, .2), (9, .25), (15, .4), (22, .2)], 'clear', faints=1)
-quest(B, 18.32, 'desert', [], 'clear')
+if len(sys.argv) > 5:
+    quest(A, 14.43, 'forest', [(6, .22)], 'clear')
+    quest(B, 16.0, 'desert', [(4, .3), (8, .3), (12, .3)], 'fail', faints=3, panel_after=True)
+    quest(A, 12.5, 'forest', [(5, .3)], 'fail', faints=1, panel_after=True, emblem=False)
+    quest(A, 13.87, 'forest', [(9, .18)], 'clear')
+else:
+  quest(A, 25.43, 'forest', [(6, .22), (14.5, .35)], 'clear')
+  quest(B, 16.0, 'desert', [(4, .3), (8, .3), (12, .3)], 'fail')
+  quest(A, 9.0, 'forest', [(5, .5)], 'reset')
+  quest(A, 21.87, 'forest', [(11, .18)], 'clear')
+  quest(C, 31.05, 'water', [(3, .2), (9, .25), (15, .4), (22, .2)], 'clear', faints=1)
+  quest(B, 18.32, 'desert', [], 'clear')
 DUR = t; N = int(DUR*FPS)
 
 def hp_at(q, lt):
@@ -165,6 +173,7 @@ for i in range(N):
             elif q['pose'] <= tm < q['money']: fr[:] = (fr*.7).astype(np.uint8); blit(fr, EM['clear'], cx-.42*H, .48*H)
             elif q['money'] <= tm < q['items']: panel(fr, q, 'money')
             elif q['items'] <= tm < q['done']: panel(fr, q, 'items')
+        elif q['result'] == 'fail' and tm >= q.get('money', 1e9): panel(fr, q, 'money' if tm < q['items'] else 'items')
         elif q['result'] == 'fail' and tm >= q['emb']: blit(fr, EM['fail'], cx, .49*H, alpha=min(1, (tm-q['emb'])/.2))
     elif q is None:
         shade(fr, .05*W, .1*H, .45*W, .9*H, .5)

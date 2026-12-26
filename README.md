@@ -21,6 +21,7 @@ You need Windows 10 (2004 or later) or Windows 11, 64-bit. A graphics card with 
 | | How |
 |---|---|
 | Start, clear, failure | the large emblems the game shows |
+| Clear or failure | the emblem, or the stars on the result screen. A time alone proves nothing, because the game shows one after a failure too |
 | Clear time | the digits on the result screen, to the hundredth |
 | Quest name | Windows' own text recognition, then by how the name looks |
 | Faints, stars, party size | the result screen |

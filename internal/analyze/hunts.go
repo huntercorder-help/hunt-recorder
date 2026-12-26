@@ -32,8 +32,9 @@ type Hunt struct {
 	// Exact is true when the start banner was seen, so Start is accurate to a
 	// frame. Otherwise it was worked out backwards from the clear time.
 	Exact  bool
-	Title  *vision.RGB // picture of the quest name
-	Panel  *vision.RGB // picture of the whole result, if the name was not found on it
+	Title  *vision.RGB   // picture of the quest name
+	emblem vision.Banner // the big emblem seen before the result: clear, fail or none
+	Panel  *vision.RGB   // picture of the whole result, if the name was not found on it
 	Sig    vision.Signature
 	HasSig bool
 	Hits   []Hit
@@ -70,6 +71,12 @@ func Run(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, prog
 			return nil, err
 		}
 		h[i].Hits, h[i].HealthSeen = FindHits(s, h[i].Start, h[i].End)
+		if h[i].Results > 0 && h[i].emblem == vision.NoBanner {
+			if h[i].emblem, err = lastEmblem(ctx, t, file, m, math.Max(h[i].Start, h[i].Results-beforeResult/2), h[i].Results); err != nil {
+				return nil, err
+			}
+		}
+		h[i].settle()
 		if h[i].Outcome == Unfinished {
 			continue
 		}
@@ -94,6 +101,19 @@ type result struct {
 	t0, t1 float64
 	ms     int
 	conf   float64
+}
+
+// beforeResult is how long before the result panel its emblem can have been.
+const beforeResult = 90.0
+
+// settle decides between a clear and a failure. The game shows a time after a
+// failed quest as well, so a time alone proves nothing: it takes the clear
+// emblem or, if no emblem was seen, the stars that a cleared quest's panel has.
+func (h *Hunt) settle() {
+	if h.Outcome != Clear || h.Results == 0 || h.emblem == vision.QuestClear || h.emblem != vision.QuestFail && h.Stars > 0 {
+		return
+	}
+	h.Outcome, h.ClearMs = Failed, 0
 }
 
 // Assemble pieces skimmed samples together into hunts.
@@ -146,6 +166,11 @@ func Assemble(s []Sample, duration float64) []Hunt {
 				}
 			}
 			h.Start = math.Max(0, h.End-clear)
+		}
+		for _, e := range ends { // the last one counts
+			if e.t0 > h.Start && e.t0 > r.t0-beforeResult && e.t0 <= r.t0+1 {
+				h.emblem = e.kind
+			}
 		}
 		out = append(out, h)
 		prev = r.t1
