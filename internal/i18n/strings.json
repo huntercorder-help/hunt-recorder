@@ -187,7 +187,6 @@
 ["Quest saved", "クエストを保存しました", "已儲存任務"],
 ["Which quest is this?", "どのクエストですか？", "這是哪個任務？"],
 ["Quest name", "クエスト名", "任務名稱"],
-["Quest or monster name", "クエスト名またはモンスター名", "任務或魔物名稱"],
 ["Monster", "モンスター", "魔物"],
 ["Shown on the timeline", "タイムラインに表示されます", "會顯示在時間軸上"],
 ["Rename the quest. Every hunt with this name on screen follows, now and later.", "クエスト名を変更する。画面に同じ名前が出る狩猟は、今後もすべて同じ扱いになります。", "重新命名任務。畫面上有此名稱的狩獵，現在和以後都會一併更改。"],
@@ -507,5 +506,6 @@
 ["Hunt complete", "狩猟完了", "狩獵完成"],
 ["Hunt failure", "狩猟失敗", "狩獵失敗"],
 ["{0}, {#1} bookmark", "{0}、しおり {#1} 個", "{0}，{#1} 個書籤"],
-["{0}, {#1} bookmarks", "{0}、しおり {#1} 個", "{0}，{#1} 個書籤"]
+["{0}, {#1} bookmarks", "{0}、しおり {#1} 個", "{0}，{#1} 個書籤"],
+["As shown on the result screen", "リザルト画面に表示された名前", "與結果畫面上的名稱相同"]
 ]

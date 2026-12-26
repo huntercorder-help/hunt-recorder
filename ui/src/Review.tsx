@@ -203,7 +203,7 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
   const [name, setName] = useState(q?.name || h.readName || "");
   const [only, setOnly] = useState(!q || !!h.guessed);
   const [monster, setMonster] = useState(monsterName(st, h));
-  const known = [...new Set([...st.quests.map((x) => x.name), ...st.monsters.map(beastName)])].filter(Boolean);
+  const known = [...new Set(st.quests.map((x) => x.name))].filter(Boolean);
   // Left as it was, the app may work it out again from the new name.
   const monsterId = () => { const t = monster.trim(); return t === monsterName(st, h) && name.trim() !== (q?.name || "") ? "" : st.monsters.find((m) => [m.tc, m.en, m.ja].some((n) => n && n.toLowerCase() === t.toLowerCase()))?.id || t; };
   const save = () => act(async () => {
@@ -215,7 +215,7 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
     <Dialog title="Which quest is this?" onClose={onClose}>
       {h.namePic && <img className="name-pic" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />}
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save(); }}>
-        <label className="field">Quest name<input autoFocus value={name} onChange={(e) => setName(e.target.value)} list="known" placeholder="Quest or monster name" /></label>
+        <label className="field">Quest name<input autoFocus value={name} onChange={(e) => setName(e.target.value)} list="known" placeholder="As shown on the result screen" /></label>
         <datalist id="known">{known.map((n) => <option key={n} value={n} />)}</datalist>
         <label className="field">Monster<input value={monster} onChange={(e) => setMonster(e.target.value)} list="beasts" placeholder="Shown on the timeline" /></label>
         <datalist id="beasts">{st.monsters.map((m) => <option key={m.id} value={beastName(m)} />)}</datalist>
