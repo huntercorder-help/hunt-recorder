@@ -60,39 +60,48 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 
 ## Staying on the safe side
 
-No tool can promise that an account is never suspended or that nobody ever complains. This is not legal advice. It is what the app does and what is known, as of December 2026.
+**In short:** Hunt Recorder records your screen and sound, like any screen recorder. It never touches the game. Capcom has not approved it, though, so nobody can promise that there is no risk. This is not legal advice.
 
-**What the app looks at while you play:** the list of running program names, the size of the game's window, which game Steam says is running, and the picture and sound that Windows hands to any recorder. To get only the game's sound it gives Windows the number of the running program; it does not open the program.
+| What it does | What it never does |
+|---|---|
+| Records the picture and sound that Windows gives to any recorder | Open, read or change the game's program, memory or files |
+| Checks which programs are running, and how big the game's window is | Get around the game's protection or touch its network traffic |
+| Finds the hunts in its own video after you close the game | Help you during a hunt |
+| Shows a small popup after you press the save key | Press keys, or draw inside the game |
 
-**What it never does:** open the game's program, read its memory or files, get around its protection, add code to it, draw inside it, press keys or buttons, touch its network traffic, or help you during a hunt. Recordings are analysed after the game has closed. The one exception is a hunt you ask to save with the key: the app then reads its own video file, until the result pages are over, to find where that hunt began and ended. It shows the name and time only once the game has shown them.
+When you press the save key, the app reads its own video while the game is still open. It never reads the game's files.
 
-**The popup** after pressing the save key is a small window of its own in the corner of the screen. It takes no clicks and has no connection to the game, but it does stay on top of it for a few seconds. If you want nothing on top of the game, for example in ranked quests, turn off **Show a popup after pressing it** in Settings.
+### Protect your account
 
-**Your account**
+1. **Quit the app before ranked time quests.** Capcom suspends accounts there for "cheating or external tools" and has not said what counts. You can record those quests with Steam's own recorder and use **Import a video** afterwards. The analysis is the same.
+2. **Do not use mods, trainers or damage meters.** Capcom warns about mods and changed game data, and tools that read the game's memory may count as external tools.
+3. **Want nothing on top of the game?** Turn off **Show a popup after pressing it** in Settings.
 
-- Capcom suspends accounts for changed game data and for "cheating or external tools" in ranked time quests. It has not said what counts as an external tool, and does not mention recording. Nobody but Capcom can tell you that a program is allowed.
-- For ranked quests, the most careful way is not to run this app at all while you play: quit it from the tray, record with Steam's own game recorder, export the clip as MP4, and use **Import a video** afterwards. The analysis is the same.
-- Do not run mods or trainers. Accounts have been suspended for those. Tools that read the game's memory, such as damage meters, may well count as "external tools" too.
+### Before you post a video
 
-**Videos**
+Watching your recordings yourself is fine. For anything you post, [Capcom's video policy](https://www.capcom.com/video-policy) applies. The main points, as of December 2026:
 
-Keeping recordings for yourself is the simplest case. If you post them, follow [Capcom's video policy](https://www.capcom.com/video-policy), which can change at any time. As of December 2026, in short:
+| Do | Do not |
+|---|---|
+| Add something of your own, such as voice, captions or explanation | Post raw footage as it is, unless the platform is made for sharing footage |
+| Keep it free to watch. Ads on YouTube or Twitch are fine | Sell it or put it behind a paywall |
+| Make clear that it is a fan video | Make it look official, or use Capcom's logos as your own |
+| Warn about spoilers | Show leaked or unreleased content, or cheating tools |
+| Keep the game's music with its footage | Post the music on its own |
 
-- **Add something of your own,** such as voice, captions or explanation. Capcom names speedruns and Let's Plays as fine, but not raw footage without anything added, unless the platform itself is made for sharing footage. A saved hunt is raw footage until you add to it.
-- **Keep it free to watch.** Ads and partner programmes of platforms such as YouTube and Twitch are allowed. Selling videos or putting them behind a paywall is not.
-- **Do not make it look official,** and do not use Capcom's logos or artwork as your own.
-- **Nothing leaked or unreleased,** and be considerate with spoilers.
-- **Do not take the game apart,** for example by posting its music on its own. Some music belongs to others and can get a video flagged.
-- **No cheating tools** in what you show.
-- A beta test can have rules of its own. Check its page before you post footage from it.
+**A saved hunt is raw footage** until you add something to it. Speedruns and Let's Plays are named as fine. Some game music belongs to others and can still get a video flagged. Beta tests can have rules of their own, so check their page first.
 
-**Other people**
+### Other people
 
-- With **Record only the game** on, Discord stays out, but voice chat inside the game is part of the game's sound. With it off, everything your PC plays is recorded. Get the OK of the people you talk to first. In many places recording a private conversation without consent is against the law. You can turn sound off in Settings. Your own microphone is off unless you turn it on.
+- **Voice chat inside the game is recorded** with the game's sound. Get the OK of the people you talk to first. In many places it is against the law to record a private conversation without consent.
+- **Discord stays out** while **Record only the game** is on. With it off, everything your PC plays is recorded.
+- **Your microphone is off** unless you turn it on. You can also turn all sound off in Settings.
 
-**Passing the app on**
+### Passing the app on
 
-- Keep `LICENSE.txt` and `LICENSES.txt` with it, keep saying that it is fan-made, and do not put Capcom names, logos or artwork on it. Get legal advice before you charge money for it.
+- Keep `LICENSE.txt` and `LICENSES.txt` with it, and keep saying that it is fan-made.
+- Do not put Capcom names, logos or artwork on it.
+- Get legal advice before you charge money for it.
 
 ## Keys
 
