@@ -1,5 +1,7 @@
 package monsters
 
+import "strings"
+
 // quests ties quest names that do not mention their monster to it. Only quests
 // with a single target are listed. For any other, the player can choose.
 var quests = map[string]string{
@@ -251,6 +253,54 @@ func Official(title string) string {
 		}
 	}
 	return found
+}
+
+// Respell corrects what text recognition commonly gets wrong in a quest name.
+// It returns "" if there is nothing to correct.
+func Respell(title string) string {
+	if n := Official(title); n != "" {
+		return n
+	}
+	return investigation(title)
+}
+
+// investigation corrects the name of an investigation in Traditional Chinese.
+// Those are made of parts: 調查鎖刃龍（歷戰個體）等.
+func investigation(title string) string {
+	r := []rune(strings.ReplaceAll(title, " ", ""))
+	m := Find(title)
+	if m == nil || len(r) < 4 || r[0] != '調' && r[1] != '查' {
+		return ""
+	}
+	name := []rune(m.Tc)
+	if len(name) < 2 || len(r) < 2+len(name) {
+		return ""
+	}
+	if at, miss := bestIn([]rune(Fold(string(r[2:]))), []rune(Fold(m.Tc))); at != 0 || miss > 1 {
+		return "" // the monster has to come right after it
+	}
+	rest, out := string(r[2+len(name):]), "調查"+m.Tc
+	hits := 0
+	for _, c := range "歷戰個體" {
+		if strings.ContainsRune(Fold(rest), c) {
+			hits++
+		}
+	}
+	switch {
+	case hits >= 2:
+		out += "（歷戰個體）"
+		if strings.HasSuffix(rest, "等") {
+			out += "等"
+		}
+	case rest == "等":
+		out += rest
+	case rest != "":
+		return "" // something else follows, so leave it alone
+	}
+	if out == title {
+		return ""
+	}
+	return out
 }
 
 // plain leaves out punctuation, which text recognition often misses.

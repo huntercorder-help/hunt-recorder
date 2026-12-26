@@ -99,6 +99,7 @@ type Clip struct {
 	Made  time.Time `json:"made"`
 	Size  int64     `json:"size"`
 	Part  bool      `json:"part,omitempty"` // saved while the hunt went on; its ending is still to be added
+	Old   bool      `json:"old,omitempty"`  // a complete video took its place, but the file was in use and is still there
 }
 
 // Video returns the full path of the recording.
@@ -165,14 +166,14 @@ func (s *Store) respell() {
 	for _, x := range s.sessions {
 		for i := range x.Hunts {
 			h := &x.Hunts[i]
-			if n := monsters.Official(h.ReadName); n != "" {
+			if n := monsters.Respell(h.ReadName); n != "" {
 				read[h.ReadName], h.ReadName = true, n
 			}
 		}
 	}
 	changed := false
 	for _, q := range s.quests {
-		if n := monsters.Official(q.Name); n != "" && (!q.Named || read[q.Name]) {
+		if n := monsters.Respell(q.Name); n != "" && (!q.Named || read[q.Name]) {
 			q.Name, changed = n, true
 			if q.Monster == "" {
 				if m := monsters.OfQuest(n); m != nil {

@@ -136,7 +136,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
             </button></li>
           ))}</ul>
           {!s.videoGone && <ManualHunt s={s} time={time} />}
-          {!!s.clips.length && <><h2>Saved videos</h2><ul>{s.clips.map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span translate="no">{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
+          {s.clips.some((c) => !c.old) && <><h2>Saved videos</h2><ul>{s.clips.filter((c) => !c.old).map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span translate="no">{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
           {s.warnings?.map((w) => <p key={w} className="warn small">{w}</p>)}
         </section>
       </aside>

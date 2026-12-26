@@ -103,12 +103,6 @@ func (a *App) keepLive(l *live, t float64) (bool, error) {
 		return livefile.Tail(f, size, int64(float64(size)/max(1, l.r.Elapsed().Seconds())*seconds*1.3))
 	}
 	ago := l.r.Elapsed().Seconds() - t
-	var part *library.Clip
-	for i, c := range s.Clips {
-		if c.Part && c.Start <= t && t <= c.End+1 {
-			part = &s.Clips[i]
-		}
-	}
 	plain := func(p *livefile.Part, part bool) (bool, error) {
 		err := a.keepPart(p, s, max(0, t-beforeKey), max(t, min(p.End(), t+3)), s.GameName+" saved moment", part, nil)
 		return err == nil && !part, err
@@ -137,7 +131,7 @@ func (a *App) keepLive(l *live, t float64) (bool, error) {
 			continue // it began before the part that was read
 		}
 		if h == nil {
-			if part != nil {
+			if len(partsOf(s.Clips, t-3, t)) > 0 {
 				return false, err
 			}
 			return plain(p, true)
@@ -152,13 +146,29 @@ func (a *App) keepLive(l *live, t float64) (bool, error) {
 		end := clipEnd(*h)
 		// Without a blank screen, the result pages are over after a while.
 		whole := over || h.Outcome != analyze.Unfinished && (h.Stop > 0 || p.End() > analyze.Over(h.Done, h.End)+analyze.AfterClear)
-		if whole && p.End() >= end {
-			return true, a.keepPart(p, s, h.Start-4, end, name, false, part)
+		for _, c := range s.Clips {
+			if whole && covers(c, h.Start, end) { // the key was pressed again after it was saved
+				a.store.Update(s.ID, func(x *library.Session) error {
+					for i, m := range x.Marks {
+						if m.T == t {
+							x.Marks[i].Save, x.Marks[i].Label = false, "Saved as a video"
+						}
+					}
+					return nil
+				})
+				a.tell("Saved as its own video", c.Name)
+				a.changed()
+				return true, nil
+			}
 		}
-		if part != nil && t <= part.End {
+		parts := partsOf(s.Clips, h.Start, max(end, t))
+		if whole && p.End() >= end {
+			return true, a.keepPart(p, s, h.Start-4, end, name, false, parts)
+		}
+		if slices.ContainsFunc(parts, func(c library.Clip) bool { return c.End >= t }) {
 			return false, nil // there is one to watch already; wait for the ending
 		}
-		return false, a.keepPart(p, s, h.Start-4, p.End(), name, true, part)
+		return false, a.keepPart(p, s, h.Start-4, p.End(), name, true, parts)
 	}
 	return false, nil
 }
@@ -222,10 +232,10 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 }
 
 // keepPart writes a stretch of a running recording into its own video. It takes
-// the place of an earlier video of the same hunt, if there is one.
-func (a *App) keepPart(p *livefile.Part, s *library.Session, from, to float64, name string, part bool, old *library.Clip) error {
+// the place of earlier videos of the same hunt.
+func (a *App) keepPart(p *livefile.Part, s *library.Session, from, to float64, name string, part bool, olds []library.Clip) error {
 	r, began := p.Reader(from, to+1)
-	c, err := a.writeClip(name, old, func(out string) error {
+	c, err := a.writeClip(name, olds, func(out string) error {
 		cmd := a.tools.Command(a.ctx, true, "-hide_banner", "-loglevel", "error", "-y", "-f", "matroska", "-i", "pipe:0",
 			"-t", fmt.Sprintf("%.3f", to-began), "-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out)
 		cmd.Stdin = r
@@ -239,7 +249,7 @@ func (a *App) keepPart(p *livefile.Part, s *library.Session, from, to float64, n
 	}
 	c.Start, c.End, c.Part = began, to, part
 	_, err = a.store.Update(s.ID, func(x *library.Session) error {
-		replaceClip(x, old, *c)
+		replaceClips(x, olds, *c)
 		for i, m := range x.Marks {
 			// Every press during the same hunt is answered by this one video.
 			if !part && m.Save && m.T >= from && m.T <= to+30 {
@@ -249,7 +259,8 @@ func (a *App) keepPart(p *livefile.Part, s *library.Session, from, to float64, n
 		return nil
 	})
 	a.Log.Printf("saved %s (%.1f to %.1f s, more to come %v) while recording", c.File, c.Start, c.End, part)
-	if old == nil {
+	go a.sweep()
+	if len(olds) == 0 {
 		text := c.Name
 		if part {
 			text += "\n" + i18n.T("You can watch it now. The ending is added by itself.")

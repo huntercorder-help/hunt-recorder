@@ -95,7 +95,7 @@ func ByID(id string) *Monster {
 // Correct puts the proper spelling of a monster's name into a title in which
 // text recognition got one of its characters wrong.
 func Correct(title, language string) string {
-	if n := Official(title); n != "" {
+	if n := Respell(title); n != "" {
 		return n
 	}
 	m := Find(title)
@@ -152,7 +152,7 @@ func bestIn(hay, needle []rune) (at, wrong int) {
 var same = strings.NewReplacer(
 	"龙", "龍", "竜", "龍", "獣", "獸", "兽", "獸", "鎖", "鎖", "锁", "鎖", "獄", "獄", "狱", "獄",
 	"鳥", "鳥", "鸟", "鳥", "護", "護", "护", "護", "纏", "纏", "缠", "纏", "歴", "歷", "曆", "歷", "历", "歷",
-	"戦", "戰", "战", "戰", "鳯", "鳳", "黒", "黑", "猟", "獵", "猎", "獵", "蛸", "鱆",
+	"戦", "戰", "战", "戰", "鳯", "鳳", "黒", "黑", "猟", "獵", "猎", "獵", "蛸", "鱆", "蟑", "鱆", "獐", "鱆",
 	"・", "", "·", "", "‧", "", " ", "", "　", "", "-", "", "’", "", "'", "", "(", "（", ")", "）",
 )
 

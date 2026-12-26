@@ -4,7 +4,6 @@ import (
 	"errors"
 	"math"
 	"os"
-	"slices"
 	"strings"
 
 	"huntrecorder/internal/analyze"
@@ -27,12 +26,15 @@ func (a *App) SaveHunt(id, hunt string) (*library.Clip, error) {
 
 // saveHunt returns the video that already holds the hunt, if there is one.
 func (a *App) saveHunt(s *library.Session, h library.Hunt, name string) (*library.Clip, error) {
+	olds := partsOf(s.Clips, h.Start, clipEnd(h))
 	if h.Stop == 0 && h.Outcome != analyze.Unfinished {
 		h.Stop = a.findStop(s, h) // analysed by an older version, which did not look for it
 	}
 	end := clipEnd(h)
 	for _, c := range s.Clips {
-		if _, err := os.Stat(c.File); err == nil && !c.Part && c.Start <= h.Start && c.End >= end-1 {
+		if _, err := os.Stat(c.File); err == nil && covers(c, h.Start, end) {
+			a.store.Update(s.ID, func(x *library.Session) error { replaceClips(x, olds, library.Clip{}); return nil })
+			go a.sweep()
 			return &c, nil
 		}
 	}
@@ -42,7 +44,22 @@ func (a *App) saveHunt(s *library.Session, h library.Hunt, name string) (*librar
 	if h.ClearMs > 0 {
 		name += " " + FormatMs(h.ClearMs)
 	}
-	return a.MakeClip(s.ID, h.Start-3, end, name)
+	return a.MakeClip(s.ID, h.Start-3, end, name, olds...)
+}
+
+// covers tells whether a video holds everything between two times.
+func covers(c library.Clip, from, to float64) bool {
+	return !c.Part && !c.Old && c.Start <= from+1 && c.End >= to-1
+}
+
+// partsOf lists the videos without an ending that were made of a hunt.
+func partsOf(clips []library.Clip, from, to float64) (out []library.Clip) {
+	for _, c := range clips {
+		if c.Part && !c.Old && c.Start < to && c.End > from+2 {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // clipEnd is where the video of a hunt ends: as the screen goes blank after the
@@ -150,7 +167,7 @@ func (a *App) saveMarked(id string) {
 		if k := huntAt(s.Hunts, m.T); k >= 0 {
 			c, err = a.saveHunt(s, s.Hunts[k], names[s.Hunts[k].Quest])
 		} else if part != nil {
-			c, part = part, nil // no hunt was found there, so what is there will do
+			c = part // no hunt was found there, so what is there will do
 			a.store.Update(id, func(x *library.Session) error { x.Clips = whole(x.Clips, c.File); return nil })
 		} else {
 			c, err = a.MakeClip(id, m.T-beforeKey, m.T+3, s.GameName+" saved moment")
@@ -159,14 +176,6 @@ func (a *App) saveMarked(id string) {
 			a.Log.Printf("saving the hunt at %.0f s: %v", m.T, err)
 			failed = errors.Join(failed, err)
 			continue
-		}
-		if part != nil && part.File != c.File {
-			if err := os.Remove(part.File); err == nil || errors.Is(err, os.ErrNotExist) {
-				a.store.Update(id, func(x *library.Session) error {
-					x.Clips = slices.DeleteFunc(x.Clips, func(o library.Clip) bool { return o.File == part.File })
-					return nil
-				})
-			}
 		}
 		if x, ok := a.store.Get(id); ok {
 			s.Clips = x.Clips // two presses in one hunt make one video

@@ -47,7 +47,7 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
 }
 
 type Ref = { s: Session; c: Clip; n: number };
-const clipsOf = (l: Session[]): Ref[] => l.flatMap((s) => s.clips.map((c, n) => ({ s, c, n }))).sort((a, b) => +new Date(b.c.made) - +new Date(a.c.made));
+const clipsOf = (l: Session[]): Ref[] => l.flatMap((s) => s.clips.map((c, n) => ({ s, c, n }))).filter((x) => !x.c.old).sort((a, b) => +new Date(b.c.made) - +new Date(a.c.made));
 /** Asked for with the key, but not even the first part is there yet. */
 const isWaiting = (s: Session) => s.state === "recording" && s.marks.some((m) => m.save && !s.clips.some((c) => c.start <= m.t && m.t <= c.end + 1));
 const Waiting = () => <p className="dim" role="status">Saving this hunt. It appears here in a moment.</p>;
@@ -121,7 +121,7 @@ function LiveEntry({ st, s }: { st: State; s: Session }) {
       <div className="what">
         <div className="entry-head"><span className="name live" translate="no">{s.gameName}</span><span className="dim">Recording, {lengthText(st.status.elapsed)}</span></div>
         <div className="tape tall now"><div className="rail" />
-          {s.clips.map((c, n) => <button key={c.file} className="block own" title={c.name} aria-label={c.name} translate="no" style={{ left: `${(c.start / len) * 100}%`, width: `max(6px, ${((c.end - c.start) / len) * 100}%)` }} onClick={() => setOpen({ s, c, n })}><span className="in">{c.name}</span></button>)}
+          {s.clips.map((c, n) => !c.old && <button key={c.file} className="block own" title={c.name} aria-label={c.name} translate="no" style={{ left: `${(c.start / len) * 100}%`, width: `max(6px, ${((c.end - c.start) / len) * 100}%)` }} onClick={() => setOpen({ s, c, n })}><span className="in">{c.name}</span></button>)}
         </div>
         {isWaiting(s) && <Waiting />}
         <ClipRows s={s} onOpen={setOpen} />

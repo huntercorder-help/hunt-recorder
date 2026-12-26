@@ -57,6 +57,7 @@ type App struct {
 	looked   time.Time    // when GitHub was last asked for a new version
 	clips    atomic.Int32 // clips being written
 	keeping  sync.Mutex   // held while a hunt is saved on request
+	sweeping sync.Mutex   // deleting videos that were replaced
 	naming   sync.Mutex   // held while a clip is given its file name
 	tidyNow  atomic.Bool  // the player just changed how long videos are kept
 	subs     map[chan string]struct{}
@@ -152,6 +153,7 @@ func (a *App) Run() {
 	go a.watchUpdates()
 	go a.findPrevious()
 	go a.dailyBackup()
+	go a.sweep()
 	t := time.NewTicker(1500 * time.Millisecond)
 	defer t.Stop()
 	for {
