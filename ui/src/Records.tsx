@@ -9,7 +9,7 @@ type Row = { key: string; quest: string; weapon: string; clears: Ref[]; all: Ref
 function rowsOf(st: State): Row[] {
   const m = new Map<string, Ref[]>();
   for (const r of allHunts(st)) {
-    if (!r.h.quest) continue;
+    if (!r.h.quest || r.h.outcome === "gaveup") continue;
     const k = r.h.quest + "|" + (r.h.weapon || "");
     m.set(k, [...(m.get(k) || []), r]);
   }

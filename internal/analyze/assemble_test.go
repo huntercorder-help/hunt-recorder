@@ -71,13 +71,38 @@ func TestBackToCamp(t *testing.T) {
 		emblems map[int]vision.Banner
 		want    string
 	}{
-		{"left", 0, map[int]vision.Banner{80: left}, Unfinished},
-		{"left, with a time shown", 100, map[int]vision.Banner{80: left}, Unfinished},
+		{"left", 0, map[int]vision.Banner{80: left}, GaveUp},
+		{"left, with a time shown", 100, map[int]vision.Banner{80: left}, GaveUp},
 		{"back to camp after the clear", 140, map[int]vision.Banner{80: clear, 110: left}, Clear},
 		{"back to camp after the failure", 140, map[int]vision.Banner{80: fail, 110: left}, Failed},
 		{"failed", 0, map[int]vision.Banner{80: fail}, Failed},
 	} {
 		if h := going(c.panel, c.emblems); len(h) != 1 || h[0].Outcome != c.want {
+			t.Errorf("%s: %+v", c.name, h)
+		}
+	}
+}
+
+func TestBackToTitle(t *testing.T) {
+	// b is a loading screen, h the game with its gauge, . a picture without one.
+	for _, c := range []struct{ name, screen, want string }{
+		{"title and back into the game", "hhhhhhhhhhbbbbbbb..bb....bbbbbbbhhhhhhhh", GaveUp},
+		{"title, then the game is closed", "hhhhhhhhhhbbbbbbb..bb........", GaveUp},
+		{"a faint", "hhhhhhhhhhbbbbbb....hhhhhhhhhhhhhhh", Unfinished},
+		{"a faint, then a short fade", "hhhhhhhhhhbbbbbb....b...hhhhhhhhhhh", Unfinished},
+		{"the recording ends in the quest", "hhhhhhhhhhhhhhhhhhhhhhhhh", Unfinished},
+		{"the recording ends while loading", "hhhhhhhhhhhhhhhhhbbbbbbbbb", Unfinished},
+	} {
+		n := 25 + len(c.screen)
+		h := Assemble(samples(n, func(t int, s *Sample) {
+			if t >= 20 && t < 23 {
+				s.Banner = vision.QuestStart
+			}
+			if t >= 25 {
+				s.HasHealth, s.Dark = c.screen[t-25] == 'h', c.screen[t-25] == 'b'
+			}
+		}), float64(n))
+		if len(h) != 1 || h[0].Outcome != c.want || c.want == GaveUp && h[0].End != 35 {
 			t.Errorf("%s: %+v", c.name, h)
 		}
 	}

@@ -255,7 +255,7 @@ function ResultDialog({ h, onSave, onRemove, onClose }: { h: Hunt; onSave: (b: o
   return (
     <Dialog title="Correct this result" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (ms !== null) onSave({ Outcome: o, ClearMs: ms, Faints: +f }); }}>
-        <label className="field">Result<select value={o} onChange={(e) => setO(e.target.value as Outcome)}><option value="clear">Hunt complete</option><option value="failed">Hunt failure</option></select></label>
+        <label className="field">Result<select value={o} onChange={(e) => setO(e.target.value as Outcome)}><option value="clear">Hunt complete</option><option value="failed">Hunt failure</option><option value="gaveup">Gave up</option></select></label>
         {o === "clear" && <label className="field">Clear time<input autoFocus value={t} onChange={(e) => setT(e.target.value)} aria-invalid={ms === null} /></label>}
         {ms === null && <p className="warn small">Write it like 04&#39;32&quot;10</p>}
         <label className="field">Faints<input type="number" min={0} max={9} value={f} onChange={(e) => setF(e.target.value)} /></label>

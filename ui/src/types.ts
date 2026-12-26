@@ -1,5 +1,5 @@
 export type Hit = { t: number; loss: number };
-export type Outcome = "clear" | "failed" | "unfinished";
+export type Outcome = "clear" | "failed" | "gaveup" | "unfinished";
 export type Hunt = {
   id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; start: number; end: number;
   results?: number; done?: number; stop?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;

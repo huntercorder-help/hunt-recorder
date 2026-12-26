@@ -102,7 +102,7 @@ const ems = (t: string) => [...t].reduce((n, c) => n + (c > "\u2e80" ? 1 : 0.56)
 
 /** What fits inside a block on the timeline: monster, level and clear time, or less. */
 export function blockText(st: State, h: Hunt, width: number, size: number, tall = false): string[] {
-  if (h.outcome !== "clear" && (h.outcome !== "failed" || h.guessed)) return [];
+  if (h.outcome !== "clear" && h.guessed) return [];
   const t = h.clearMs ? clearText(h.clearMs) : "", room = (width - 14) / size, level = starsOf(st, h), short = monsterName(st, h), full = short && beastText(st, h);
   // Players shorten arch-tempered to AT.
   const at = questOf(st, h)?.rank === "arch" && !langNow() && short ? `AT ${short}` : "";

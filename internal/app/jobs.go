@@ -285,7 +285,8 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 // huntRules goes up when hunts are told apart better than before. 1: a failed
 // quest that shows a time is no longer taken for a clear. 2: an emblem has to
 // be on screen for more than a moment, and going back to camp is no failure.
-const huntRules = 2
+// 3: quests given up are listed as such.
+const huntRules = 3
 
 // doubtful tells whether a recording has hunts that the present rules might
 // judge differently, so that it is worth analysing again.
@@ -294,7 +295,13 @@ func doubtful(s *library.Session) bool {
 		if h.Manual || h.Edited {
 			return false
 		}
-		untimed := h.Outcome != analyze.Unfinished && h.Results == 0 // known from an emblem alone
+		if h.Outcome == analyze.Unfinished {
+			return true
+		}
+		if s.Rules == 2 { // clears and failures are judged as before
+			return false
+		}
+		untimed := h.Results == 0 // known from an emblem alone
 		return untimed || h.Outcome == analyze.Failed || s.Rules < 1 && h.Outcome == analyze.Clear && h.ClearMs > 0 && h.Stars == 0
 	})
 }

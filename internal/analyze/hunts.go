@@ -13,7 +13,8 @@ import (
 const (
 	Clear      = "clear"
 	Failed     = "failed"
-	Unfinished = "unfinished" // retried, abandoned, or the recording ended
+	GaveUp     = "gaveup"     // back to camp or to the title screen before the quest was decided
+	Unfinished = "unfinished" // started again, or the recording ended
 )
 
 // Hunt is one attempt at a quest. Times are seconds into the recording.
@@ -119,7 +120,7 @@ func (h *Hunt) settle() {
 	}
 	h.Outcome, h.ClearMs = Failed, 0
 	if h.emblem == vision.QuestLeft {
-		h.Outcome = Unfinished
+		h.Outcome = GaveUp
 	}
 }
 
@@ -209,7 +210,7 @@ func Assemble(s []Sample, duration float64) []Hunt {
 		h := Hunt{Outcome: Unfinished, Start: e.t0, Exact: true, End: limit, Faints: -1, Party: -1}
 		for _, x := range ends {
 			if x.t0 > e.t0 && x.t0 < limit && x.kind == vision.QuestLeft {
-				h.End, h.Done = x.t0, x.t1
+				h.Outcome, h.End, h.Done = GaveUp, x.t0, x.t1
 				break // whatever comes after it has nothing to do with this quest
 			}
 			if x.t0 > e.t0 && x.t0 < limit && x.kind == vision.QuestFail {
@@ -223,7 +224,12 @@ func Assemble(s []Sample, duration float64) []Hunt {
 				break
 			}
 		}
-		if h.Outcome == Unfinished && h.Done == 0 {
+		if h.Outcome == Unfinished {
+			if at, ok := toTitle(s, e.t1, limit, limit == duration); ok {
+				h.Outcome, h.End, h.Done = GaveUp, at, at
+			}
+		}
+		if h.Outcome == Unfinished {
 			// The gauge disappears when the player leaves the quest.
 			if v := lastHealth(s, e.t0, limit); v > e.t0 {
 				h.End = math.Min(limit, v+1)
@@ -233,6 +239,45 @@ func Assemble(s []Sample, duration float64) []Hunt {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Start < out[j].Start })
 	return out
+}
+
+// A loading screen on the way to the title screen takes at least this long.
+const longLoad = 3.0
+
+// toTitle looks for the way back to the title screen between a and b, and
+// returns when the quest was left. The health gauge goes, a long loading screen
+// follows, then pictures without a gauge (the title), then another long loading
+// screen into the game, or the recording ends there. Starting a quest again or
+// fainting takes one loading screen only.
+func toTitle(s []Sample, a, b float64, last bool) (float64, bool) {
+	left, black := a, -1.0
+	loads, title, runs := 0, 0, false
+	for _, x := range s {
+		if x.T <= a || x.T >= b {
+			continue
+		}
+		if x.HasHealth && !x.Dark {
+			left, black, loads, title, runs = x.T, -1, 0, 0, false
+			continue
+		}
+		if !x.Dark {
+			black, runs = -1, false
+			if loads > 0 {
+				title++
+			}
+			continue
+		}
+		if black < 0 {
+			black = x.T
+		}
+		if !runs && x.T-black >= longLoad {
+			if loads > 0 && title > 0 {
+				return left + 1, true
+			}
+			loads, runs = 1, true
+		}
+	}
+	return left + 1, last && title >= 3
 }
 
 func lastHealth(s []Sample, a, b float64) float64 {

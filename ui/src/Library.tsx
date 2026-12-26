@@ -136,6 +136,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
   const act = useAct();
   const [ask, setAsk] = useState(false), [open, setOpen] = useState<Ref | null>(null);
   const clears = s.hunts.filter((h) => h.outcome === "clear");
+  const left = s.hunts.filter((h) => h.outcome === "gaveup").length, tries = s.hunts.length - left;
   const job = st.status.jobs.find((j) => j.id === s.id);
   const fast = clears.filter((h) => best.has(h.id));
   return (
@@ -145,7 +146,8 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
         <div className="entry-head">
           <button className="link name" onClick={() => go(`recording/${s.id}`)}>{s.gameName}</button>
           <span className="dim">{lengthText(s.duration)}</span>
-          {s.state === "ready" && <span className="dim">{s.hunts.length ? `${count(clears.length, "clear")} from ${count(s.hunts.length, "try", "tries")}` : s.analysed ? "No hunts found" : "Recording only"}</span>}
+          {s.state === "ready" && (tries > 0 || !left) && <span className="dim">{tries ? `${count(clears.length, "clear")} from ${count(tries, "try", "tries")}` : s.analysed ? "No hunts found" : "Recording only"}</span>}
+          {s.state === "ready" && left > 0 && <span className="dim">{`${left} given up`}</span>}
           {s.state === "failed" && <span className="warn">Analysis failed</span>}
           {s.keep && !s.videoGone && <span className="dim">Video kept</span>}
           <span className="spacer" />

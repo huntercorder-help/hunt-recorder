@@ -31,7 +31,7 @@ If something is wrong, open the hunt and choose **Correct result** or **Change q
 
 Tempered and arch-tempered monsters are recognised from the quest name, including the event quests against arch-tempered monsters, whose names do not say so. **Change quest or monster** on a hunt sets the monster, its strength and the quest level by hand.
 
-Quests that were restarted or left have no result and are not listed.
+A quest you leave by going back to camp or to the title screen is listed as **Gave up**. It does not count as a try in your records. Quests that were restarted, or cut off by the end of the recording, are not listed.
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 

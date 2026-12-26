@@ -355,7 +355,7 @@ func (s *Server) routes() http.Handler {
 				h.Faints, h.Edited = *in.Faints, true
 			}
 			if in.Outcome != nil {
-				if !slices.Contains([]string{analyze.Clear, analyze.Failed, analyze.Unfinished}, *in.Outcome) {
+				if !slices.Contains([]string{analyze.Clear, analyze.Failed, analyze.GaveUp, analyze.Unfinished}, *in.Outcome) {
 					return errors.New("unknown result")
 				}
 				h.Outcome, h.Edited = *in.Outcome, true

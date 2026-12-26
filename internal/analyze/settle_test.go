@@ -20,7 +20,7 @@ func TestSettle(t *testing.T) {
 		{"a time and three faints", vision.NoBanner, 0, 3, Failed},
 		{"nothing but a time", vision.NoBanner, 0, -1, Failed},
 		{"a time and one faint", vision.NoBanner, 0, 1, Failed},
-		{"back to camp", vision.QuestLeft, 0, 1, Unfinished},
+		{"back to camp", vision.QuestLeft, 0, 1, GaveUp},
 		{"back to camp, stars", vision.QuestLeft, 8, 0, Clear},
 	} {
 		h := Hunt{Outcome: Clear, Results: 100, ClearMs: 5000, Stars: c.stars, emblem: c.emblem, Faints: c.faints}

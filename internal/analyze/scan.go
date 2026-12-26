@@ -30,6 +30,7 @@ type Sample struct {
 	Health    float64
 	HasHealth bool
 	Motion    float64
+	Dark      bool // a loading screen: black but for a small sign or message
 }
 
 type crop struct{ x, y, w, h int }
@@ -163,6 +164,7 @@ func Skim(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, spa
 		if !s.HasTime {
 			s.Health, s.HasHealth = vision.ReadHealth(at.Sub(0, vision.OverviewH+th, hw, hh))
 		}
+		s.Dark = dark(view)
 		small := view.Luma().Resize(64, 36)
 		if prev != nil {
 			var d float64
@@ -179,6 +181,17 @@ func Skim(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, spa
 		return nil
 	})
 	return out, err
+}
+
+// dark tells whether nearly the whole picture is black.
+func dark(m *vision.RGB) bool {
+	n := 0
+	for i := 0; i+2 < len(m.Pix); i += 3 {
+		if max(m.Pix[i], m.Pix[i+1], m.Pix[i+2]) < 28 {
+			n++
+		}
+	}
+	return n*3 >= len(m.Pix)*84/100
 }
 
 // Loudness returns how loud each second of the recording is, 0..1.

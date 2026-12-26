@@ -25,7 +25,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.6.8"
+const Version = "1.6.9"
 
 // App is the running program.
 type App struct {
