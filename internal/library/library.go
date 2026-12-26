@@ -154,7 +154,36 @@ func Open(root string, older []string, data string) (*Store, error) {
 	for _, r := range append([]string{root}, older...) {
 		s.scan(r)
 	}
+	s.respell()
 	return s, nil
+}
+
+// respell puts right what text recognition misread in the name of a known
+// quest, for hunts from before it was known. A name the player typed stays.
+func (s *Store) respell() {
+	read := map[string]bool{}
+	for _, x := range s.sessions {
+		for i := range x.Hunts {
+			h := &x.Hunts[i]
+			if n := monsters.Official(h.ReadName); n != "" {
+				read[h.ReadName], h.ReadName = true, n
+			}
+		}
+	}
+	changed := false
+	for _, q := range s.quests {
+		if n := monsters.Official(q.Name); n != "" && (!q.Named || read[q.Name]) {
+			q.Name, changed = n, true
+			if q.Monster == "" {
+				if m := monsters.OfQuest(n); m != nil {
+					q.Monster = m.ID
+				}
+			}
+		}
+	}
+	if changed {
+		s.saveQuests()
+	}
 }
 
 func (s *Store) scan(root string) {

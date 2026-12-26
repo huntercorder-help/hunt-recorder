@@ -95,6 +95,9 @@ func ByID(id string) *Monster {
 // Correct puts the proper spelling of a monster's name into a title in which
 // text recognition got one of its characters wrong.
 func Correct(title, language string) string {
+	if n := Official(title); n != "" {
+		return n
+	}
 	m := Find(title)
 	if m == nil {
 		return title

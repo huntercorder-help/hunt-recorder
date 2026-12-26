@@ -223,6 +223,36 @@ func lookUp(list map[string]string, title string) (string, bool) {
 	return "", false
 }
 
+// Official gives the proper name of a known quest for a title in which text
+// recognition got exactly one character wrong, and "" for any other title.
+func Official(title string) string {
+	t, found := []rune(plain(title)), ""
+	if len(t) < 5 {
+		return ""
+	}
+	for _, list := range []map[string]string{quests, archQuests} {
+		for name := range list {
+			n := []rune(plain(name))
+			if len(n) != len(t) {
+				continue
+			}
+			miss := 0
+			for i := range n {
+				if n[i] != t[i] {
+					miss++
+				}
+			}
+			if miss == 0 || miss == 1 && found != "" && plain(found) != plain(name) {
+				return "" // right as it is, or it could be either of two
+			}
+			if miss == 1 {
+				found = name
+			}
+		}
+	}
+	return found
+}
+
 // plain leaves out punctuation, which text recognition often misses.
 func plain(s string) string {
 	out := []rune{}
