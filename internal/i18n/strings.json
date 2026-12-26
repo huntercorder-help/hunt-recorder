@@ -539,5 +539,14 @@
 ["describe the problem first", "先に問題の内容を書いてください", "請先描述問題"],
 ["Open the app when Windows starts", "Windows の起動時にアプリを開く", "Windows 啟動時開啟程式"],
 ["It waits next to the clock, without a window. If Windows Security warns about it, leave this off and open the app before you play.", "ウィンドウを開かず、時計の横で待機します。Windows セキュリティが警告した場合はオフのままにして、プレイ前にアプリを開いてください。", "不會開啟視窗，只在時鐘旁等待。若 Windows 安全性出現警告，請保持關閉，並在遊玩前自行開啟程式。"],
-["Windows has switched it off. Open Windows Settings, Apps, Startup to allow it.", "Windows 側でオフになっています。Windows の設定、アプリ、スタートアップで許可してください。", "Windows 已將其關閉。請到 Windows 設定、應用程式、啟動中允許。"]
+["Windows has switched it off. Open Windows Settings, Apps, Startup to allow it.", "Windows 側でオフになっています。Windows の設定、アプリ、スタートアップで許可してください。", "Windows 已將其關閉。請到 Windows 設定、應用程式、啟動中允許。"],
+["Start over", "最初に戻す", "重新開始"],
+["All settings back to default", "すべての設定を初期状態に戻す", "所有設定恢復預設"],
+["Your recordings, saved videos and records stay, and so do the recordings folder, both languages and your weapon.", "録画、保存した動画、記録はそのまま残ります。録画フォルダー、2 つの言語設定、武器も変わりません。", "你的錄影、已儲存的影片和紀錄都會保留，錄影資料夾、兩項語言設定和武器也不會改變。"],
+["Reset settings", "設定をリセット", "重設設定"],
+["Reset all settings?", "すべての設定をリセットしますか？", "要重設所有設定嗎？"],
+["Settings are back to default", "設定を初期状態に戻しました", "設定已恢復預設"],
+["Quality, sound, hotkeys, notifications and the other choices on this page go back to how they were when the app was new. The microphone, opening with Windows and deleting old videos are switched off. No video or record is deleted.", "画質、音声、ホットキー、通知など、このページの設定がアプリを入れたときの状態に戻ります。マイク、Windows と同時に開く設定、古い動画の自動削除はオフになります。動画や記録は削除されません。", "畫質、聲音、快速鍵、通知以及此頁的其他選項會恢復到剛安裝時的狀態。麥克風、隨 Windows 開啟和自動刪除舊影片會關閉。不會刪除任何影片或紀錄。"],
+["About this app", "このアプリについて", "關於此程式"],
+["Hunt Recorder is a free tool for recording your own gameplay and reviewing how it went. You use it at your own risk, and you are responsible for following the game's terms and the law where you live. As far as the law allows, the author is not responsible for account bans or suspensions, legal problems or lost data.", "Hunt Recorder は、自分のプレイを録画して振り返るための無料ツールです。ご利用は自己責任でお願いします。ゲームの利用規約とお住まいの地域の法律を守る責任は、利用者にあります。法律で認められる範囲で、アカウントの停止や利用制限、法的な問題、データの消失について、作者は責任を負いません。", "Hunt Recorder 是免費工具，用來錄下自己的遊玩過程並回顧表現。使用風險由你自行承擔，你也有責任遵守遊戲條款和所在地的法律。在法律允許的範圍內，對於帳號遭封鎖或停權、法律問題或資料遺失，作者概不負責。"]
 ]

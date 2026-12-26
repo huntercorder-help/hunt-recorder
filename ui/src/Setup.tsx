@@ -1,7 +1,7 @@
 import { api } from "./api";
 import { useAct } from "./bits";
 import { sizeText, WEAPONS, weaponLabel } from "./format";
-import { GameOnlyToggle, LanguageRow, Row, SoundToggle, TestRecording, useSave } from "./Settings";
+import { GameOnlyToggle, LanguageRow, Row, OwnRisk, SoundToggle, TestRecording, useSave } from "./Settings";
 import type { State } from "./types";
 
 /** First start: three things have to happen in this order, so they are numbered. */
@@ -38,6 +38,7 @@ export function Setup({ st }: { st: State }) {
           <Row label="Weapon you play most" id="w0"><select id="w0" value={st.settings.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></Row>
           <GameOnlyToggle st={st} />
           <SoundToggle st={st} />
+          <OwnRisk />
           <div className="row">
             <button className="btn main" disabled={!st.tools.ready} onClick={() => act(async () => { await api("PUT", "settings", { ...st.settings, setupDone: true }); })}>Finish setup</button>
             {step === 2 && <span className="dim">You can finish without a test.</span>}

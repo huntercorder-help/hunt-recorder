@@ -188,6 +188,7 @@ func (s *Server) routes() http.Handler {
 		}
 		return nil, a.UpdateSettings(in)
 	})
+	do("POST /api/settings/reset", func(r *http.Request) (any, error) { return nil, a.ResetSettings() })
 	do("POST /api/update/check", func(r *http.Request) (any, error) { a.UpdateNow(); return nil, nil })
 	do("POST /api/update/back", func(r *http.Request) (any, error) { return nil, a.GoBack() })
 	do("POST /api/backup", func(r *http.Request) (any, error) {

@@ -29,7 +29,7 @@ GUIDES = {
         h5="If something goes wrong",
         s5=["Wrong time or quest name: open the hunt and correct it.", "New versions install by themselves. To get one at once: Settings, <b>Check for updates</b>. The window closes and opens again.", "A new version causes trouble: Settings, <b>Go back</b>.", "Anything else: Settings, <b>Report a problem</b>. Send it on GitHub, or copy it for the person who shares the app with you. Nothing is sent by itself."],
         h6="Good to know",
-        s6=["The app only films the screen. It never touches the game’s program, memory or files, and never presses anything.", "Voice chat inside the game is recorded with the game’s sound. Ask the people you talk to first. Your microphone is off.", "Posting a video? Add something of your own, such as voice or captions, keep it free to watch, and show nothing unreleased. Capcom’s rules: capcom.com/video-policy", "Capcom warns about “external tools” in ranked time quests without saying what counts. The most careful way is to quit this app before those.", "You may pass the app on unchanged and for free. Changing it needs the author’s written permission (LICENSE.txt).", "To remove the app: Windows Settings, Apps, Hunt Recorder. Your videos stay."],
+        s6=["The app only films the screen. It never touches the game’s program, memory or files, and never presses anything.", "Voice chat inside the game is recorded with the game’s sound. Ask the people you talk to first. Your microphone is off.", "Posting a video? Add something of your own, such as voice or captions, keep it free to watch, and show nothing unreleased. Capcom’s rules: capcom.com/video-policy", "Capcom warns about “external tools” in ranked time quests without saying what counts. The most careful way is to quit this app before those.", "You may pass the app on unchanged and for free. Changing it needs the author’s written permission (LICENSE.txt).", "You use the app at your own risk. As far as the law allows, the author is not responsible for account bans, legal problems or lost data.", "To remove the app: Windows Settings, Apps, Hunt Recorder. Your videos stay."],
         foot="A free, fan-made tool. Not made, approved or supported by Capcom."),
     "ja": dict(file="Guide Japanese", font='"Fira Sans", "Noto Sans CJK JP"',
         title="Hunt Recorder", lead="モンスターハンターワイルズのプレイを録画し、すべての狩猟をタイム、被弾、自己ベストとともに表示します。",
@@ -53,7 +53,7 @@ GUIDES = {
         h5="うまくいかないとき",
         s5=["タイムやクエスト名が違う：狩猟を開いて修正します。", "新しいバージョンは自動でインストールされます。すぐに入れたいときは、設定の<b>更新を確認</b>を押します。ウィンドウは一度閉じて、また開きます。", "新しいバージョンに問題がある：設定の<b>戻す</b>ボタンを使います。", "そのほか：設定の<b>問題を報告</b>から GitHub に送るか、レポートをコピーしてアプリをくれた人に渡してください。自動では送信されません。"],
         h6="知っておいてほしいこと",
-        s6=["アプリは画面を録画するだけです。ゲームのプログラム、メモリ、ファイルには触れず、キー操作もしません。", "ゲーム内のボイスチャットは、ゲームの音声と一緒に録音されます。先に相手の了承を得てください。マイクはオフです。", "動画を公開するときは、音声や字幕など自分の要素を加え、無料で見られるようにし、未公開の内容は載せないでください。カプコンのガイドライン：capcom.com/video-policy", "カプコンはランキング対象のタイムアタックでの「外部ツール」について警告していますが、対象の範囲は示していません。心配な場合は、その前にこのアプリを終了してください。", "変更せず、無料であれば、アプリを人に渡してもかまいません。改変には作者の書面による許可が必要です（LICENSE.txt）。", "削除するには：Windows の設定、アプリ、Hunt Recorder。動画は残ります。"],
+        s6=["アプリは画面を録画するだけです。ゲームのプログラム、メモリ、ファイルには触れず、キー操作もしません。", "ゲーム内のボイスチャットは、ゲームの音声と一緒に録音されます。先に相手の了承を得てください。マイクはオフです。", "動画を公開するときは、音声や字幕など自分の要素を加え、無料で見られるようにし、未公開の内容は載せないでください。カプコンのガイドライン：capcom.com/video-policy", "カプコンはランキング対象のタイムアタックでの「外部ツール」について警告していますが、対象の範囲は示していません。心配な場合は、その前にこのアプリを終了してください。", "変更せず、無料であれば、アプリを人に渡してもかまいません。改変には作者の書面による許可が必要です（LICENSE.txt）。", "ご利用は自己責任でお願いします。法律で認められる範囲で、アカウントの停止、法的な問題、データの消失について、作者は責任を負いません。", "削除するには：Windows の設定、アプリ、Hunt Recorder。動画は残ります。"],
         foot="無料のファンメイドツールです。カプコンが制作、承認、サポートするものではありません。"),
     "zh-Hant": dict(file="Guide Traditional Chinese", font='"Fira Sans", "Noto Sans CJK TC"',
         title="Hunt Recorder", lead="在你遊玩《魔物獵人 荒野》時錄影，再列出每場狩獵的時間、被擊中次數和個人最佳。",
@@ -77,7 +77,7 @@ GUIDES = {
         h5="遇到問題時",
         s5=["時間或任務名稱不對：開啟該狩獵並修正。", "新版本會自動安裝。想立即更新，可在設定中按<b>檢查更新</b>，視窗會關閉並重新開啟。", "新版本出現問題：在設定中按<b>回到</b>上一個版本。", "其他問題：在設定中按<b>回報問題</b>，可在 GitHub 送出，或複製報告傳給分享程式的人。程式不會自動傳送。"],
         h6="須知",
-        s6=["程式只錄製畫面，不會接觸遊戲的程式、記憶體或檔案，也不會代按任何按鍵。", "遊戲內的語音聊天會隨遊戲聲音一起錄下，請先徵得對方同意。你的麥克風預設關閉。", "公開影片時，請加入自己的內容（例如旁白或字幕），讓人免費觀看，且不要包含未公開的內容。Capcom 的規定：capcom.com/video-policy", "Capcom 對排名計時任務中的「外部工具」提出警告，但沒有說明範圍。最謹慎的做法是在進行這類任務前先結束此程式。", "你可以免費轉傳未經修改的程式。修改程式需要作者的書面許可（LICENSE.txt）。", "移除方式：Windows 設定、應用程式、Hunt Recorder。影片會保留。"],
+        s6=["程式只錄製畫面，不會接觸遊戲的程式、記憶體或檔案，也不會代按任何按鍵。", "遊戲內的語音聊天會隨遊戲聲音一起錄下，請先徵得對方同意。你的麥克風預設關閉。", "公開影片時，請加入自己的內容（例如旁白或字幕），讓人免費觀看，且不要包含未公開的內容。Capcom 的規定：capcom.com/video-policy", "Capcom 對排名計時任務中的「外部工具」提出警告，但沒有說明範圍。最謹慎的做法是在進行這類任務前先結束此程式。", "你可以免費轉傳未經修改的程式。修改程式需要作者的書面許可（LICENSE.txt）。", "使用風險由你自行承擔。在法律允許的範圍內，對於帳號遭封鎖、法律問題或資料遺失，作者概不負責。", "移除方式：Windows 設定、應用程式、Hunt Recorder。影片會保留。"],
         foot="免費的玩家自製工具，並非由 Capcom 製作、認可或支援。"),
 }
 

@@ -1,4 +1,4 @@
-Hunt Recorder 1.8.4
+Hunt Recorder 1.8.5
 
 Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
 video: quest, clear time, faints, hits taken and personal bests.
@@ -80,6 +80,12 @@ The zip of this app also holds the complete source code and a longer guide
 This is a fan-made tool. It is not made, approved or supported by Capcom, and
 it contains no game files, artwork or sounds. Monster Hunter Wilds is a
 trademark of Capcom.
+
+You use this app at your own risk. It is a free tool for recording your own
+gameplay and reviewing how it went. You are responsible for following the
+game's terms, Capcom's rules and the law where you live. As far as the law
+allows, the author is not responsible for account bans or suspensions, legal
+claims, videos that are taken down, or lost data.
 
 You may use this app for free and pass on unchanged copies. You may not modify
 it, or share modified versions, without written permission from the author. The

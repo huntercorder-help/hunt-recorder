@@ -305,6 +305,26 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	return err
 }
 
+// ResetSettings puts the choices in Settings back to how a new copy has them.
+// Where the recordings are, both languages, the usual weapon and the finished
+// setup are not choices to undo. Nothing is deleted.
+func (a *App) ResetSettings() error {
+	a.mu.Lock()
+	old := a.set
+	a.mu.Unlock()
+	n := library.DefaultSettings(old.Folder)
+	n.UILanguage, n.Language, n.Weapon, n.SetupDone = old.UILanguage, old.Language, old.Weapon, old.SetupDone
+	if err := a.UpdateSettings(n); err != nil {
+		return err
+	}
+	a.Log.Printf("settings reset")
+	// Windows' list is left alone unless the app is really on it.
+	if platform.AutoStart() == platform.AutoStartOff {
+		return nil
+	}
+	return platform.SetAutoStart(false)
+}
+
 func (a *App) checkOCR() {
 	a.mu.Lock()
 	lang := a.set.Language

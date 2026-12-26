@@ -23,6 +23,7 @@ export function Settings({ st }: { st: State }) {
   const [report, setReport] = useState(false);
   const [extra, setExtra] = useState(s.extraGames.join(", "));
   useEffect(() => { api<{ out: Device[] | null; in: Device[] | null }>("GET", "devices").then((d) => setDev({ out: d.out || [], in: d.in || [] })).catch(() => setDev({ out: [], in: [] })); }, []);
+  useEffect(() => setExtra(s.extraGames.join(", ")), [s.extraGames.join()]); // a reset empties it
   const last = st.sessions.find((x) => x.source === "recorded" && x.width);
   const [w, h] = last && !s.height ? [last.width, last.height] : [2560, 1440];
   const est = perHour(w, h, s);
@@ -84,10 +85,32 @@ export function Settings({ st }: { st: State }) {
           <button className="btn" onClick={() => act(() => api("POST", "open", { What: "logs" }))}>Open log folder</button>
         </Row>
         {report && <ReportDialog onClose={() => setReport(false)} />}
+      </Group>
+      <Group title="Start over"><ResetRow /></Group>
+      <Group title="About this app">
         <p className="dim small">Hunt Recorder {st.version}. FFmpeg {st.tools.version || "not installed"}{st.encoderLabels.length ? ` (${st.encoderLabels[0]})` : ""}. A fan-made tool, not made or approved by Capcom. It films the screen like any recorder: it never opens the game&#39;s program, memory or files, adds nothing to the game and never presses anything.</p>
+        <OwnRisk />
       </Group>
     </main>
   );
+}
+
+/** Says what stays, because "reset" sounds as if the recordings were going too. */
+function ResetRow() {
+  const act = useAct();
+  const [ask, setAsk] = useState(false);
+  return (
+    <>
+      <Row label="All settings back to default" id="reset" help="Your recordings, saved videos and records stay, and so do the recordings folder, both languages and your weapon."><button id="reset" className="btn" onClick={() => setAsk(true)}>Reset settings</button></Row>
+      {ask && <Confirm title="Reset all settings?" action="Reset settings" onClose={() => setAsk(false)} onYes={() => act(() => api("POST", "settings/reset"), "Settings are back to default")}
+        text="Quality, sound, hotkeys, notifications and the other choices on this page go back to how they were when the app was new. The microphone, opening with Windows and deleting old videos are switched off. No video or record is deleted." />}
+    </>
+  );
+}
+
+/** Shown before setup is finished and in Settings, for everybody who never opens the licence. */
+export function OwnRisk() {
+  return <p className="dim gap">Hunt Recorder is a free tool for recording your own gameplay and reviewing how it went. You use it at your own risk, and you are responsible for following the game&#39;s terms and the law where you live. As far as the law allows, the author is not responsible for account bans or suspensions, legal problems or lost data.</p>;
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) { return <section className="group"><h2>{title}</h2><div>{children}</div></section>; }

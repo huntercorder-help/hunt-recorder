@@ -46,7 +46,7 @@ func AutoStart() AutoStartState {
 	return AutoStartOn
 }
 
-// SetAutoStart is called only when the player uses the switch in Settings.
+// SetAutoStart is called only when the player uses the switch in Settings or resets them.
 func SetAutoStart(on bool) error {
 	key, name := uintptr(unsafe.Pointer(wstr(runKey))), uintptr(unsafe.Pointer(wstr(autoStartName)))
 	if !on {

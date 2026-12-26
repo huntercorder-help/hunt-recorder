@@ -48,6 +48,7 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 ## Good to know
 
 - **Backup.** Settings, **Save a backup** puts times, quests, notes and graphs in one file, without the videos. **Restore a backup** adds what is missing and changes nothing that is there. The app also keeps the last five days by itself in `%LOCALAPPDATA%\HuntRecorder\backups`, which does not help if the drive fails.
+- **Reset settings.** At the bottom of Settings. Puts every choice back to default after asking. Recordings, saved videos, records, the recordings folder, both languages and your weapon stay.
 - **Going back.** The version before the current one is kept. Settings, **Go back** switches to it, and the version you left is not installed again by itself.
 - **Full screen.** Windows minimises a game in full screen mode when you switch to another window, and a minimised game gives no picture. Recording goes on when you return to it. In borderless window mode you can switch freely, and the popup is visible.
 - **Videos from other recorders work too,** for example MP4 clips exported from Steam's game recorder. Use **Import a video**. They are analysed the same way and stay where they are.
@@ -73,6 +74,12 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 | Shows a small popup after you press the save key | Press keys, or draw inside the game |
 
 When you press the save key, the app reads its own video while the game is still open. It never reads the game's files.
+
+### Your own responsibility
+
+Hunt Recorder is a free tool for recording your own gameplay and reviewing how it went. **You use it at your own risk.** You are responsible for following the game's terms, Capcom's rules and the law where you live.
+
+As far as the law allows, the author is not responsible for account bans or suspensions, legal claims, videos that are taken down, or lost data. The full wording is in the [licence](LICENSE).
 
 ### Protect your account
 
