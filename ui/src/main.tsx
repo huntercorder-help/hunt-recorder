@@ -72,6 +72,7 @@ function StatusBar({ st }: { st: State }) {
       </div>
     );
   if (s.mode === "starting") return <div className="status"><i className="dot dimmed" />Starting to record {s.game}</div>;
+  if (s.mode === "hidden") return <div className="status"><i className="dot dimmed" />{s.game} is minimised. Recording starts when you go back to it.</div>;
   if (s.mode === "game") return <div className="status"><i className="dot dimmed" />{s.game} is running, not recording <button className="btn main" onClick={() => act(() => api("POST", "record/start"))}>Record now</button></div>;
   if (s.mode === "paused") return <div className="status"><i className="dot dimmed" />Automatic recording is off <button className="btn" onClick={() => (s.paused ? pause(false) : act(() => api("PUT", "settings", { ...st.settings, auto: true })))}>Turn on</button></div>;
   if (s.mode === "setup") return <div className="status warn">FFmpeg is missing <a className="btn" href="#/settings" onClick={() => act(() => api("POST", "setup/install"))}>Download again</a></div>;

@@ -513,5 +513,7 @@
 ["Tempered", "歴戦の個体", "歷戰個體"],
 ["Arch-tempered", "歴戦王", "歷戰王"],
 ["Quest level", "クエストレベル", "任務等級"],
-["Not known", "不明", "未知"]
+["Not known", "不明", "未知"],
+["The game shows no moving picture yet. Click into the game. Recording starts by itself as soon as it moves.", "ゲーム画面がまだ動いていません。ゲーム画面をクリックしてください。動き始めると自動で録画を開始します。", "遊戲畫面還沒有動。請點一下遊戲視窗，畫面一動就會自動開始錄影。"],
+["{0} is minimised. Recording starts when you go back to it.", "{0} は最小化されています。ゲームに戻ると録画を開始します。", "{0} 已最小化。回到遊戲後就會開始錄影。"]
 ]

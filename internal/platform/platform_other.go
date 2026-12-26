@@ -59,6 +59,9 @@ func size() (w, h int) {
 
 func GameWindow(pid uint32) (Window, bool) {
 	w, h := size()
+	if _, err := os.Stat(filepath.Join(base(), "minimised")); err == nil { // for tests
+		return Window{Handle: uint64(pid), Minimized: true}, true
+	}
 	return Window{Handle: uint64(pid), W: w, H: h, MonW: w, MonH: h}, true
 }
 

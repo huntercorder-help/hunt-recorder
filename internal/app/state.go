@@ -22,7 +22,7 @@ import (
 
 // Status is the quickly changing part of what the interface shows.
 type Status struct {
-	Mode     string  `json:"mode"` // recording, starting, game, waiting, paused, setup
+	Mode     string  `json:"mode"` // recording, starting, hidden, game, waiting, paused, setup
 	Game     string  `json:"game"`
 	Session  string  `json:"session"`
 	Elapsed  float64 `json:"elapsed"`
@@ -100,8 +100,11 @@ func (a *App) Status() Status {
 	if a.tools == nil {
 		s.Mode = "setup"
 	}
-	if a.starting {
+	if a.starting || a.game != nil && !a.still.IsZero() && a.set.Auto && !a.paused && !s.Skipped {
 		s.Mode = "starting"
+	}
+	if s.Mode == "game" && a.game.hidden && a.set.Auto && !a.paused && !s.Skipped {
+		s.Mode = "hidden"
 	}
 	if l := a.rec; l != nil {
 		s.Mode, s.Session, s.Pipeline = "recording", l.id, l.r.Pipeline.String()
@@ -211,6 +214,8 @@ func (a *App) updateTray() {
 		t.Tip = fmt.Sprintf("Recording %s, %s", s.Game, (time.Duration(s.Elapsed) * time.Second).String())
 	case "starting":
 		t.Tip = "Starting to record"
+	case "hidden":
+		t.Tip = s.Game + " is minimised. Recording starts when you go back to it."
 	case "game":
 		t.Tip = s.Game + " is running, not recording"
 	case "paused":

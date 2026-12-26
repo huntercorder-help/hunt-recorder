@@ -23,7 +23,7 @@ export type Settings = {
 export type TestResult = { ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
 export type Setup = { busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
 export type Status = {
-  mode: "recording" | "starting" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number;
+  mode: "recording" | "starting" | "hidden" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number;
   bytes: number; level: number; marks: number; problem: string; paused: boolean; skipped: boolean;
   jobs: { id: string; stage: string; frac: number; active: boolean }[]; pipeline: string; setup: Setup;
 };

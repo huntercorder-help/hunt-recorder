@@ -25,7 +25,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.6.4"
+const Version = "1.6.5"
 
 // App is the running program.
 type App struct {
@@ -47,7 +47,9 @@ type App struct {
 	skipPID  uint32 // the player stopped this game's recording by hand
 	fails    int
 	retryAt  time.Time
-	problem  string // last recording problem, shown until the next success
+	still    time.Time // since when the game shows no moving picture, for example while it loads
+	stills   int       // tries in that time
+	problem  string    // last recording problem, shown until the next success
 	setup    SetupState
 	jobs     map[string]*job
 	order    []string
@@ -73,6 +75,8 @@ type running struct {
 	match  games.Match
 	win    platform.Window
 	stable int
+	seen   string // the state of its window, as last written to the log
+	hidden bool   // minimised, so Windows gives no picture of it
 }
 
 type live struct {
@@ -248,6 +252,7 @@ func (a *App) tick() {
 			a.Log.Printf("%s closed", cur.match.Name)
 			a.mu.Lock()
 			a.game, a.skipPID, a.fails, a.retryAt = nil, 0, 0, time.Time{}
+			a.moving()
 			a.mu.Unlock()
 			a.StopRecording(false)
 			a.nudge()
@@ -261,6 +266,7 @@ func (a *App) tick() {
 		a.Log.Printf("%s started (process %d, Steam app %q)", cur.match.Name, cur.pid, cur.match.App)
 		a.mu.Lock()
 		a.game, a.fails, a.retryAt = cur, 0, time.Time{}
+		a.moving()
 		a.mu.Unlock()
 		a.changed()
 	}
@@ -276,9 +282,27 @@ func (a *App) tick() {
 	} else {
 		cur.stable = 0
 	}
+	flip := cur.hidden != (ok && win.Minimized)
+	cur.hidden = ok && win.Minimized
+	if cur.hidden {
+		a.moving() // nobody can record it now, and that is no fault
+	}
 	l := a.rec
 	ready := cur.stable >= 1 && a.set.Auto && !a.paused && a.skipPID != cur.pid && !a.starting && l == nil && a.tools != nil && time.Now().After(a.retryAt)
 	a.mu.Unlock()
+	if flip {
+		a.changed()
+	}
+	state := fmt.Sprintf("%dx%d", win.W, win.H)
+	if !ok {
+		state = "not there yet"
+	} else if win.Minimized {
+		state = "minimised"
+	}
+	if state != cur.seen {
+		cur.seen = state
+		a.Log.Printf("game window: %s", state)
+	}
 	if l != nil {
 		a.supervise(l, cur)
 		return
@@ -420,6 +444,13 @@ func (a *App) startRecording(g *running, manual bool) error {
 	set, tools, store, win := a.set, a.tools, a.store, g.win
 	src, gains := a.sources(g.pid)
 	pipes := a.ladder(win.MonAdapter)
+	// The method that worked last time is right. If it gets no picture, the
+	// game's picture stands still, and trying others only takes time away from
+	// watching for the moment it moves. Every now and then they get a turn.
+	known := set.Pipeline != nil && len(pipes) > 0 && pipes[0] == *set.Pipeline
+	if known && !manual && a.stills%6 != 5 {
+		pipes = pipes[:1]
+	}
 	a.mu.Unlock()
 	a.changed()
 	defer func() {
@@ -436,6 +467,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 	}
 	target := recorder.Target{Window: win.Handle, W: win.W, H: win.H, Monitor: win.Monitor, MonW: win.MonW, MonH: win.MonH, Adapter: win.MonAdapter, Display: os.Getenv("WR_DISPLAY")}
 	var last error
+	quiet := len(pipes) > 0 // every method ran, but without a picture
 	for _, p := range pipes {
 		if a.ctx.Err() != nil {
 			break
@@ -446,6 +478,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 		if err != nil {
 			a.Log.Printf("could not record with %v", err)
 			last = err
+			quiet = quiet && errors.Is(err, recorder.ErrNoPicture)
 			if !platform.WindowAlive(win.Handle) && win.Handle != 0 {
 				break // the game closed while trying
 			}
@@ -454,6 +487,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 		a.mu.Lock()
 		a.rec = &live{id: s.ID, r: r, src: source(win, p), manual: manual, heard: time.Now()}
 		a.problem = ""
+		a.moving()
 		if a.set.Pipeline == nil || *a.set.Pipeline != p {
 			q := p
 			a.set.Pipeline = &q
@@ -472,8 +506,38 @@ func (a *App) startRecording(g *running, manual bool) error {
 	if last == nil {
 		last = fmt.Errorf("no way of capturing was found")
 	}
+	if quiet && last != nil {
+		return a.standsStill()
+	}
 	a.fail("Recording could not start. "+last.Error(), g)
 	return last
+}
+
+// errStill says what the player can do about a picture that does not move.
+var errStill = errors.New("The game shows no moving picture yet. Click into the game. Recording starts by itself as soon as it moves.")
+
+// standsStill makes the next try follow at once, because the first hunt may
+// begin any moment. The player only hears of it if it takes long.
+func (a *App) standsStill() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.still.IsZero() {
+		a.still = time.Now()
+	}
+	a.stills++
+	a.retryAt = time.Now()
+	if time.Since(a.still) > 2*time.Minute {
+		a.problem = errStill.Error()
+	}
+	return errStill
+}
+
+// moving forgets about a still picture. The caller holds the lock.
+func (a *App) moving() {
+	a.still, a.stills = time.Time{}, 0
+	if a.problem == errStill.Error() {
+		a.problem = ""
+	}
 }
 
 func (a *App) fail(msg string, g *running) {
