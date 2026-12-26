@@ -8,7 +8,7 @@ import (
 
 func shown(k vision.Banner, from, to float64) (l []look) {
 	for t := from; t < to; t += lookEvery {
-		l = append(l, look{t, k})
+		l = append(l, look{t: t, kind: k})
 	}
 	return l
 }

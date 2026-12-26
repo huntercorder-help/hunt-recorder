@@ -39,6 +39,7 @@ type Hunt struct {
 	Sig    vision.Signature
 	HasSig bool
 	Hits   []Hit
+	Down   []Faint // when the hunter fainted
 	// HealthSeen is the share of the hunt during which the gauge was readable.
 	HealthSeen float64
 }
@@ -68,19 +69,26 @@ func Run(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, prog
 	if err := doubt(ctx, t, file, m, s); err != nil {
 		return nil, err
 	}
+	levelFull(s)
+	calm(s)
 	h := Assemble(s, m.Duration)
 	for i := range h {
 		progress("Reading results", 0.85+0.13*float64(i)/float64(len(h)))
 		if err := inspect(ctx, t, file, m, &h[i]); err != nil {
 			return nil, err
 		}
-		h[i].Hits, h[i].HealthSeen = FindHits(s, h[i].Start, h[i].End)
 		if h[i].Results > 0 && h[i].emblem == vision.NoBanner {
 			if h[i].emblem, err = lastEmblem(ctx, t, file, m, math.Max(h[i].Start, h[i].Results-beforeResult/2), h[i].Results); err != nil {
 				return nil, err
 			}
 		}
 		h[i].settle()
+		if err := findFaints(ctx, t, file, m, s, &h[i]); err != nil {
+			return nil, err
+		}
+		markFaints(s, h[i].Down)
+		h[i].Hits, h[i].HealthSeen = FindHits(s, h[i].Start, h[i].End)
+		lastHits(s, &h[i])
 		if h[i].Outcome == Unfinished {
 			continue
 		}

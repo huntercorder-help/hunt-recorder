@@ -52,14 +52,23 @@ var bannerSpecs = []bannerSpec{
 type BannerHit struct {
 	Kind  Banner
 	Score float64
+	Box   Frame // where it is
+}
+
+// Frame is a rectangle in screen heights from the top left corner.
+type Frame struct{ X0, Y0, X1, Y1 float64 }
+
+// Near tells whether no side of two boxes is more than d apart.
+func (a Frame) Near(b Frame, d float64) bool {
+	return math.Abs(a.X0-b.X0) <= d && math.Abs(a.Y0-b.Y0) <= d && math.Abs(a.X1-b.X1) <= d && math.Abs(a.Y1-b.Y1) <= d
 }
 
 // FindBanner looks for a banner in an overview picture (height OverviewH).
 func FindBanner(m *RGB) BannerHit {
 	best := BannerHit{}
 	for i := range bannerSpecs {
-		if s := matchBanner(m, &bannerSpecs[i]); s > best.Score {
-			best = BannerHit{bannerSpecs[i].kind, s}
+		if s, b := matchBanner(m, &bannerSpecs[i]); s > best.Score {
+			best = BannerHit{bannerSpecs[i].kind, s, b}
 		}
 	}
 	return best
@@ -68,25 +77,25 @@ func FindBanner(m *RGB) BannerHit {
 // matchBanner tries the usual colour limits first. When the scenery itself has
 // the colour of the emblem (teal water, golden sand), it tries again looking only
 // for what stands out from that scenery.
-func matchBanner(m *RGB, sp *bannerSpec) float64 {
-	s, crowded := matchAt(m, sp, 0)
+func matchBanner(m *RGB, sp *bannerSpec) (float64, Frame) {
+	s, crowded, b := matchAt(m, sp, 0)
 	if s > 0 || crowded <= 0 {
-		return s
+		return s, b
 	}
-	s, _ = matchAt(m, sp, crowded)
-	return s
+	s, _, b = matchAt(m, sp, crowded)
+	return s, b
 }
 
 // matchAt scores an emblem. vivid is the lowest saturation times brightness that
 // counts. If the colour is all over the place, crowded suggests a higher limit.
-func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded float32) {
+func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded float32, box Frame) {
 	H := float64(m.H)
 	cx := float64(m.W) / 2
 	rx0, rx1 := clampi(int(cx+sp.x0*H), 0, m.W), clampi(int(cx+sp.x1*H+0.5), 0, m.W)
 	ry0, ry1 := clampi(int(sp.y0*H), 0, m.H), clampi(int(sp.y1*H+0.5), 0, m.H)
 	w, h := rx1-rx0, ry1-ry0
 	if w < 20 || h < 10 {
-		return 0, 0
+		return 0, 0, box
 	}
 	mask := make([]bool, w*h)
 	cols := make([]int, w)
@@ -104,7 +113,7 @@ func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded floa
 		}
 	}
 	if float64(total) < sp.minFill*sp.minW*sp.minH*H*H*0.6 {
-		return 0, 0
+		return 0, 0, box
 	}
 	if vivid == 0 && total > w*h*22/100 {
 		n := 0
@@ -145,16 +154,16 @@ func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded floa
 	by0, by1 := trimRange(rows, 0.03)
 	bw, bh := float64(bx1-bx0)/H, float64(by1-by0)/H
 	if bw < sp.minW || bw > sp.maxW*1.01 || bh < sp.minH || bh > sp.maxH*1.05 {
-		return 0, crowded
+		return 0, crowded, box
 	}
 	area := float64((bx1 - bx0) * (by1 - by0))
 	fill := float64(inside) / area
 	if fill < sp.minFill || fill > sp.maxFill {
-		return 0, crowded
+		return 0, crowded, box
 	}
 	if out := float64(w*h) - area; out > area*0.15 {
 		if d := float64(total-inside) / out; d > fill*sp.maxOutside {
-			return 0, crowded
+			return 0, crowded, box
 		}
 	}
 	// Left-right balance: every emblem is close to symmetrical in mass.
@@ -169,7 +178,7 @@ func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded floa
 	}
 	bal := float64(left) / float64(max(inside, 1))
 	if bal < 0.26 || bal > 0.74 {
-		return 0, crowded
+		return 0, crowded, box
 	}
 	// Edge density: share of coloured pixels right next to a different colour.
 	edges, white := 0, 0
@@ -191,12 +200,13 @@ func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded floa
 	}
 	sharp := float64(edges) / float64(max(inside, 1))
 	if sharp < sp.minSharpness {
-		return 0, crowded
+		return 0, crowded, box
 	}
 	if sp.needsWhite && float64(white) < 0.02*area {
-		return 0, crowded
+		return 0, crowded, box
 	}
-	return math.Min(1, 0.45+fill*0.9+sharp*0.4), 0
+	box = Frame{float64(bx0+rx0) / H, float64(by0+ry0) / H, float64(bx1+rx0) / H, float64(by1+ry0) / H}
+	return math.Min(1, 0.45+fill*0.9+sharp*0.4), 0, box
 }
 
 // match returns how vivid a pixel is if it has the emblem's colour, else 0.

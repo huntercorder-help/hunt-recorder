@@ -92,7 +92,7 @@ func TestRealHealth(t *testing.T) {
 		want float64
 		ok   bool
 	}{
-		{"hud_jp_timer.png", 0.47, true}, {"hud_en_time.png", 0.85, true},
+		{"hud_jp_timer.png", 0.42, true}, {"hud_en_time.png", 0.77, true},
 		{"complete_en.png", 0, false}, {"result_en_arena.png", 0, false}, {"result_en_invest.png", 0, false}, {"failed_en.png", 0, false},
 	} {
 		m := ref(t, c.name)
@@ -100,7 +100,9 @@ func TestRealHealth(t *testing.T) {
 		b := HealthBox
 		w, h := b.StripSize()
 		s := m.Sub(int(b.X0*H+.5), int(b.Y0*H+.5), int((b.X1-b.X0)*H+.5), int((b.Y1-b.Y0)*H+.5)).Resize(w, h)
-		v, ok := ReadHealth(s)
+		g, ok := ReadHealth(s)
+		v := g.Level
+		ok = ok && !g.Empty
 		t.Logf("%-22s level=%.3f ok=%v", c.name, v, ok)
 		if ok != c.ok || (ok && (v < c.want-0.06 || v > c.want+0.06)) {
 			t.Errorf("%s: got %.3f %v want %.2f %v", c.name, v, ok, c.want, c.ok)

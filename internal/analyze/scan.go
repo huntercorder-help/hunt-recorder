@@ -29,8 +29,16 @@ type Sample struct {
 	HasTime   bool
 	Health    float64
 	HasHealth bool
+	Full      bool // the gauge is folded up because health is full
+	Empty     bool // the gauges are on screen, but no health is left
+	Fell      bool // the message that a hunter fainted is shown
 	Motion    float64
 	Dark      bool // a loading screen: black but for a small sign or message
+}
+
+// see takes over what the health gauge shows.
+func (s *Sample) see(g vision.Gauge, ok bool) {
+	s.Health, s.HasHealth, s.Full, s.Empty = g.Level, ok && !g.Empty, g.Folded, ok && g.Empty
 }
 
 type crop struct{ x, y, w, h int }
@@ -52,6 +60,13 @@ func place(m ffmpeg.Media, x0, x1, y0, y1 float64) crop {
 		c.w = m.Width - c.x
 	}
 	return c
+}
+
+// gaugeCrop is the part of the picture with the health and stamina gauges.
+func gaugeCrop(m ffmpeg.Media) crop {
+	left := -float64(m.Width) / 2 / float64(m.Height)
+	b := vision.HealthBox
+	return place(m, left+b.X0, left+b.X1, b.Y0, b.Y1)
 }
 
 var ptsRe = regexp.MustCompile(`Parsed_showinfo.*\bn:\s*\d+.*?pts_time:\s*([-0-9.e+]+)`)
@@ -132,8 +147,7 @@ func Skim(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, spa
 	W += W & 1
 	H := vision.OverviewH + th + hh
 	tc := place(m, vision.TimeBox.X0, vision.TimeBox.X1, vision.TimeBox.Y0, vision.TimeBox.Y1)
-	left := -float64(m.Width) / 2 / float64(m.Height)
-	hc := place(m, left+vision.HealthBox.X0, left+vision.HealthBox.X1, vision.HealthBox.Y0, vision.HealthBox.Y1)
+	hc := gaugeCrop(m)
 	pad := func(h int) string { return fmt.Sprintf("format=rgb24,pad=%d:%d:0:0:black", W, h) }
 	pick := ""
 	in := []string{"-hide_banner", "-nostats", "-loglevel", "info"}
@@ -162,9 +176,12 @@ func Skim(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, spa
 			s.HasTime = false
 		}
 		if !s.HasTime {
-			s.Health, s.HasHealth = vision.ReadHealth(at.Sub(0, vision.OverviewH+th, hw, hh))
+			s.see(vision.ReadHealth(at.Sub(0, vision.OverviewH+th, hw, hh)))
 		}
-		s.Dark = dark(view)
+		if (s.HasHealth || s.Empty) && s.Banner > vision.QuestClear {
+			s.Banner = vision.NoBanner // a red monster: the real ones hide the gauges
+		}
+		s.Dark, s.Fell = dark(view), vision.FindFell(view)
 		small := view.Luma().Resize(64, 36)
 		if prev != nil {
 			var d float64

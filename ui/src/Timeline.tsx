@@ -89,6 +89,15 @@ export function Timeline({ st, s, data, view, best, current, video, clip, onClip
               </button>
             );
           })}
+          {hunts.flatMap((h) => [
+            ...(h.outcome === "clear" ? [{ t: h.end, to: h.end - 5, kind: "kill", text: `Monster defeated at ${posText(h.end)}` }] : []),
+            ...(h.down || []).map((f) => ({ t: f.t, to: f.from, kind: "faint", text: `Fainted at ${posText(f.t)}. Click to watch how it happened.` })),
+          ].filter((e) => e.t >= view.a && e.t <= view.b).map((e) => (
+            <button key={h.id + e.kind + e.t} className={`event ${e.kind}`} style={{ left: Math.max(0, Math.min(w - 18, X(e.t) - (e.kind === "kill" ? 20 : 9))) }} aria-label={tr(e.text)} onPointerDown={(p) => p.stopPropagation()} onClick={() => onSeek(e.to)}
+              onPointerEnter={(p) => { const r = p.currentTarget.getBoundingClientRect(); setTip({ x: r.left + 9, y: r.top, text: e.text }); }} onPointerLeave={() => setTip(null)}>
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d={e.kind === "kill" ? "M3 1h2v14H3zM6 2l8 3.5L6 9z" : "M8 1a6 6 0 0 0-6 6c0 2.200 1.100 3.700 2.500 4.500V14h7v-2.500C12.900 10.700 14 9.200 14 7a6 6 0 0 0-6-6zM5.500 6a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zm5 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z"} fillRule="evenodd" fill="currentColor" /></svg>
+            </button>
+          )))}
         </div>
         {anyHealth && (
           <svg className="track" width={w} height={HP} aria-hidden="true">

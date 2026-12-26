@@ -303,3 +303,10 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
 .steps-box li.done { color: var(--ink-2); } .steps-box li.done::after { content: " \2713"; color: var(--health); }
 .steps-box li.now { color: var(--ink); font-weight: 500; }
 .steps-box p { font-size: 14px; color: var(--ink-2); }
+
+/* ---- faints and kills */
+.event { position: absolute; top: 2px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; z-index: 2; box-shadow: 0 0 0 2px var(--print); }
+.event.faint { background: var(--fail); color: var(--print); } .event.kill { background: var(--ink); color: var(--print); }
+.event:hover { filter: brightness(1.15); }
+.faints { margin: 18px 0 4px; } .faints ul { display: grid; gap: 14px; margin: 8px 0; padding: 0; list-style: none; }
+.faints li { padding-left: 12px; border-left: 3px solid var(--fail); } .faints li .link { display: block; margin-top: 4px; } .faints li .row { margin-top: 10px; }

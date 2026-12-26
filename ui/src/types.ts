@@ -1,9 +1,10 @@
 export type Hit = { t: number; loss: number };
+export type Faint = { t: number; from: number };
 export type Outcome = "clear" | "failed" | "gaveup" | "unfinished";
 export type Hunt = {
   id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; start: number; end: number;
   results?: number; done?: number; stop?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;
-  hits: Hit[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
+  hits: Hit[]; down?: Faint[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
 };
 export type Mark = { t: number; label: string; save?: boolean };
 export type Clip = { file: string; name: string; start: number; end: number; made: string; size: number; part?: boolean; old?: boolean };

@@ -207,7 +207,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	var scanOf []int
 	for i, h := range rep.Hunts {
 		x := library.Hunt{ID: fmt.Sprintf("%s-%d", s.ID, int(h.Start*10)), Outcome: h.Outcome, ClearMs: h.ClearMs, Start: h.Start, End: h.End,
-			Results: h.Results, Done: h.Done, Stop: h.Stop, Exact: h.Exact, Conf: h.Conf, Stars: h.Stars, Faints: h.Faints, Party: h.Party, Hits: h.Hits, Seen: h.HealthSeen, Sig: h.Sig, Weapon: set.Weapon}
+			Results: h.Results, Done: h.Done, Stop: h.Stop, Exact: h.Exact, Conf: h.Conf, Stars: h.Stars, Faints: h.Faints, Party: h.Party, Hits: h.Hits, Down: h.Down, Seen: h.HealthSeen, Sig: h.Sig, Weapon: set.Weapon}
 		if x.Hits == nil {
 			x.Hits = []analyze.Hit{}
 		}
@@ -285,25 +285,14 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 // huntRules goes up when hunts are told apart better than before. 1: a failed
 // quest that shows a time is no longer taken for a clear. 2: an emblem has to
 // be on screen for more than a moment, and going back to camp is no failure.
-// 3: quests given up are listed as such.
-const huntRules = 3
+// 3: quests given up are listed as such. 4: health is read in all its colours,
+// faints are found, and a red monster is not taken for the frame of a failure.
+const huntRules = 4
 
-// doubtful tells whether a recording has hunts that the present rules might
-// judge differently, so that it is worth analysing again.
+// doubtful tells whether a recording was analysed with older rules, so that it is
+// worth doing again. What the player corrected stays.
 func doubtful(s *library.Session) bool {
-	return s.State == library.StateReady && s.Rules < huntRules && !s.VideoGone && slices.ContainsFunc(s.Hunts, func(h library.Hunt) bool {
-		if h.Manual || h.Edited {
-			return false
-		}
-		if h.Outcome == analyze.Unfinished {
-			return true
-		}
-		if s.Rules == 2 { // clears and failures are judged as before
-			return false
-		}
-		untimed := h.Results == 0 // known from an emblem alone
-		return untimed || h.Outcome == analyze.Failed || s.Rules < 1 && h.Outcome == analyze.Clear && h.ClearMs > 0 && h.Stars == 0
-	})
+	return s.State == library.StateReady && (s.Analysed || len(s.Hunts) > 0) && s.Rules < huntRules && !s.VideoGone
 }
 
 // guessUnfinished ties attempts that never reached a result panel to the quest

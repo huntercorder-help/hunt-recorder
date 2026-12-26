@@ -55,6 +55,7 @@ type Hunt struct {
 	Faints   int              `json:"faints"` // -1 unknown
 	Party    int              `json:"party"`  // -1 unknown
 	Hits     []analyze.Hit    `json:"hits"`
+	Down     []analyze.Faint  `json:"down,omitempty"` // when the hunter fainted
 	Seen     float64          `json:"healthSeen"`
 	Note     string           `json:"note,omitempty"`
 	Edited   bool             `json:"edited,omitempty"`  // values corrected by hand
