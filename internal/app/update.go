@@ -23,7 +23,6 @@ import (
 
 	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/library"
-	"huntrecorder/internal/platform"
 )
 
 // Update is what is known about newer versions.
@@ -283,17 +282,6 @@ func lookUp(ctx context.Context, repo string, tests bool) Update {
 		}
 	}
 	return u
-}
-
-// OpenUpdate shows the download page in the browser.
-func (a *App) OpenUpdate() error {
-	a.mu.Lock()
-	url := a.update.URL
-	a.mu.Unlock()
-	if url == "" {
-		return errors.New("there is no newer version")
-	}
-	return platform.OpenLink(url)
 }
 
 // quietLocked says whether the app could restart without interrupting

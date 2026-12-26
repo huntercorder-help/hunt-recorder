@@ -127,37 +127,25 @@ export function GameOnlyToggle({ st }: { st: State }) {
   return <Toggle label="Record only the game" on={st.settings.gameOnly} set={(gameOnly) => save({ gameOnly })}>Just the game&#39;s window and its own sound. Discord, music, notifications and other windows stay out. Needs Windows 11.</Toggle>;
 }
 
-/** New versions come from the project's releases on GitHub. */
+/** Where new versions come from is not shown: nobody has to know or enter it. */
 function UpdateRow({ st }: { st: State }) {
-  const save = useSave(st), act = useAct(), u = st.update, repo = st.settings.updateRepo, auto = st.settings.autoUpdate;
-  const [v, setV] = useState(repo), [ask, setAsk] = useState(false);
-  useEffect(() => setV(repo), [repo]);
-  const help = !repo ? "Off. Enter the project's address, such as name/hunt-recorder."
-    : u.busy ? `Installing version ${u.version}.`
+  const save = useSave(st), act = useAct(), u = st.update, auto = st.settings.autoUpdate;
+  const [ask, setAsk] = useState(false);
+  const help = u.busy ? `Installing version ${u.version}.`
     : u.failed ? `Version ${u.version} was not installed. ${u.failed}`
     : u.error ? u.error
     : u.version && u.version === st.settings.skipVersion ? `You went back from version ${u.version}. The next one installs as usual.`
     : u.version ? `Version ${u.version} is available.`
-    : u.checked ? `${st.version} is the newest version.` : "Checking";
+    : u.checked ? `You have the newest version, ${st.version}.` : "Checking";
   return (
     <>
       <Toggle label="Install new versions by itself" on={auto} set={(autoUpdate) => save({ autoUpdate })}>Right after you open the app, or while its window is closed. Never while the game runs, or during a recording or analysis.</Toggle>
       <Toggle label="Get test versions first" on={st.settings.testVersions} set={(testVersions) => save({ testVersions })}>For the person who publishes this app. Everyone else gets a version only once it is no longer marked as a pre-release.</Toggle>
       {u.back && <Row label="Previous version" id="back" help="If a new version causes trouble. Your recordings and records stay."><button id="back" className="btn" disabled={u.busy} onClick={() => setAsk(true)}>{`Go back to ${u.back}`}</button></Row>}
       {ask && <Confirm title={`Go back to version ${u.back}?`} action="Go back" onClose={() => setAsk(false)} onYes={() => act(() => api("POST", "update/back"))} text={`The app restarts. Version ${st.version} is not installed again by itself, only a newer one.`} />}
-      <Row label="Look for updates on GitHub" id="repo" help={help}>
-        <input id="repo" value={v} placeholder="name/hunt-recorder" onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== repo && save({ updateRepo: v })} />
-        {repo && <button className="btn" disabled={u.busy} onClick={() => act(() => api("POST", "update/check"))}>Check now</button>}
+      <Row label="App updates" id="update" help={help}>
+        <button id="update" className="btn" disabled={u.busy} onClick={() => act(() => api("POST", "update/check"))}>Check for updates</button>
       </Row>
-      {repo && u.need && (
-        <div className="steps-note">
-          <p>A private project needs GitHub&#39;s own program, once. This app never sees your password. Right-click the Windows Start button, open Terminal and run:</p>
-          {u.need === "tool" && <pre>winget install --id GitHub.cli</pre>}
-          {u.need === "tool" && <p>Then close Terminal, open it again and sign in:</p>}
-          <pre>gh auth login -h github.com -p https -w</pre>
-          <p>Then choose Check now.</p>
-        </div>
-      )}
     </>
   );
 }

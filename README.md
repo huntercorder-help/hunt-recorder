@@ -52,7 +52,6 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 - **Languages.** The app is shown in English, 日本語 or 繁體中文, and reads game text in those languages (also 简体中文 and 한국어). Both are at the top of Settings.
 - **Deleting.** Every recording and saved video has **Delete**, which moves the file to the Recycle Bin. Under Records you can delete a single run or a whole record; the videos stay.
 - **Updates.** The app looks for a newer release of this GitHub project when it starts, when you open its window, and every six hours, and installs it by itself: right after you open the app, or while its window is closed. It never does so while the game runs or during a recording or analysis. The download is compared with GitHub's checksum, and the new version has to start correctly before it replaces the old one. Settings can turn this off.
-- **Updates from a private project** go through GitHub's own program, which you set up once. This app never sees your password or key. In Terminal, run `winget install --id GitHub.cli`, open Terminal again, and run `gh auth login -h github.com -p https -w`.
 - **HDR.** Recordings are standard range. If colours look washed out, turn HDR off in the game while recording.
 - **Rules for submitted runs.** The recording is one uncut file per game session, and **Make a clip** copies a part without re-encoding, from a moment before the quest starts to the end of the result screen.
 

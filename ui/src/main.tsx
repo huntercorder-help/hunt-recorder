@@ -51,8 +51,7 @@ function UpdateBanner({ st }: { st: State }) {
   return (
     <div className="banner new">
       {u.failed ? <>Version {u.version} was not installed. {u.failed} </> : <>{u.test ? `Test version ${u.version} is available. ` : `Hunt Recorder ${u.version} is available. `}{st.settings.autoUpdate ? "It installs by itself when you close this window. " : ""}</>}
-      <button className="link" onClick={() => act(() => api("POST", "update/install"))}>{u.failed ? "Try again" : "Install now"}</button>{" "}
-      <button className="link" onClick={() => api("POST", "open", { What: "update" })}>Open the download page</button>
+      <button className="link" onClick={() => act(() => api("POST", "update/install"))}>{u.failed ? "Try again" : "Install now"}</button>
     </div>
   );
 }

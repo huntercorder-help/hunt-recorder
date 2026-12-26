@@ -392,8 +392,6 @@ func (s *Server) routes() http.Handler {
 				}
 			}
 			return nil, library.ErrNotFound
-		case "update":
-			return nil, a.OpenUpdate()
 		case "logs":
 			return nil, platform.OpenFolder(a.Data)
 		}

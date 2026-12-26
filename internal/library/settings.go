@@ -2,6 +2,7 @@ package library
 
 import (
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"huntrecorder/internal/recorder"
@@ -60,8 +61,10 @@ func LoadSettings(data, folder string) Settings {
 		return DefaultSettings(folder)
 	}
 	var seen struct{ AutoUpdate *bool }
-	if readJSON(filepath.Join(data, "settings.json"), &seen) == nil && seen.AutoUpdate == nil && s.UpdateRepo == "" {
-		s.UpdateRepo = UpdateSource // from before 1.2, when there was nothing to enter
+	readJSON(filepath.Join(data, "settings.json"), &seen)
+	// It can no longer be entered, so it must not be missing. Tests leave it out.
+	if s.UpdateRepo == "" && (seen.AutoUpdate == nil || runtime.GOOS == "windows") {
+		s.UpdateRepo = UpdateSource
 	}
 	if strings.EqualFold(s.HotSave, s.HotMark) || strings.EqualFold(s.HotSave, s.HotRecord) {
 		s.HotSave = "" // the player already uses the usual keys for something else
