@@ -161,3 +161,60 @@ func (p *Part) Reader(from, to float64) (io.Reader, float64) {
 	first, last := p.Clusters[a], p.Clusters[b-1]
 	return io.MultiReader(bytes.NewReader(p.header), io.NewSectionReader(p.f, first.Off, last.Off+last.Size-first.Off)), first.T
 }
+
+// Pictures gives a small video of only the full pictures between two times, one
+// from each cluster. Very little of the file has to be read for that, so it is
+// quick and does not disturb a game that runs from the same drive.
+func (p *Part) Pictures(from, to float64) (io.Reader, float64) {
+	out, first := append([]byte{}, p.header...), -1.0
+	for _, c := range p.Clusters {
+		if c.T < from || c.T > to {
+			continue
+		}
+		b := picture(p.f, c)
+		if b == nil {
+			continue
+		}
+		if first < 0 {
+			first = c.T
+		}
+		body := append([]byte{0xE7, 0x88}, binary.BigEndian.AppendUint64(nil, uint64(c.T*1000+0.5))...)
+		body = append(body, b...)
+		out = append(out, clusterID...)
+		out = binary.BigEndian.AppendUint64(out, 1<<56|uint64(len(body)))
+		out = append(out, body...)
+	}
+	return bytes.NewReader(out), max(0, first)
+}
+
+// picture returns the block with the first full picture of a cluster.
+func picture(f io.ReaderAt, c Cluster) []byte {
+	b := make([]byte, 40)
+	at, end := c.Off+4, c.Off+c.Size
+	if n, _ := f.ReadAt(b, at); n < 9 {
+		return nil
+	}
+	_, n := number(b)
+	for at += int64(n); at < end; {
+		n, _ := f.ReadAt(b, at)
+		if n < 12 {
+			return nil
+		}
+		v, k := number(b[1:]) // everything directly inside a cluster has a one-byte name
+		if k == 0 || v < 0 || at+1+int64(k)+v > end {
+			return nil
+		}
+		size := 1 + int64(k) + v
+		inner := b[1+k:]
+		// Track 1 is the picture. The last flag byte says that it is a full one.
+		if b[0] == 0xA3 && len(inner) > 3 && inner[0] == 0x81 && inner[3]&0x80 != 0 {
+			block := make([]byte, size)
+			if _, err := f.ReadAt(block, at); err != nil && err != io.EOF {
+				return nil
+			}
+			return block
+		}
+		at += size
+	}
+	return nil
+}

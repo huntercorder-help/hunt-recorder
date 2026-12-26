@@ -95,6 +95,9 @@ func (a *App) CheckUpdate() {
 	if busy {
 		return
 	}
+	a.mu.Lock()
+	a.looked = time.Now()
+	a.mu.Unlock()
 	u := Update{}
 	if repo != "" {
 		u = lookUp(a.ctx, repo, tests)
@@ -520,7 +523,11 @@ func swap(exe, fresh string) error {
 func (a *App) Showing() {
 	a.mu.Lock()
 	a.shown = time.Now()
+	due := time.Since(a.looked) > 10*time.Minute
 	a.mu.Unlock()
+	if due {
+		go a.CheckUpdate() // so nobody has to press a button or wait for the next look
+	}
 }
 
 // Updated runs in a new version after it has taken over.

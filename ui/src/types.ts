@@ -6,7 +6,7 @@ export type Hunt = {
   hits: Hit[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
 };
 export type Mark = { t: number; label: string; save?: boolean };
-export type Clip = { file: string; name: string; start: number; end: number; made: string; size: number };
+export type Clip = { file: string; name: string; start: number; end: number; made: string; size: number; part?: boolean };
 export type Session = {
   id: string; game: string; gameName: string; source: "recorded" | "imported"; file: string; began: string; duration: number;
   width: number; height: number; size: number; state: "recording" | "analysing" | "ready" | "failed"; error?: string;

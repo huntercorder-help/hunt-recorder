@@ -158,7 +158,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek }: { 
   const lost = h.hits.reduce((n, x) => n + x.loss, 0);
   return (
     <section className="details">
-      {h.quest && !q?.name && h.namePic && <img className="name-pic" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />}
+      {!q?.name && h.namePic && <img className="name-pic" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />}
       <h1 translate="no">{questName(st, h)}{h.stars ? <em> &#9733;{h.stars}</em> : null}</h1>
       {otherMonster(st, h) && <p className="beast" translate="no">{otherMonster(st, h)}</p>}
       <button className="link small" onClick={() => setDlg("quest")}>{h.guessed ? "Change quest" : q?.name ? "Change quest or monster" : "Name this quest"}</button>{h.guessed && <span className="dim small"> Guessed from your next clear</span>}
@@ -215,7 +215,7 @@ function QuestDialog({ st, s, h, onClose }: { st: State; s: Session; h: Hunt; on
     <Dialog title="Which quest is this?" onClose={onClose}>
       {h.namePic && <img className="name-pic" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />}
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) save(); }}>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} list="known" aria-label="Quest name" placeholder="Quest or monster name" />
+        <label className="field">Quest name<input autoFocus value={name} onChange={(e) => setName(e.target.value)} list="known" placeholder="Quest or monster name" /></label>
         <datalist id="known">{known.map((n) => <option key={n} value={n} />)}</datalist>
         <label className="field">Monster<input value={monster} onChange={(e) => setMonster(e.target.value)} list="beasts" placeholder="Shown on the timeline" /></label>
         <datalist id="beasts">{st.monsters.map((m) => <option key={m.id} value={(st.settings.language.startsWith("ja") ? m.ja : st.settings.language.startsWith("zh") ? m.tc : m.en) || m.en} />)}</datalist>
@@ -250,7 +250,7 @@ function ResultDialog({ h, onSave, onRemove, onClose }: { h: Hunt; onSave: (b: o
   return (
     <Dialog title="Correct this result" onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (ms !== null) onSave({ Outcome: o, ClearMs: ms, Faints: +f }); }}>
-        <label className="field">Result<select value={o} onChange={(e) => setO(e.target.value as Outcome)}><option value="clear">Quest cleared</option><option value="failed">Quest failed</option><option value="unfinished">Retried or left</option></select></label>
+        <label className="field">Result<select value={o} onChange={(e) => setO(e.target.value as Outcome)}><option value="clear">Hunt complete</option><option value="failed">Hunt failure</option></select></label>
         {o === "clear" && <label className="field">Clear time<input autoFocus value={t} onChange={(e) => setT(e.target.value)} aria-invalid={ms === null} /></label>}
         {ms === null && <p className="warn small">Write it like 04&#39;32&quot;10</p>}
         <label className="field">Faints<input type="number" min={0} max={9} value={f} onChange={(e) => setF(e.target.value)} /></label>

@@ -24,6 +24,13 @@ func (a *App) DeleteClip(file string) error {
 			return err
 		}
 		_, err := a.store.Update(s.ID, func(x *library.Session) error {
+			for _, c := range x.Clips {
+				for i, m := range x.Marks {
+					if c.File == file && c.Part && m.T >= c.Start && m.T <= c.End+1 {
+						x.Marks[i].Save = false // or it would come back with its ending
+					}
+				}
+			}
 			x.Clips = slices.DeleteFunc(x.Clips, func(c library.Clip) bool { return c.File == file })
 			return nil
 		})

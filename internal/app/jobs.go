@@ -211,6 +211,10 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 		if x.Hits == nil {
 			x.Hits = []analyze.Hit{}
 		}
+		if h.Title == nil && h.Panel != nil { // the player can read it and type it in
+			x.NamePic = fmt.Sprintf("result%d.png", i+1)
+			savePNG(h.Panel, filepath.Join(pics, x.NamePic))
+		}
 		if h.Title != nil {
 			x.NamePic = fmt.Sprintf("name%d.png", i+1)
 			savePNG(h.Title, filepath.Join(pics, x.NamePic))
@@ -476,7 +480,7 @@ func (a *App) MakeClip(id string, from, to float64, name string) (*library.Clip,
 	if to-from < 0.5 {
 		return nil, errors.New("the clip is too short")
 	}
-	c, err := a.writeClip(name, func(out string) error {
+	c, err := a.writeClip(name, nil, func(out string) error {
 		if b, err := tools.Command(a.ctx, true, ClipArgs(s.Video(), from, to, out)...).CombinedOutput(); err != nil {
 			return errors.New(strings.TrimSpace(string(b)))
 		}
@@ -493,12 +497,29 @@ func (a *App) MakeClip(id string, from, to float64, name string) (*library.Clip,
 }
 
 // addClip notes a new clip. One that had the same file is gone from the disk.
+// replaceClip puts c in place of old, unless old could not be deleted.
+func replaceClip(x *library.Session, old *library.Clip, c library.Clip) {
+	if old != nil {
+		if _, err := os.Stat(old.File); err != nil || old.File == c.File {
+			x.Clips = slices.DeleteFunc(x.Clips, func(o library.Clip) bool { return o.File == old.File })
+		} else {
+			for i := range x.Clips {
+				if x.Clips[i].File == old.File {
+					x.Clips[i].Part = false // it is being watched, so it stays as it is
+				}
+			}
+		}
+	}
+	addClip(x, c)
+}
+
 func addClip(x *library.Session, c library.Clip) {
 	x.Clips = append(slices.DeleteFunc(x.Clips, func(o library.Clip) bool { return o.File == c.File }), c)
 }
 
-// writeClip finds a free file name for a clip and lets write fill the file.
-func (a *App) writeClip(name string, write func(out string) error) (*library.Clip, error) {
+// writeClip lets write fill a file and then gives it a free name, so nobody
+// meets a video that is only half there. It takes the place of old.
+func (a *App) writeClip(name string, old *library.Clip, write func(out string) error) (*library.Clip, error) {
 	a.naming.Lock() // two clips made at once must not pick the same name
 	defer a.naming.Unlock()
 	dir := a.ClipDir()
@@ -509,6 +530,14 @@ func (a *App) writeClip(name string, write func(out string) error) (*library.Cli
 	if name == "" {
 		name = "Clip"
 	}
+	tmp := filepath.Join(dir, "being saved.tmp.mp4")
+	if err := write(tmp); err != nil {
+		os.Remove(tmp)
+		return nil, fmt.Errorf("the video could not be made: %w", err)
+	}
+	if old != nil {
+		os.Remove(old.File) // fails while it is being watched, and then both stay
+	}
 	out := filepath.Join(dir, name+".mp4")
 	for i := 2; ; i++ {
 		if _, err := os.Stat(out); errors.Is(err, os.ErrNotExist) {
@@ -516,8 +545,8 @@ func (a *App) writeClip(name string, write func(out string) error) (*library.Cli
 		}
 		out = filepath.Join(dir, fmt.Sprintf("%s (%d).mp4", name, i))
 	}
-	if err := write(out); err != nil {
-		os.Remove(out)
+	if err := os.Rename(tmp, out); err != nil {
+		os.Remove(tmp)
 		return nil, fmt.Errorf("the video could not be made: %w", err)
 	}
 	st, err := os.Stat(out)

@@ -57,7 +57,7 @@ export function Settings({ st }: { st: State }) {
       </Group>
       <Group title="Hotkeys">
         <p className="dim">To change a key, click it and press the new one. Backspace turns it off.</p>
-        <Row label="Save this hunt as a video" id="k0" help="Press it once the result is on screen. The video is ready about a minute later, while the game stays open."><HotkeyInput id="k0" value={s.hotSave} set={(hotSave) => save({ hotSave })} /></Row>
+        <Row label="Save this hunt as a video" id="k0" help="Press it once the result is on screen. The video is on the timeline a few seconds later, while the game stays open, and its ending is added by itself."><HotkeyInput id="k0" value={s.hotSave} set={(hotSave) => save({ hotSave })} /></Row>
         <Toggle label="Show a popup after pressing it" on={s.popup} set={(popup) => save({ popup })}>A small window in the corner of the screen for a few seconds. It is a normal Windows window: nothing is added to the game. It shows if the game runs in a borderless or normal window.</Toggle>
         <Row label="Bookmark a moment" id="k1"><HotkeyInput id="k1" value={s.hotMark} set={(hotMark) => save({ hotMark })} /></Row>
         <Row label="Start or stop recording" id="k2"><HotkeyInput id="k2" value={s.hotRecord} set={(hotRecord) => save({ hotRecord })} /></Row>

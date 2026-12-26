@@ -13,6 +13,9 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   return j as T;
 }
 
+/** A quest that was restarted or left has no result, so it is not shown anywhere. */
+const finished = (st: State): State => ({ ...st, sessions: st.sessions.map((s) => ({ ...s, hunts: s.hunts.filter((h) => h.outcome !== "unfinished") })) });
+
 /** Keeps the whole app state fresh: a full copy when something changed, and small status updates in between. */
 export function useAppState(): { state: State | null; lost: boolean; reload: () => Promise<void> } {
   const [state, setState] = useState<State | null>(null);
@@ -22,7 +25,7 @@ export function useAppState(): { state: State | null; lost: boolean; reload: () 
     if (busy.current) { again.current = true; return; }
     busy.current = true;
     try {
-      do { again.current = false; setState(await api<State>("GET", "state")); setLost(false); } while (again.current);
+      do { again.current = false; setState(finished(await api<State>("GET", "state"))); setLost(false); } while (again.current);
     } catch { setLost(true); } finally { busy.current = false; }
   });
   useEffect(() => {

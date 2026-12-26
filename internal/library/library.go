@@ -98,6 +98,7 @@ type Clip struct {
 	End   float64   `json:"end"`
 	Made  time.Time `json:"made"`
 	Size  int64     `json:"size"`
+	Part  bool      `json:"part,omitempty"` // saved while the hunt went on; its ending is still to be added
 }
 
 // Video returns the full path of the recording.

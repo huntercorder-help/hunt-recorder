@@ -9,8 +9,8 @@ import (
 	"huntrecorder/internal/vision"
 )
 
-// afterClear is how long a player may take to go through the result pages.
-const afterClear = 150.0
+// AfterClear is how long a player may take to go through the result pages.
+const AfterClear = 150.0
 
 // Over is the moment a hunt has nothing more to show: its result, or failing
 // that its last moment.
@@ -50,7 +50,7 @@ func FirstBlank(ctx context.Context, t *ffmpeg.Tools, file string, from, to floa
 // before the next hunt.
 func StopWindow(done, end, next, duration float64) (from, to float64) {
 	from = Over(done, end) + 0.2
-	to = math.Min(from+afterClear, duration)
+	to = math.Min(from+AfterClear, duration)
 	if next > from {
 		to = math.Min(to, next)
 	}

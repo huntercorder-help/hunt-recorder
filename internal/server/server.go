@@ -369,6 +369,11 @@ func (s *Server) routes() http.Handler {
 			return nil, err
 		}
 		switch in.What {
+		case "clips":
+			if _, err := os.Stat(a.ClipDir()); err != nil {
+				return nil, platform.OpenFolder(a.Store().Root)
+			}
+			return nil, platform.OpenFolder(a.ClipDir())
 		case "folder":
 			return nil, platform.OpenFolder(a.Store().Root)
 		case "session":

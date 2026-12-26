@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math"
 	"os"
+	"slices"
 	"strings"
 
 	"huntrecorder/internal/analyze"
@@ -31,7 +32,7 @@ func (a *App) saveHunt(s *library.Session, h library.Hunt, name string) (*librar
 	}
 	end := clipEnd(h)
 	for _, c := range s.Clips {
-		if _, err := os.Stat(c.File); err == nil && c.Start <= h.Start && c.End >= end-1 {
+		if _, err := os.Stat(c.File); err == nil && !c.Part && c.Start <= h.Start && c.End >= end-1 {
 			return &c, nil
 		}
 	}
@@ -114,6 +115,16 @@ func huntAt(hunts []library.Hunt, t float64) int {
 	return cur
 }
 
+// whole marks a video as complete.
+func whole(c []library.Clip, file string) []library.Clip {
+	for i := range c {
+		if c[i].File == file {
+			c[i].Part = false
+		}
+	}
+	return c
+}
+
 // saveMarked saves the hunts the player asked for while playing. Without a hunt
 // at that moment, it saves the ten minutes before the key was pressed.
 func (a *App) saveMarked(id string) {
@@ -129,17 +140,33 @@ func (a *App) saveMarked(id string) {
 		if !m.Save {
 			continue
 		}
-		var c *library.Clip
+		var c, part *library.Clip
 		var err error
+		for j, x := range s.Clips {
+			if x.Part && x.Start <= m.T && m.T <= x.End+1 {
+				part = &s.Clips[j] // made while the game was open, without the ending
+			}
+		}
 		if k := huntAt(s.Hunts, m.T); k >= 0 {
 			c, err = a.saveHunt(s, s.Hunts[k], names[s.Hunts[k].Quest])
+		} else if part != nil {
+			c, part = part, nil // no hunt was found there, so what is there will do
+			a.store.Update(id, func(x *library.Session) error { x.Clips = whole(x.Clips, c.File); return nil })
 		} else {
-			c, err = a.MakeClip(id, m.T-600, m.T+3, s.GameName+" saved moment")
+			c, err = a.MakeClip(id, m.T-beforeKey, m.T+3, s.GameName+" saved moment")
 		}
 		if err != nil {
 			a.Log.Printf("saving the hunt at %.0f s: %v", m.T, err)
 			failed = errors.Join(failed, err)
 			continue
+		}
+		if part != nil && part.File != c.File {
+			if err := os.Remove(part.File); err == nil || errors.Is(err, os.ErrNotExist) {
+				a.store.Update(id, func(x *library.Session) error {
+					x.Clips = slices.DeleteFunc(x.Clips, func(o library.Clip) bool { return o.File == part.File })
+					return nil
+				})
+			}
 		}
 		if x, ok := a.store.Get(id); ok {
 			s.Clips = x.Clips // two presses in one hunt make one video

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 
 	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/vision"
@@ -76,7 +77,7 @@ func readPanel(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media
 		"-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"}
 	times, stars, faints, party := tally{}, tally{}, tally{}, tally{}
 	first, last := -1.0, 0.0
-	bestTitle := -1.0
+	bestTitle, conf := -1.0, 0.0
 	err := frames(ctx, t, args, w, ht, func(ts float64, pix []byte) error {
 		r := vision.Region{Img: &vision.RGB{W: w, H: ht, Pix: pix}, Scale: float64(ht) / (float64(c.h) / float64(m.Height)), X0: panX0, Y0: panY0}
 		tr, ok := vision.ReadTime(r.Cut(vision.TimeBox, vision.StripScale).Whiteness())
@@ -101,8 +102,12 @@ func readPanel(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media
 		title := r.Cut(vision.TitleBox, 1080)
 		if q := float64(vision.TitleInk(title).Percentile(0.985)); q > bestTitle {
 			if sig, ok := vision.SignTitle(title); ok {
+				h.Panel = nil
 				bestTitle, h.Sig, h.HasSig, h.Title = q, sig, true, r.Cut(vision.TitleBox, 2160)
 			}
+		}
+		if h.Title == nil && conf < tr.Conf {
+			conf, h.Panel = tr.Conf, &vision.RGB{W: w, H: ht, Pix: slices.Clone(pix)}
 		}
 		return nil
 	})

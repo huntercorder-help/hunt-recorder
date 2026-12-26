@@ -5,7 +5,7 @@ import { Toasts, useAct } from "./bits";
 import { Compare } from "./Compare";
 import { count, posText, sizeText } from "./format";
 import { setLang } from "./i18n";
-import { Library } from "./Library";
+import { Library, SavedVideos } from "./Library";
 import { Records } from "./Records";
 import { Review } from "./Review";
 import { Settings } from "./Settings";
@@ -26,7 +26,7 @@ function App() {
       <header className="top">
         <img src="icon.svg" alt="" width="24" height="24" />
         {first ? <b className="brand">Hunt Recorder</b> : (
-          <nav>{[["recordings", "Recordings"], ["records", "Records"], ["settings", "Settings"]].map(([k, n]) => <a key={k} href={"#/" + k} aria-current={tab === k ? "page" : undefined}>{n}</a>)}</nav>
+          <nav>{[["recordings", "Recordings"], ["saved", "Saved videos"], ["records", "Records"], ["settings", "Settings"]].map(([k, n]) => <a key={k} href={"#/" + k} aria-current={tab === k ? "page" : undefined}>{n}</a>)}</nav>
         )}
         <span className="spacer" />
         {!first && <StatusBar st={st} />}
@@ -38,6 +38,7 @@ function App() {
         : page === "recording" && r[1] ? <Review key={r[1]} st={st} sid={r[1]} hid={r[2]} go={go} />
         : page === "compare" && r[4] ? <Compare key={r.join("/")} st={st} ids={r.slice(1)} go={go} />
         : page === "records" ? <Records st={st} open={r[1]} go={go} />
+        : page === "saved" ? <SavedVideos st={st} />
         : page === "settings" ? <Settings st={st} />
         : <Library st={st} go={go} />}
     </>
@@ -65,7 +66,7 @@ function StatusBar({ st }: { st: State }) {
         <i className="dot" /><span>Recording {s.game}</span><b className="num">{posText(s.elapsed)}</b>
         <span className="dim">{sizeText(s.bytes)}{s.marks ? `, ${count(s.marks, "bookmark")}` : ""}</span>
         {st.settings.sound && <span className="level" title="Sound level"><i style={{ transform: `scaleX(${Math.min(1, Math.sqrt(s.level) * 1.1)})` }} /></span>}
-        <button className="btn" title="This hunt, or the one just finished, becomes its own video" onClick={() => act(() => api("POST", "record/keep"), "Saving. The video shows up under Saved videos.")}>Save this hunt</button>
+        <button className="btn" title="This hunt, or the one just finished, becomes its own video" onClick={() => act(() => api("POST", "record/keep"), "Saving. The video shows up on the timeline.")}>Save this hunt</button>
         <button className="btn" onClick={() => act(() => api("POST", "bookmark", { Label: "" }), "Bookmark added")}>Bookmark</button>
         <button className="btn" onClick={() => act(() => api("POST", "record/stop"))}>Stop</button>
       </div>

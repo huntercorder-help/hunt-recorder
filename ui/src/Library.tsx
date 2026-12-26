@@ -13,7 +13,8 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
     const { path } = await api<{ path: string }>("POST", "pick", { Kind: "video" });
     if (path) await api("POST", "import", { Path: path });
   });
-  if (!list.length && !st.sessions.some((s) => s.clips.length))
+  const live = st.sessions.find((s) => s.state === "recording");
+  if (!list.length && !live)
     return (
       <main className="page empty">
         <h1>No recordings yet</h1>
@@ -22,7 +23,6 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
         <div className="row"><button className="btn main" onClick={importVideo}>Import a video</button></div>
       </main>
     );
-  const saved = st.sessions.flatMap((s) => s.clips.map((c, n) => ({ s, c, n }))).sort((a, b) => +new Date(b.c.made) - +new Date(a.c.made));
   const total = list.reduce((n, s) => n + (s.source === "recorded" ? s.size : 0), 0);
   let day = "";
   return (
@@ -34,47 +34,107 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
         <button className="btn" onClick={() => act(() => api("POST", "open", { What: "folder" }))}>Open folder</button>
         <button className="btn" onClick={importVideo}>Import a video</button>
       </div>
-      {!!saved.length && <Saved list={saved} />}
       <ol className="log">
+        {live && <LiveEntry st={st} s={live} />}
         {list.map((s, i) => {
           const d = dayText(new Date(s.began)), head = d !== day;
           day = d;
-          return <Entry key={s.id} st={st} s={s} best={best} first={i === 0} day={head ? d : ""} go={go} />;
+          return <Entry key={s.id} st={st} s={s} best={best} first={i === 0 && !live} day={head ? d : ""} go={go} />;
         })}
       </ol>
     </main>
   );
 }
 
-/** Hunts saved as their own video, newest first. They can be watched while the game is still open. */
-function Saved({ list }: { list: { s: Session; c: Clip; n: number }[] }) {
+type Ref = { s: Session; c: Clip; n: number };
+const clipsOf = (l: Session[]): Ref[] => l.flatMap((s) => s.clips.map((c, n) => ({ s, c, n }))).sort((a, b) => +new Date(b.c.made) - +new Date(a.c.made));
+/** Asked for with the key, but not even the first part is there yet. */
+const isWaiting = (s: Session) => s.state === "recording" && s.marks.some((m) => m.save && !s.clips.some((c) => c.start <= m.t && m.t <= c.end + 1));
+const Waiting = () => <p className="dim" role="status">Saving this hunt. It appears here in a moment.</p>;
+
+/** Every hunt saved as its own video, newest first. */
+export function SavedVideos({ st }: { st: State }) {
   const act = useAct();
-  const [ask, setAsk] = useState<Clip | null>(null), [gone, setGone] = useState(false), [all, setAll] = useState(false), [open, setOpen] = useState<{ s: Session; c: Clip; n: number } | null>(null);
+  const [ask, setAsk] = useState<Clip | null>(null), [open, setOpen] = useState<Ref | null>(null);
+  const list = clipsOf(st.sessions), waiting = st.sessions.some(isWaiting);
+  if (!list.length && !waiting)
+    return (
+      <main className="page empty">
+        <h1>No saved videos yet</h1>
+        <p>A saved video holds one hunt, from its start to the end of the result screen.</p>
+        {st.settings.hotSave && <p>{`While you play, press ${st.settings.hotSave} when the result is on screen.`}</p>}
+        <p>Or open a hunt under Recordings and choose Save this hunt.</p>
+      </main>
+    );
   return (
-    <section className="saved">
-      <h2>Saved videos</h2>
-      <ul>{(all ? list : list.slice(0, 5)).map((x) => (
-        <li key={x.c.file}>
-          <button className="link name" translate="no" onClick={() => { setGone(false); setOpen(x); }}>{x.c.name}</button>
-          <span className="dim">{lengthText(x.c.end - x.c.start)}</span><span className="spacer" />
-          <button className="link" onClick={() => act(() => api("POST", "open", { What: "clip", File: x.c.file }))}>Show file</button>
-          <button className="link" onClick={() => setAsk(x.c)}>Delete</button>
-          <span className="dim">{timeText(new Date(x.c.made))}, {dayIn(new Date(x.c.made))}</span><span className="dim size">{sizeText(x.c.size)}</span>
-        </li>
-      ))}</ul>
-      {list.length > 5 && <button className="link" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
+    <main className="page">
+      <div className="bar"><span className="dim">One hunt each, from its start to the end of the result screen</span><span className="spacer" /><button className="btn" onClick={() => act(() => api("POST", "open", { What: "clips" }))}>Open folder</button></div>
+      <section className="saved">
+        {waiting && <Waiting />}
+        <ul>{list.map((x) => (
+          <li key={x.c.file}>
+            <button className="link name" translate="no" onClick={() => setOpen(x)}>{x.c.name}</button>
+            <span className="dim">{lengthText(x.c.end - x.c.start)}</span>{x.c.part && <span className="dim">The ending is added by itself</span>}<span className="spacer" />
+            <button className="link" onClick={() => act(() => api("POST", "open", { What: "clip", File: x.c.file }))}>Show file</button>
+            <button className="link" onClick={() => setAsk(x.c)}>Delete</button>
+            <span className="dim">{timeText(new Date(x.c.made))}, {dayIn(new Date(x.c.made))}</span><span className="dim size">{sizeText(x.c.size)}</span>
+          </li>
+        ))}</ul>
+      </section>
       {ask && <Confirm title="Delete this video?" action="Move to Recycle Bin" text={`${ask.name} goes to the Recycle Bin. The recording it came from and your records stay.`} onClose={() => setAsk(null)} onYes={() => act(() => api("POST", "clips/delete", { File: ask.file }), "Moved to the Recycle Bin")} />}
-      {open && <Dialog wide name title={open.c.name} onClose={() => setOpen(null)}>
-        {gone ? <p>This video cannot be played. The file may have been moved or deleted.</p> : <video className="clip" src={`/media/${open.s.id}/clip/${open.n}`} controls autoPlay onError={() => setGone(true)} />}
-        <div className="row end"><button className="btn" onClick={() => setOpen(null)}>Close</button></div>
-      </Dialog>}
-    </section>
+      {open && <Player x={open} onClose={() => setOpen(null)} />}
+    </main>
+  );
+}
+
+function Player({ x, onClose }: { x: Ref; onClose: () => void }) {
+  const [gone, setGone] = useState(false);
+  return (
+    <Dialog wide name title={x.c.name} onClose={onClose}>
+      {gone ? <p>This video cannot be played. The file may have been moved or deleted.</p> : <video className="clip" src={`/media/${x.s.id}/clip/${x.n}`} controls autoPlay onError={() => setGone(true)} />}
+      <div className="row end"><button className="btn" onClick={onClose}>Close</button></div>
+    </Dialog>
+  );
+}
+
+/** The videos saved from one recording, right under its timeline. */
+function ClipRows({ s, onOpen }: { s: Session; onOpen: (x: Ref) => void }) {
+  const list = clipsOf([s]);
+  if (!list.length) return null;
+  return (
+    <ul className="results clips">
+      {list.slice(0, 4).map((x) => (
+        <li key={x.c.file}><button className="link plain" onClick={() => onOpen(x)}><svg viewBox="0 0 10 12" width="10" height="12" aria-hidden="true"><path d="M0 0v12l10-6z" /></svg>Saved video <span translate="no">{x.c.name}</span>{x.c.part && <span className="dim">The ending is added by itself</span>}</button></li>
+      ))}
+      {list.length > 4 && <li><a href="#/saved">All saved videos</a></li>}
+    </ul>
+  );
+}
+
+/** The game that is running now. Its saved hunts are already on the timeline. */
+function LiveEntry({ st, s }: { st: State; s: Session }) {
+  const [open, setOpen] = useState<Ref | null>(null);
+  const len = Math.max(st.status.elapsed, 1, ...s.clips.map((c) => c.end));
+  return (
+    <li className="entry first">
+      <div className="when"><b>Now</b><span>{timeText(new Date(s.began))}</span></div>
+      <div className="what">
+        <div className="entry-head"><span className="name live" translate="no">{s.gameName}</span><span className="dim">Recording, {lengthText(st.status.elapsed)}</span></div>
+        <div className="tape tall now"><div className="rail" />
+          {s.clips.map((c, n) => <button key={c.file} className="block own" title={c.name} aria-label={c.name} translate="no" style={{ left: `${(c.start / len) * 100}%`, width: `max(6px, ${((c.end - c.start) / len) * 100}%)` }} onClick={() => setOpen({ s, c, n })}><span className="in">{c.name}</span></button>)}
+        </div>
+        {isWaiting(s) && <Waiting />}
+        <ClipRows s={s} onOpen={setOpen} />
+        <p className="dim small">All hunts show up here after you close the game. Hunts you save while playing are here right away.</p>
+        {open && <Player x={open} onClose={() => setOpen(null)} />}
+      </div>
+    </li>
   );
 }
 
 function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: Set<string>; first: boolean; day: string; go: (to: string) => void }) {
   const act = useAct();
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState(false), [open, setOpen] = useState<Ref | null>(null);
   const clears = s.hunts.filter((h) => h.outcome === "clear");
   const job = st.status.jobs.find((j) => j.id === s.id);
   const fast = clears.filter((h) => best.has(h.id));
@@ -116,7 +176,9 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
             ))}
           </ul>
         )}
+        <ClipRows s={s} onOpen={setOpen} />
       </div>
+      {open && <Player x={open} onClose={() => setOpen(null)} />}
       {ask && (s.source === "imported" || s.videoGone || !s.hunts.length ? (
         <Confirm title={s.source === "imported" ? "Remove this video from the library?" : s.videoGone ? "Delete these results?" : "Delete this recording?"} action={s.source === "imported" ? "Remove from library" : s.videoGone ? "Delete results" : "Move to Recycle Bin"} onClose={() => setAsk(false)}
           text={s.source === "imported" ? "The hunts found in it leave your records. The video file itself stays where it is." : s.videoGone ? "The video is already gone. This also takes its times out of your records. Clips you saved are kept." : `The video takes up ${sizeText(s.size)}. Clips you saved from it are kept.`}

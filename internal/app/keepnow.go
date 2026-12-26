@@ -7,25 +7,31 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"huntrecorder/internal/analyze"
+	"huntrecorder/internal/i18n"
 	"huntrecorder/internal/library"
 	"huntrecorder/internal/livefile"
 	"huntrecorder/internal/monsters"
 	"huntrecorder/internal/ocr"
 )
 
-var errNotOver = errors.New("the hunt is not over yet")
+const (
+	beforeKey   = 600.0 // seconds saved when no hunt can be found around the key press
+	hourAndMore = 90 * time.Minute
+)
 
-// keepNow saves the hunt around the moment t while the game is still open. It
-// reads the recording's own file and nothing else. If the hunt is not over
-// after a while, it is left for when the game closes.
+// keepNow answers the save key while the game is still open. It reads the
+// recording's own file and nothing else. The video is made at once, up to the
+// present moment. If the hunt or its result pages go on, the video is made
+// again with the ending as soon as that is there. What is still open when the
+// game closes is finished then.
 func (a *App) keepNow(l *live, t float64) {
-	waits := []time.Duration{6 * time.Second, 15 * time.Second, 25 * time.Second, 60 * time.Second}
-	var err error
-	for i, wait := range waits {
+	began, wait := time.Now(), 2*time.Second
+	for try := 1; time.Since(began) < hourAndMore; try++ {
 		select {
 		case <-a.ctx.Done():
 			return
@@ -37,46 +43,55 @@ func (a *App) keepNow(l *live, t float64) {
 		if !still {
 			return // the usual way takes over
 		}
-		if err = a.keepLive(l, t, i == len(waits)-1); err == nil {
+		at := time.Now()
+		done, err := a.keepLive(l, t)
+		if done {
 			return
 		}
-		a.Log.Printf("saving the hunt at %.0f s, try %d: %v", t, i+1, err)
-		if !errors.Is(err, errNotOver) {
-			break
+		if err != nil {
+			a.Log.Printf("saving the hunt at %.0f s, try %d: %v", t, try, err)
+			if try == 4 {
+				a.tell("This hunt is saved later", "It becomes its own video after you close the game.")
+				return
+			}
+		}
+		// Soon after the key, look often: the player is on the result pages.
+		// A press in the middle of a long hunt needs less attention, and a slow
+		// PC gets more rest in between.
+		wait = 6 * time.Second
+		if time.Since(began) > 3*time.Minute {
+			wait = 30 * time.Second
+		}
+		wait = max(wait, 6*time.Since(at))
+		if time.Since(began) < 10*time.Second {
+			wait = time.Second // the last seconds may not have reached the file yet
 		}
 	}
-	a.tell("This hunt is saved later", "It becomes its own video after you close the game.")
 }
 
-// keepLive makes one attempt. Without last, a hunt counts as not over until
-// its clear time was shown and the screen went blank after the result pages.
-func (a *App) keepLive(l *live, t float64, last bool) error {
+// keepLive makes or completes the video for a key press at t. It reports
+// whether there is nothing left to do.
+func (a *App) keepLive(l *live, t float64) (bool, error) {
 	a.keeping.Lock()
 	defer a.keeping.Unlock()
 	a.clips.Add(1)
 	defer a.clips.Add(-1)
 	s, ok := a.store.Get(l.id)
 	if !ok {
-		return library.ErrNotFound
+		return true, library.ErrNotFound
 	}
-	k := -1
-	for i, m := range s.Marks {
-		if m.T == t {
-			k = i
-		}
-	}
-	if k < 0 || !s.Marks[k].Save {
-		return nil // already done
+	if !slices.ContainsFunc(s.Marks, func(m library.Mark) bool { return m.T == t && m.Save }) {
+		return true, nil // another press in the same hunt has done it
 	}
 	a.mu.Lock()
 	tools, look := a.tools, a.set.Analyse
 	a.mu.Unlock()
 	if tools == nil {
-		return errors.New("FFmpeg is not set up yet")
+		return false, errors.New("FFmpeg is not set up yet")
 	}
 	f, err := os.Open(filepath.Join(s.Dir, "recording.mkv"))
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer f.Close()
 	tail := func(seconds float64) (*livefile.Part, error) {
@@ -88,31 +103,44 @@ func (a *App) keepLive(l *live, t float64, last bool) error {
 		return livefile.Tail(f, size, int64(float64(size)/max(1, l.r.Elapsed().Seconds())*seconds*1.3))
 	}
 	ago := l.r.Elapsed().Seconds() - t
-
-	if !look {
-		p, err := tail(ago + 600)
-		if err != nil {
-			return err
+	var part *library.Clip
+	for i, c := range s.Clips {
+		if c.Part && c.Start <= t && t <= c.End+1 {
+			part = &s.Clips[i]
 		}
-		return a.keepPart(p, s, k, max(0, t-600), t+3, s.GameName+" saved moment")
+	}
+	plain := func(p *livefile.Part, part bool) (bool, error) {
+		err := a.keepPart(p, s, max(0, t-beforeKey), max(t, min(p.End(), t+3)), s.GameName+" saved moment", part, nil)
+		return err == nil && !part, err
+	}
+	if !look {
+		p, err := tail(ago + beforeKey)
+		if err != nil {
+			return false, err
+		}
+		return plain(p, false)
 	}
 	for _, span := range []float64{20 * 60, 60 * 60} {
 		p, err := tail(ago + span)
 		if err != nil {
-			return err
+			return false, err
 		}
-		h, title, err := a.huntIn(p, s, t)
+		if p.End() < t {
+			return false, nil // the moment of the key press has not reached the file yet
+		}
+		h, title, over, err := a.huntIn(p, s, t)
 		if err != nil {
-			return err
+			a.Log.Printf("looking for the hunt at %.0f s: %v", t, err)
+			h = nil
 		}
-		if h == nil || h.Outcome == analyze.Unfinished {
-			return errNotOver
-		}
-		if !h.Exact && p.Start() > 1 && span < 3600 {
+		if h != nil && !h.Exact && p.Start() > 1 && span < 3600 {
 			continue // it began before the part that was read
 		}
-		if !last && (h.Stop == 0 || h.Outcome == analyze.Clear && h.ClearMs == 0) {
-			return errNotOver
+		if h == nil {
+			if part != nil {
+				return false, err
+			}
+			return plain(p, true)
 		}
 		name := title
 		if name == "" {
@@ -121,13 +149,23 @@ func (a *App) keepLive(l *live, t float64, last bool) error {
 		if h.ClearMs > 0 {
 			name += " " + FormatMs(h.ClearMs)
 		}
-		return a.keepPart(p, s, k, h.Start-4, clipEnd(*h), name)
+		end := clipEnd(*h)
+		// Without a blank screen, the result pages are over after a while.
+		whole := over || h.Outcome != analyze.Unfinished && (h.Stop > 0 || p.End() > analyze.Over(h.Done, h.End)+analyze.AfterClear)
+		if whole && p.End() >= end {
+			return true, a.keepPart(p, s, h.Start-4, end, name, false, part)
+		}
+		if part != nil && t <= part.End {
+			return false, nil // there is one to watch already; wait for the ending
+		}
+		return false, a.keepPart(p, s, h.Start-4, p.End(), name, true, part)
 	}
-	return errNotOver
+	return false, nil
 }
 
 // huntIn looks for the hunt a player means at t in a part of a recording.
-func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.Hunt, string, error) {
+// It also tells whether a later hunt has begun, which ends this one.
+func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.Hunt, string, bool, error) {
 	a.mu.Lock()
 	tools, lang := a.tools, a.set.Language
 	a.mu.Unlock()
@@ -136,19 +174,19 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 	tmp := filepath.Join(s.Dir, "look.mkv")
 	defer os.Remove(tmp)
 	// One full picture a second is all the search needs, which keeps this light.
-	r, began := p.Reader(p.Start(), p.End()+1)
-	cmd := tools.Command(ctx, true, "-hide_banner", "-loglevel", "error", "-y", "-f", "matroska", "-i", "pipe:0", "-map", "0:v:0", "-c", "copy", "-bsf:v", "noise=drop=not(key)", tmp)
+	r, began := p.Pictures(p.Start(), p.End()+1)
+	cmd := tools.Command(ctx, true, "-hide_banner", "-loglevel", "error", "-y", "-f", "matroska", "-i", "pipe:0", "-map", "0:v:0", "-c", "copy", tmp)
 	cmd.Stdin = r
 	if b, err := cmd.CombinedOutput(); err != nil {
-		return nil, "", fmt.Errorf("the recording could not be read: %s", strings.TrimSpace(string(b)))
+		return nil, "", false, fmt.Errorf("the recording could not be read: %s", strings.TrimSpace(string(b)))
 	}
 	m, err := tools.Inspect(ctx, tmp)
 	if err != nil {
-		return nil, "", err
+		return nil, "", false, err
 	}
 	rep, err := analyze.Run(ctx, tools, tmp, m, nil)
 	if err != nil {
-		return nil, "", err
+		return nil, "", false, err
 	}
 	hunts := make([]library.Hunt, len(rep.Hunts))
 	for i, h := range rep.Hunts {
@@ -163,7 +201,7 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 	}
 	i := huntAt(hunts, t)
 	if i < 0 {
-		return nil, "", nil
+		return nil, "", false, nil
 	}
 	title := ""
 	if x := rep.Hunts[i]; x.Title != nil {
@@ -180,16 +218,14 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 			title = text
 		}
 	}
-	return &hunts[i], title, nil
+	return &hunts[i], title, slices.ContainsFunc(hunts, func(x library.Hunt) bool { return x.Start > max(t, hunts[i].Start) }), nil
 }
 
-// keepPart writes a stretch of a running recording into its own video.
-func (a *App) keepPart(p *livefile.Part, s *library.Session, mark int, from, to float64, name string) error {
-	if p.End() < to {
-		return errNotOver // that moment has not reached the file yet
-	}
+// keepPart writes a stretch of a running recording into its own video. It takes
+// the place of an earlier video of the same hunt, if there is one.
+func (a *App) keepPart(p *livefile.Part, s *library.Session, from, to float64, name string, part bool, old *library.Clip) error {
 	r, began := p.Reader(from, to+1)
-	c, err := a.writeClip(name, func(out string) error {
+	c, err := a.writeClip(name, old, func(out string) error {
 		cmd := a.tools.Command(a.ctx, true, "-hide_banner", "-loglevel", "error", "-y", "-f", "matroska", "-i", "pipe:0",
 			"-t", fmt.Sprintf("%.3f", to-began), "-map", "0:v:0", "-map", "0:a?", "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out)
 		cmd.Stdin = r
@@ -201,19 +237,25 @@ func (a *App) keepPart(p *livefile.Part, s *library.Session, mark int, from, to 
 	if err != nil {
 		return err
 	}
-	c.Start, c.End = began, to
+	c.Start, c.End, c.Part = began, to, part
 	_, err = a.store.Update(s.ID, func(x *library.Session) error {
-		addClip(x, *c)
+		replaceClip(x, old, *c)
 		for i, m := range x.Marks {
 			// Every press during the same hunt is answered by this one video.
-			if i == mark || m.Save && m.T >= from && m.T <= to+30 {
+			if !part && m.Save && m.T >= from && m.T <= to+30 {
 				x.Marks[i].Save, x.Marks[i].Label = false, "Saved as a video"
 			}
 		}
 		return nil
 	})
-	a.Log.Printf("saved %s (%.1f to %.1f s) while recording", c.File, c.Start, c.End)
-	a.tell("Saved as its own video", c.Name)
+	a.Log.Printf("saved %s (%.1f to %.1f s, more to come %v) while recording", c.File, c.Start, c.End, part)
+	if old == nil {
+		text := c.Name
+		if part {
+			text += "\n" + i18n.T("You can watch it now. The ending is added by itself.")
+		}
+		a.tell("Saved as its own video", text)
+	}
 	a.changed()
 	return err
 }

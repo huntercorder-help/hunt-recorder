@@ -88,7 +88,7 @@ function Progress({ st, r, go }: { st: State; r: Row; go: (to: string) => void }
   const open = (x: Ref) => go(`recording/${x.s.id}/${x.h.id}`);
   return (
     <div className="progress-chart">
-      <div className="chart-head"><h2>Clear times in order played</h2><ul className="key"><li><i className="dot" />Clear</li><li><i className="best dot" />New best</li><li><i className="best line" />Best so far</li></ul></div>
+      <div className="chart-head"><h2>Clear times in order played</h2><ul className="key"><li><i className="dot" />Hunt complete</li><li><i className="best dot" />New best</li><li><i className="best line" />Best so far</li></ul></div>
       <div ref={ref} className="chart" onPointerMove={pick} onPointerLeave={() => setHot(null)} onClick={() => hot !== null && open(r.clears[hot])}>
         {w > 0 && (
           <svg width={w} height={H} role="img" aria-label={`${count(n, "clear")}, best ${clearText(lo)}`}>

@@ -6,7 +6,7 @@ import type { Hunt, Session, State } from "./types";
 
 export const kindOf = (h: Hunt, best: Set<string>) => (h.outcome === "clear" ? (best.has(h.id) ? "best" : "clear") : h.outcome);
 
-export const outcomeText = (h: Hunt) => tr(h.outcome === "clear" ? "Cleared" : h.outcome === "failed" ? "Quest failed" : "Retried or left");
+export const outcomeText = (h: Hunt) => tr(h.outcome === "clear" ? "Hunt complete" : "Hunt failure");
 
 /** The clear time, or a word when there is none. */
 export const resultText = (h: Hunt) => (h.outcome === "clear" && h.clearMs ? clearText(h.clearMs) : outcomeText(h));
@@ -64,7 +64,7 @@ export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string>
 export function Key() {
   return (
     <ul className="key" aria-label="What the colours mean">
-      <li><i className="clear" />Clear</li><li><i className="best" />Personal best</li><li><i className="failed" />Failed</li><li><i className="unfinished" />Retried or left</li>
+      <li><i className="best" />Personal best</li><li><i className="clear" />Hunt complete</li><li><i className="failed" />Hunt failure</li>
     </ul>
   );
 }

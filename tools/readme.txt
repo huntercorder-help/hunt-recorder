@@ -1,4 +1,4 @@
-Hunt Recorder 1.5.0
+Hunt Recorder 1.6.0
 
 Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
 video: quest, clear time, faints, hits taken and personal bests.
@@ -39,8 +39,9 @@ If something goes wrong
 
 Keep a hunt you are happy with
 
-- In the game: press Ctrl+Shift+F8 when the result is on screen. About a
-  minute later the hunt is its own video, while the game stays open.
+- In the game: press Ctrl+Shift+F8 when the result is on screen. A few
+  seconds later the hunt is its own video on the timeline, while the game
+  stays open. Its ending is added by itself.
 - Later: open the hunt and choose "Save this hunt".
 - The videos are in the Clips folder inside your recordings folder.
 

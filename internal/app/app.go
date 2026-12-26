@@ -25,7 +25,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.5.0"
+const Version = "1.6.0"
 
 // App is the running program.
 type App struct {
@@ -54,6 +54,7 @@ type App struct {
 	wake     chan struct{}
 	update   Update
 	shown    time.Time    // when the window was last asked for
+	looked   time.Time    // when GitHub was last asked for a new version
 	clips    atomic.Int32 // clips being written
 	keeping  sync.Mutex   // held while a hunt is saved on request
 	naming   sync.Mutex   // held while a clip is given its file name

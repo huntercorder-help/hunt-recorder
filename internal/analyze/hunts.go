@@ -33,6 +33,7 @@ type Hunt struct {
 	// frame. Otherwise it was worked out backwards from the clear time.
 	Exact  bool
 	Title  *vision.RGB // picture of the quest name
+	Panel  *vision.RGB // picture of the whole result, if the name was not found on it
 	Sig    vision.Signature
 	HasSig bool
 	Hits   []Hit
