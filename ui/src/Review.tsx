@@ -27,11 +27,13 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
 
   useEffect(() => { setData(null); api<Data>("GET", `sessions/${sid}/timeline`).then(setData).catch(() => {}); }, [sid, s?.state]);
   const seek = useCallback((t: number) => { const v = video.current; if (v) { v.currentTime = Math.max(0, Math.min(t, (v.duration || 1e9) - 0.05)); setTime(v.currentTime); } }, []);
-  const hidNow = h?.id;
+  const hidNow = h?.id, jump = useRef<number | null>(null);
   useEffect(() => { // opening a hunt jumps to a moment before its start
     const v = video.current;
     if (!v || !h) return;
-    const f = () => seek(h.start - 1);
+    const to = jump.current ?? h.start - 1;
+    jump.current = null;
+    const f = () => seek(to);
     if (v.readyState >= 1) f(); else v.addEventListener("loadedmetadata", f, { once: true });
     setClip(null);
     return () => v.removeEventListener("loadedmetadata", f);
@@ -120,7 +122,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
              <button className="btn" title="Choose a part and save it as a video" onClick={() => { setWhole(false); setClip(h ? huntRange(h) : { a: time, b: Math.min(s.duration, time + 30) }); }}>Make a clip</button>
           )}
         </div>
-        <Timeline st={st} s={s} data={data} view={view} best={best} current={h?.id} video={video} clip={clip} onClip={setClip} onSeek={seek} onWatch={watch} onPick={(x) => (x.id === h?.id ? seek(x.start) : go(`recording/${sid}/${x.id}`))} />
+        <Timeline st={st} s={s} data={data} view={view} best={best} current={h?.id} video={video} clip={clip} onClip={setClip} onSeek={seek} onWatch={watch} onPick={(x, t) => { if (x.id === h?.id) return seek(t); jump.current = t; go(`recording/${sid}/${x.id}`); }} />
         <div className="under">
           <div className="seg" role="group" aria-label="Zoom"><button aria-pressed={!whole && !!h} disabled={!h} onClick={() => setWhole(false)}>This hunt</button><button aria-pressed={whole || !h} onClick={() => setWhole(true)}>Whole recording</button></div>
           <span className="dim">{clip ? "Drag the two handles to choose the clip. It is copied without losing quality." : "Space plays, arrows jump 5 s, comma and full stop step one frame."}</span>

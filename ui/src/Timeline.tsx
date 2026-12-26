@@ -13,7 +13,7 @@ const LEAD = 4;
 /** The scrubbing area: hunts, health and sound on one time axis. */
 export function Timeline({ st, s, data, view, best, current, video, clip, onClip, onSeek, onWatch, onPick }: {
   st: State; s: Session; data: Data | null; view: Range; best: Set<string>; current?: string; video: React.RefObject<HTMLVideoElement | null>;
-  clip: Range | null; onClip: (r: Range) => void; onSeek: (t: number) => void; onWatch: (t: number) => void; onPick: (h: Hunt) => void;
+  clip: Range | null; onClip: (r: Range) => void; onSeek: (t: number) => void; onWatch: (t: number) => void; onPick: (h: Hunt, t: number) => void;
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const head = useRef<HTMLDivElement>(null);
@@ -85,7 +85,8 @@ export function Timeline({ st, s, data, view, best, current, video, clip, onClip
             const x = Math.max(-4, X(h.start)), width = Math.max(5, Math.min(w + 8, X(h.end)) - x - 2);
             return (
               <button key={h.id} className={`block ${kindOf(h, best)}${current === h.id ? " current" : ""}`} style={{ left: x, width }} aria-label={h.clearMs ? clearText(h.clearMs) : outcomeText(h)}
-                onPointerDown={(e) => e.stopPropagation()} onClick={() => onPick(h)}
+                onPointerDown={(e) => { if (current !== h.id) e.stopPropagation(); /* the open hunt is part of the scrubbing area */ }}
+                onClick={(e) => { if (!e.detail) onPick(h, h.start); else if (current !== h.id) onPick(h, Math.max(h.start, at(e.clientX))); }}
                 onPointerEnter={(e) => { const r = e.currentTarget.getBoundingClientRect(); setTip({ h, x: Math.min(innerWidth, Math.max(0, e.clientX)), y: r.top }); }} onPointerLeave={() => setTip(null)}>
                 <BlockText st={st} h={h} width={width} size={13} />
               </button>
