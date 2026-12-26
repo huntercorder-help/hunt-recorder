@@ -153,7 +153,7 @@ func (a *App) State() State {
 	}
 	st.FreeBytes, _ = platform.FreeSpace(a.store.Root)
 	a.mu.Lock()
-	st.Update = a.update
+	st.Update = a.updateLocked()
 	st.Lang = a.useLanguage()
 	defer a.mu.Unlock()
 	st.Settings, st.OCR = a.set, a.ocr

@@ -123,6 +123,11 @@ export function questName(st: State, h: Hunt) {
   return tr(h.quest || h.outcome === "clear" ? "Unnamed quest" : "Unknown quest");
 }
 
+/** Why a version the player asked for is not installed yet, and what to do about it. */
+export const waitText = (u: State["update"]) => (u.wait === "build"
+  ? `Version ${u.version} has just been published and is still being prepared. It installs by itself in a few minutes. You can close this window or keep using the app.`
+  : `Version ${u.version} is ready. It installs by itself after you close the game and the app has finished its work.`);
+
 export type Ref = { s: Session; h: Hunt };
 
 /** Every clear of the same quest with the same weapon, oldest first. */

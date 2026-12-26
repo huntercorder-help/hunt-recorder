@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { api, useAppState, useRoute } from "./api";
 import { Toasts, useAct } from "./bits";
 import { Compare } from "./Compare";
-import { count, posText, sizeText } from "./format";
+import { count, posText, sizeText, waitText } from "./format";
 import { setLang } from "./i18n";
 import { Library, SavedVideos } from "./Library";
 import { Records } from "./Records";
@@ -47,10 +47,11 @@ function App() {
 
 function UpdateBanner({ st }: { st: State }) {
   const act = useAct(), u = st.update;
+  if (u.wait) return <div className="banner new">{waitText(u)}</div>;
   if (u.busy) return <div className="banner new">Installing version {u.version}. The window closes and opens again by itself.</div>;
   return (
     <div className="banner new">
-      {u.failed ? <>Version {u.version} was not installed. {u.failed} </> : <>{u.test ? `Test version ${u.version} is available. ` : `Hunt Recorder ${u.version} is available. `}{st.settings.autoUpdate ? "It installs by itself when you close this window. " : ""}</>}
+      {u.failed ? <>Version {u.version} was not installed. {u.failed} </> : <>{st.settings.autoUpdate ? `${u.test ? "Test version" : "Version"} ${u.version} installs by itself when you close this window. You do not have to update by hand. ` : u.test ? `Test version ${u.version} is available. ` : `Hunt Recorder ${u.version} is available. `}</>}
       <button className="link" onClick={() => act(() => api("POST", "update/install"))}>{u.failed ? "Try again" : "Install now"}</button>
     </div>
   );

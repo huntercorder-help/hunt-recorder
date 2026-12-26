@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { Confirm, useAct, useTell } from "./bits";
-import { sizeText, WEAPONS, weaponLabel } from "./format";
+import { sizeText, waitText, WEAPONS, weaponLabel } from "./format";
 import { ReportDialog } from "./Report";
 import type { Device, Settings as S, State } from "./types";
 
@@ -128,25 +128,44 @@ export function GameOnlyToggle({ st }: { st: State }) {
   return <Toggle label="Record only the game" on={st.settings.gameOnly} set={(gameOnly) => save({ gameOnly })}>Just the game&#39;s window and its own sound. Discord, music, notifications and other windows stay out. Needs Windows 11.</Toggle>;
 }
 
+/** What the button does, step by step, with the present step marked. */
+function UpdateSteps({ st }: { st: State }) {
+  const u = st.update, at = u.looking ? 0 : u.busy ? 2 : 1;
+  const steps = ["Look for a newer version", "Wait until it can be installed", "Download it, check it and install it", "This window closes and opens again with the new version"];
+  return (
+    <div className="steps-box" role="status">
+      <b>{u.looking ? "Looking for a newer version" : u.busy ? `Installing version ${u.version}` : `Version ${u.version} was found`}</b>
+      <ol>{steps.map((t, i) => (i === 1 && at !== 1 ? null : <li key={t} className={i < at ? "done" : i === at ? "now" : ""}>{t}</li>))}</ol>
+      <p>{u.wait ? waitText(u) : "You do not have to do anything. Your recordings and settings stay."}</p>
+    </div>
+  );
+}
+
 /** Where new versions come from is not shown: nobody has to know or enter it. */
 function UpdateRow({ st }: { st: State }) {
-  const save = useSave(st), act = useAct(), u = st.update, auto = st.settings.autoUpdate;
+  const save = useSave(st), act = useAct(), tell = useTell(), u = st.update, auto = st.settings.autoUpdate;
   const [ask, setAsk] = useState(false);
-  const help = u.busy ? `Installing version ${u.version}.`
-    : u.failed ? `Version ${u.version} was not installed. ${u.failed}`
+  const running = u.looking || u.busy || !!u.wait;
+  const help = u.failed ? `Version ${u.version} was not installed. ${u.failed}`
     : u.error ? u.error
     : u.version && u.version === st.settings.skipVersion ? `You went back from version ${u.version}. The next one installs as usual.`
     : u.version ? `Version ${u.version} is available.`
     : u.checked ? `You have the newest version, ${st.version}.` : "Checking";
+  const check = () => act(async () => {
+    await api("POST", "update/check");
+    const n = (await api<State>("GET", "state")).update;
+    if (n.checked && !n.version) tell(`You have the newest version, ${st.version}.`);
+  });
   return (
     <>
       <Toggle label="Install new versions by itself" on={auto} set={(autoUpdate) => save({ autoUpdate })}>Right after you open the app, or while its window is closed. Never while the game runs, or during a recording or analysis.</Toggle>
       <Toggle label="Get test versions first" on={st.settings.testVersions} set={(testVersions) => save({ testVersions })}>For the person who publishes this app. Everyone else gets a version only once it is no longer marked as a pre-release.</Toggle>
       {u.back && <Row label="Previous version" id="back" help="If a new version causes trouble. Your recordings and records stay."><button id="back" className="btn" disabled={u.busy} onClick={() => setAsk(true)}>{`Go back to ${u.back}`}</button></Row>}
       {ask && <Confirm title={`Go back to version ${u.back}?`} action="Go back" onClose={() => setAsk(false)} onYes={() => act(() => api("POST", "update/back"))} text={`The app restarts. Version ${st.version} is not installed again by itself, only a newer one.`} />}
-      <Row label="App updates" id="update" help={help}>
-        <button id="update" className="btn" disabled={u.busy} onClick={() => act(() => api("POST", "update/check"))}>Check for updates</button>
+      <Row label="App updates" id="update" help={running ? undefined : help}>
+        <button id="update" className="btn" disabled={running} onClick={check}>{u.looking ? "Checking" : u.busy ? "Installing" : u.wait ? "Waiting" : "Check for updates"}</button>
       </Row>
+      {running && <UpdateSteps st={st} />}
     </>
   );
 }

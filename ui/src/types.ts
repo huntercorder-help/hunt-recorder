@@ -31,7 +31,7 @@ export type State = {
   version: string; status: Status; settings: Settings; sessions: Session[]; quests: Quest[];
   tools: { ready: boolean; version: string; window: boolean; error: string };
   ocr: { checked: boolean; engine: string; ready: boolean; message: string };
-  update: { checked: boolean; version: string; url: string; error: string; need: "" | "tool" | "login"; busy: boolean; failed: string; test: boolean; back: string }; freeBytes: number; folder: string; autoStart: "off" | "on" | "blocked"; monsters: Monster[]; lang: string; languages: [string, string][]; encoderLabels: string[];
+  update: { checked: boolean; version: string; url: string; error: string; need: "" | "tool" | "login"; busy: boolean; looking: boolean; wait: "" | "build" | "busy"; failed: string; test: boolean; back: string }; freeBytes: number; folder: string; autoStart: "off" | "on" | "blocked"; monsters: Monster[]; lang: string; languages: [string, string][]; encoderLabels: string[];
 };
 export type Timeline = { t: number[]; health: number[]; motion: number[]; loud: number[] };
 export type Device = { id: string; name: string; default: boolean };

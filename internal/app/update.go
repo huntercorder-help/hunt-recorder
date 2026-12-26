@@ -36,11 +36,13 @@ type Update struct {
 	Version string `json:"version"` // newer version, or ""
 	URL     string `json:"url"`
 	Error   string `json:"error"`
-	Need    string `json:"need"`   // what the player has to do first: "tool", "login" or ""
-	Busy    bool   `json:"busy"`   // being downloaded or installed
-	Failed  string `json:"failed"` // why this version could not be installed
-	Test    bool   `json:"test"`   // published for trying out first
-	Back    string `json:"back"`   // the version before this one, if it can be returned to
+	Need    string `json:"need"`    // what the player has to do first: "tool", "login" or ""
+	Busy    bool   `json:"busy"`    // being downloaded or installed
+	Looking bool   `json:"looking"` // the player pressed the button and the answer is not there yet
+	Wait    string `json:"wait"`    // why a version the player asked for is not installed yet: "build", "busy" or ""
+	Failed  string `json:"failed"`  // why this version could not be installed
+	Test    bool   `json:"test"`    // published for trying out first
+	Back    string `json:"back"`    // the version before this one, if it can be returned to
 
 	file int64 // id of the download, 0 while GitHub is still building it
 	size int64
@@ -113,7 +115,7 @@ func (a *App) CheckUpdate() {
 	if !fresh {
 		u.Failed = a.update.Failed
 	}
-	u.Back = a.update.Back
+	u.Back, u.Looking = a.update.Back, a.update.Looking
 	a.update = u
 	a.mu.Unlock()
 	if fresh && !auto && u.Version != skip {
@@ -290,16 +292,63 @@ func (a *App) quietLocked() bool {
 	return a.game == nil && a.rec == nil && !a.starting && a.setup.Busy == "" && len(a.order) == 0 && a.clips.Load() == 0
 }
 
+// updateLocked is the update as the window shows it. a.mu must be held.
+func (a *App) updateLocked() Update {
+	u := a.update
+	if u.Wait = ""; a.wanted && u.Version != "" && !u.Busy && !u.Looking {
+		if u.file == 0 {
+			u.Wait = "build"
+		} else if !a.quietLocked() {
+			u.Wait = "busy"
+		}
+	}
+	return u
+}
+
+// UpdateNow is the button: look for a newer version and install it without any
+// further question. If that is not possible yet, it happens as soon as it is.
+func (a *App) UpdateNow() {
+	a.mu.Lock()
+	if a.update.Busy || a.update.Looking {
+		a.mu.Unlock()
+		return
+	}
+	a.update.Looking = true
+	a.mu.Unlock()
+	a.changed()
+	a.CheckUpdate()
+	a.mu.Lock()
+	a.update.Looking = false
+	u := a.update
+	a.wanted = a.set.AutoUpdate && u.Version != "" && u.Version != a.set.SkipVersion
+	if a.wanted {
+		a.update.Failed = ""
+	}
+	now := a.wanted && u.file != 0 && a.quietLocked()
+	a.mu.Unlock()
+	a.changed()
+	if now {
+		go a.InstallUpdate()
+	}
+}
+
+// lookAgain is how often to look for a version that GitHub is still building
+// while the player waits for it.
+const lookAgain = 90 * time.Second
+
 // watchUpdates looks for new versions at the start and every few hours, and
 // installs them once nobody would notice the restart: right after the start,
-// or while the window is closed.
+// or while the window is closed. One the player asked for does not wait for that.
 func (a *App) watchUpdates() {
 	began := time.Now()
 	next, delay := began, time.Duration(0)
 	t := time.NewTicker(3 * time.Second)
 	defer t.Stop()
 	for {
-		if !time.Now().Before(next) {
+		a.mu.Lock()
+		waiting := a.wanted && a.update.file == 0 && time.Since(a.looked) > lookAgain
+		a.mu.Unlock()
+		if waiting || !time.Now().Before(next) {
 			a.CheckUpdate()
 			a.mu.Lock()
 			u := a.update
@@ -313,7 +362,7 @@ func (a *App) watchUpdates() {
 		a.mu.Lock()
 		u := a.update
 		ok := a.set.AutoUpdate && u.Version != "" && u.Version != a.set.SkipVersion && u.file != 0 && u.Failed == "" && !u.Busy && a.quietLocked() &&
-			(len(a.subs) == 0 && time.Since(a.shown) > 20*time.Second || len(a.subs) > 0 && time.Since(began) < 40*time.Second)
+			(a.wanted || len(a.subs) == 0 && time.Since(a.shown) > 20*time.Second || len(a.subs) > 0 && time.Since(began) < 40*time.Second)
 		a.mu.Unlock()
 		if ok {
 			a.InstallUpdate()
@@ -362,6 +411,7 @@ func (a *App) InstallUpdate() error {
 	a.mu.Lock()
 	a.update.Busy = false
 	if err != nil && !errors.Is(err, errNotNow) {
+		a.wanted = false
 		a.update.Failed = err.Error()
 	}
 	a.mu.Unlock()
