@@ -28,9 +28,13 @@ If something goes wrong
   "Windows protected your PC" has "More info", then "Run anyway". For any other
   message, ask the person who gave you the app. Do not switch your protection
   off for it.
-- The test recording fails: update the graphics driver. If it still fails, set
-  "What to capture" to "Whole screen" in Settings.
-- No sound: in Settings, pick the headphones or speakers you actually use.
+- Nothing is recorded: go into the game. In full screen mode Windows minimises
+  it when you switch to another window. Borderless window mode avoids that.
+- The test recording fails: update the graphics driver. If it still fails, turn
+  "Record only the game" off in Settings and set "What to capture" to "Whole
+  screen".
+- No sound: turn "Record only the game" off in Settings, then pick the
+  headphones or speakers you actually use.
 - A quest name or time is wrong: open the hunt and correct it there.
 - A new version causes trouble: Settings, "Go back".
 - Anything else: Settings, "Report a problem" makes a short technical report
@@ -54,12 +58,17 @@ Good to know
   popup after the save key is a window of its own and can be turned off.
 - It records only the game's window and sound (Windows 11). Voice chat inside
   the game is part of that, so get the OK of the people you talk to there.
-- If you post videos, follow https://www.capcom.com/video-policy
+- If you post videos, follow https://www.capcom.com/video-policy: add something
+  of your own such as voice or captions, keep them free to watch, do not make
+  them look official, and post nothing unreleased.
+- Capcom warns about "external tools" in ranked time quests without saying what
+  counts. The most careful way is to quit this app before those.
 - Recordings are in Videos\Hunt Recorder. Settings, quest names and FFmpeg are
   in %LOCALAPPDATA%\HuntRecorder.
-- New versions install by themselves, never while the game runs. Settings shows
-  what to set up once for that, and can turn it off.
-- The app does not start with Windows. Open it before you play.
+- New versions install by themselves, never while the game runs. Settings can
+  turn that off.
+- Open the app before you play, or turn on "Open the app when Windows starts" in
+  Settings. It is off unless you do.
 - To remove the app, quit it from its icon next to the clock, then use Windows
   Settings, Apps, Hunt Recorder. If you unzipped it instead, delete this folder
   and the one above. Your recordings stay.
@@ -70,4 +79,5 @@ The zip of this app also holds the complete source code and a longer guide
 
 This is a fan-made tool. It is not made, approved or supported by Capcom, and
 it contains no game files, artwork or sounds. Monster Hunter Wilds is a
-trademark of Capcom. Software by others in this app is listed in LICENSES.txt.
+trademark of Capcom. The app is under the MIT licence
+(LICENSE.txt). Software by others in it is listed in LICENSES.txt.

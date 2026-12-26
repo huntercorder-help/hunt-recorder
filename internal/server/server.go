@@ -214,6 +214,14 @@ func (s *Server) routes() http.Handler {
 	do("POST /api/setup/install", func(r *http.Request) (any, error) { a.InstallTools(); return nil, nil })
 	do("POST /api/setup/test", func(r *http.Request) (any, error) { return nil, a.RunTest() })
 	do("POST /api/setup/language", func(r *http.Request) (any, error) { a.RecheckOCR(); return nil, nil })
+	do("PUT /api/autostart", func(r *http.Request) (any, error) {
+		in, err := body[struct{ On bool }](r)
+		if err != nil {
+			return nil, err
+		}
+		a.Log.Printf("start with Windows: %v", in.On)
+		return nil, platform.SetAutoStart(in.On)
+	})
 	do("POST /api/report/issue", func(r *http.Request) (any, error) {
 		in, err := body[struct{ What string }](r)
 		if err != nil {

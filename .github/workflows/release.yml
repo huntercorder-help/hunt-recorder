@@ -9,7 +9,7 @@ on:
     types: [published]
   push:
     branches: [main]
-    paths: ["tools/installer/**", ".github/workflows/release.yml"]
+    paths: ["tools/installer/**", "internal/platform/autostart*", ".github/workflows/release.yml"]
 
 permissions:
   contents: read
@@ -64,6 +64,9 @@ jobs:
         with:
           name: package
           path: out
+      - name: Try what only exists on Windows
+        shell: pwsh
+        run: go test ./internal/platform -run TestAutoStart -v
       - name: Build the installer and try it
         shell: pwsh
         run: |

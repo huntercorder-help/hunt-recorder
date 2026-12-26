@@ -513,5 +513,8 @@
 ["This is added to it, without your Windows user name. Report on GitHub opens your browser with the report filled in. Nothing is sent until you press Submit there. You need a free GitHub account, and anyone can read it. Without an account, copy the report and give it to the person who gave you this app.", "次の内容が、Windows のユーザー名を除いて追加されます。「GitHub で報告」を押すと、内容が入力された状態でブラウザーが開きます。そこで送信ボタンを押すまで何も送信されません。無料の GitHub アカウントが必要で、内容は誰でも読めます。アカウントがない場合は、レポートをコピーして、このアプリをくれた人に渡してください。", "以下內容會一併附上，不含你的 Windows 使用者名稱。按「在 GitHub 回報」會開啟瀏覽器並填好報告，在那裡按下送出前不會傳送任何內容。需要免費的 GitHub 帳號，而且任何人都能看到。若沒有帳號，請複製報告並交給提供此程式的人。"],
 ["Report on GitHub", "GitHub で報告", "在 GitHub 回報"],
 ["Your browser opens. Check the text there, then press Submit.", "ブラウザーが開きます。内容を確認してから送信してください。", "瀏覽器會開啟。請確認內容後再送出。"],
-["describe the problem first", "先に問題の内容を書いてください", "請先描述問題"]
+["describe the problem first", "先に問題の内容を書いてください", "請先描述問題"],
+["Open the app when Windows starts", "Windows の起動時にアプリを開く", "Windows 啟動時開啟程式"],
+["It waits next to the clock, without a window. If Windows Security warns about it, leave this off and open the app before you play.", "ウィンドウを開かず、時計の横で待機します。Windows セキュリティが警告した場合はオフのままにして、プレイ前にアプリを開いてください。", "不會開啟視窗，只在時鐘旁等待。若 Windows 安全性出現警告，請保持關閉，並在遊玩前自行開啟程式。"],
+["Windows has switched it off. Open Windows Settings, Apps, Startup to allow it.", "Windows 側でオフになっています。Windows の設定、アプリ、スタートアップで許可してください。", "Windows 已將其關閉。請到 Windows 設定、應用程式、啟動中允許。"]
 ]

@@ -72,6 +72,7 @@ export function Settings({ st }: { st: State }) {
         </Row>
       </Group>
       <Group title="Windows">
+        <Toggle label="Open the app when Windows starts" on={st.autoStart !== "off"} set={(On) => act(() => api("PUT", "autostart", { On }))}>{st.autoStart === "blocked" ? "Windows has switched it off. Open Windows Settings, Apps, Startup to allow it." : "It waits next to the clock, without a window. If Windows Security warns about it, leave this off and open the app before you play."}</Toggle>
         <UpdateRow st={st} />
         <Toggle label="Show notifications" on={s.notify} set={(notify) => save({ notify })} />
         <Row label="Also record these programs" id="extra" help="Program names such as Game.exe, separated by commas. Useful if a future beta test uses a different name."><input id="extra" value={extra} placeholder="None" onChange={(e) => setExtra(e.target.value)} onBlur={() => { const l = extra.split(",").map((x) => x.trim()).filter(Boolean); if (l.join() !== s.extraGames.join()) save({ extraGames: l }); }} /></Row>

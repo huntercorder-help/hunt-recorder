@@ -42,10 +42,12 @@ foreach ($lang in "en", "ja", "zh") {
   if ($after -ne $before) { throw "Something was added to Windows startup: $after" }
 
   Copy-Item "$dir\HuntRecorder.exe" "$dir\HuntRecorder.old.exe"   # as after an update
+  Set-ItemProperty $runKey "Hunt Recorder" "`"$dir\HuntRecorder.exe`" --background"   # as switched on in Settings
   Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
   # The uninstaller goes on in a copy of itself for a moment.
   for ($i = 0; $i -lt 30 -and (Test-Path $dir); $i++) { Start-Sleep -Seconds 1 }
   if (Test-Path $dir) { Get-ChildItem $dir; throw "Files were left after removing ($lang)" }
+  if ((Get-Item $runKey).Property -contains "Hunt Recorder") { throw "The entry in Windows startup was left ($lang)" }
   if (Test-Path $menu) { throw "The Start menu entry was left ($lang)" }
   if (-not (Test-Path "$data\settings.json")) { throw "The settings were removed without asking ($lang)" }
   Write-Host "Installed, ran and removed: $lang"

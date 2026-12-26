@@ -26,6 +26,10 @@ This program does not send recordings, results, settings or any other personal i
 
 A problem report is shown to the player first. **Report on GitHub** opens a filled-in issue in the browser, without folder names or the Windows user name. It is sent only if the player submits it there, and it is then public.
 
+## Changes to the PC
+
+The app starts with Windows only if the player turns on **Open the app when Windows starts** in Settings. It is off by default, and turning it off or uninstalling the app removes the entry.
+
 ## Removing the app
 
 Windows Settings, Apps, **Hunt Recorder**, Uninstall. The recordings stay.

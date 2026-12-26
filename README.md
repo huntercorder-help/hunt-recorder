@@ -12,7 +12,7 @@ Picture guides: [English](<docs/Guide English.pdf>), [日本語](<docs/Guide Jap
 2. Open it. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), record a five-second test, pick your weapon.
 
-The app never adds itself to Windows startup, so open it before you play. After that, leave it in the tray next to the clock and start the game. Recording begins and ends with the game. When you quit, the hunts are analysed and the app tells you about clears and new bests.
+Open the app before you play and leave it in the tray next to the clock. If you want Windows to open it for you, turn on **Open the app when Windows starts** in Settings; it is off unless you do. Then start the game. Recording begins and ends with it. When you quit, the hunts are analysed and the app tells you about clears and new bests.
 
 You need Windows 10 (2004 or later) or Windows 11, 64-bit. A graphics card with a video encoder (nearly every NVIDIA, AMD or Intel one from the last ten years) keeps the cost to the game low.
 
@@ -20,7 +20,7 @@ You need Windows 10 (2004 or later) or Windows 11, 64-bit. A graphics card with 
 
 | | How |
 |---|---|
-| Start, clear, failure | the large emblems the game shows |
+| Start | the large emblem the game shows |
 | Clear or failure | the emblem, or the stars on the result screen. A time alone proves nothing, because the game shows one after a failure too |
 | Clear time | the digits on the result screen, to the hundredth |
 | Quest name | Windows' own text recognition, then by how the name looks |
@@ -31,10 +31,13 @@ If something is wrong, open the hunt and choose **Correct result** or **Change q
 
 Tempered and arch-tempered monsters are recognised from the quest name, including the event quests against arch-tempered monsters, whose names do not say so. **Change quest or monster** on a hunt sets the monster, its strength and the quest level by hand.
 
+Quests that were restarted or left have no result and are not listed.
+
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 
 ## After a hunt
 
+- **Saved hunts.** Press Ctrl+Shift+F8 when the result is on screen. A few seconds later the hunt is its own video on the timeline and under **Saved videos**, while the game stays open. Its ending is added by itself once the result pages are over. **Save this hunt** does the same later.
 - **Run report.** Hits, time spent healing and time on low health, next to your best other clear of the same quest, and one thing to try next. It is worked out from the health gauge alone, so it cannot see attacks, positions or openings.
 - **Result picture.** An image of the result to paste into a chat. The app draws it itself; the paused moment of your video can be its background if you turn that on.
 - **Compare both runs.** Two clears of a quest side by side.
@@ -43,7 +46,7 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 
 - **Backup.** Settings, **Save a backup** puts times, quests, notes and graphs in one file, without the videos. **Restore a backup** adds what is missing and changes nothing that is there. The app also keeps the last five days by itself in `%LOCALAPPDATA%\HuntRecorder\backups`, which does not help if the drive fails.
 - **Going back.** The version before the current one is kept. Settings, **Go back** switches to it, and the version you left is not installed again by itself.
-
+- **Full screen.** Windows minimises a game in full screen mode when you switch to another window, and a minimised game gives no picture. Recording goes on when you return to it. In borderless window mode you can switch freely, and the popup is visible.
 - **Videos from other recorders work too,** for example MP4 clips exported from Steam's game recorder. Use **Import a video**. They are analysed the same way and stay where they are.
 - **Keep the HUD on.** Health is read from the gauge, and the result screen must be shown long enough to be seen (a second is enough).
 - **Quest names in Traditional Chinese** need Windows' text recognition for that language. It is there if 繁體中文 is one of your Windows languages. Otherwise add it under Settings, Time & language, Language & region. Without it you name each quest once and it is recognised from then on.
@@ -61,19 +64,26 @@ No tool can promise that an account is never suspended or that nobody ever compl
 
 **What the app looks at while you play:** the list of running program names, the size of the game's window, which game Steam says is running, and the picture and sound that Windows hands to any recorder. To get only the game's sound it gives Windows the number of the running program; it does not open the program.
 
-**What it never does:** open the game's program, read its memory or files, add code to it, draw inside it, press keys or buttons, touch its network traffic, or tell you anything about a hunt while it is running. Recordings are analysed after the game has closed. The one exception is a hunt you ask to save with the key: the app then reads the last minutes of its own video file to find where that hunt began and ended.
+**What it never does:** open the game's program, read its memory or files, get around its protection, add code to it, draw inside it, press keys or buttons, touch its network traffic, or help you during a hunt. Recordings are analysed after the game has closed. The one exception is a hunt you ask to save with the key: the app then reads its own video file, until the result pages are over, to find where that hunt began and ended. It shows the name and time only once the game has shown them.
 
 **The popup** after pressing the save key is a small window of its own in the corner of the screen. It takes no clicks and has no connection to the game, but it does stay on top of it for a few seconds. If you want nothing on top of the game, for example in ranked quests, turn off **Show a popup after pressing it** in Settings.
 
 **Your account**
 
-- Capcom suspends accounts for changed game data and for "cheating or external tools" in ranked time quests. It has not said what counts as an external tool. Recording is not mentioned, and Capcom's video policy allows PC capture.
+- Capcom suspends accounts for changed game data and for "cheating or external tools" in ranked time quests. It has not said what counts as an external tool, and does not mention recording. Nobody but Capcom can tell you that a program is allowed.
 - For ranked quests, the most careful way is not to run this app at all while you play: quit it from the tray, record with Steam's own game recorder, export the clip as MP4, and use **Import a video** afterwards. The analysis is the same.
 - Do not run mods or trainers. Accounts have been suspended for those. Tools that read the game's memory, such as damage meters, may well count as "external tools" too.
 
 **Videos**
 
-- Keeping recordings for yourself is the simplest case. If you post them, follow Capcom's video policy (https://www.capcom.com/video-policy): add something of your own such as voice or captions, do not sell them or put them behind a paywall, do not leak unreleased content, and do not make them look official.
+Keeping recordings for yourself is the simplest case. If you post them, follow [Capcom's video policy](https://www.capcom.com/video-policy), which can change at any time. As of December 2026, in short:
+
+- **Add something of your own,** such as voice, captions or explanation. Capcom names speedruns and Let's Plays as fine, but not raw footage without anything added, unless the platform itself is made for sharing footage. A saved hunt is raw footage until you add to it.
+- **Keep it free to watch.** Ads and partner programmes of platforms such as YouTube and Twitch are allowed. Selling videos or putting them behind a paywall is not.
+- **Do not make it look official,** and do not use Capcom's logos or artwork as your own.
+- **Nothing leaked or unreleased,** and be considerate with spoilers.
+- **Do not take the game apart,** for example by posting its music on its own. Some music belongs to others and can get a video flagged.
+- **No cheating tools** in what you show.
 - A beta test can have rules of its own. Check its page before you post footage from it.
 
 **Other people**
@@ -82,7 +92,7 @@ No tool can promise that an account is never suspended or that nobody ever compl
 
 **Passing the app on**
 
-- Keep `LICENSES.txt` with it, keep saying that it is fan-made, and do not put Capcom names, logos or artwork on it. Get legal advice before you charge money for it.
+- Keep `LICENSE.txt` and `LICENSES.txt` with it, keep saying that it is fan-made, and do not put Capcom names, logos or artwork on it. Get legal advice before you charge money for it.
 
 ## Keys
 
@@ -103,13 +113,14 @@ No tool can promise that an account is never suspended or that nobody ever compl
 ## If something goes wrong
 
 - **The FFmpeg download is blocked.** Download `ffmpeg-release-essentials.zip` from https://www.gyan.dev/ffmpeg/builds/ in your browser, copy `ffmpeg.exe` and `ffprobe.exe` from its `bin` folder next to `HuntRecorder.exe`, and start the app again.
-- **The test recording fails.** Update the graphics driver, then try **What to capture: Whole screen** in Settings.
-- **No sound.** Under Settings, Sound, pick the headphones or speakers you actually use. Some controllers show up as a sound device of their own.
+- **"The game shows no moving picture yet"**, or it is minimised. Go back into the game. Recording starts by itself.
+- **The test recording fails.** Update the graphics driver. If it still fails, turn **Record only the game** off in Settings and set **What to capture** to **Whole screen**.
+- **No sound.** Turn **Record only the game** off in Settings, then pick the headphones or speakers you actually use. Some controllers show up as a sound device of their own.
 - **"The recording folder cannot be written to."** Windows Security's *Controlled folder access* may be blocking it. Allow `HuntRecorder.exe` and `ffmpeg.exe` there, or choose another folder.
 - **Windows blocks the program.** It is not signed, so Windows does not know it. Do not switch your protection off for it. What to do depends on the message:
   - *"Windows protected your PC"*: choose **More info**, then **Run anyway**. If there is no such button, right-click the zip you downloaded, choose **Properties**, tick **Unblock**, and unzip it again.
   - *"Threat found"*, or the file disappears: this can be a false alarm, but do not restore the file on trust. Have it checked on virustotal.com, or build the program yourself as described below.
-  - *An alert right after an update*: do not allow it. Turn off **Install new versions by itself** in Settings and update by hand until it is cleared up.
+  - *An alert right after an update, or after turning on* **Open the app when Windows starts**: do not allow it. Turn that setting off again, and update by hand until it is cleared up.
   - *"Smart App Control blocked an app"*: it blocks every unsigned program Windows does not know, and has no exception for a single one. Turning it off lowers the protection of the whole PC, so that is your decision. With recent Windows 11 updates you can turn it on again afterwards.
   - *A firewall question*: not expected, because the app takes no connections from outside your PC. You can refuse it.
 - **Anything else.** Settings, **Report a problem** shows a short technical report without your Windows user name, to copy, save or open as a filled-in GitHub issue. Nothing is sent until you submit it there. Issues are public.
@@ -159,7 +170,7 @@ Monster Hunter and Monster Hunter Wilds are trademarks of Capcom. This is a fan-
 ## Publishing a new version
 
 1. Change `Version` in `internal/app/app.go`, run `go run ./tools/winres`, and push to `main`.
-2. Publish a release on GitHub with the tag `v` plus that version, for example `v1.2.0`.
+2. Publish a release on GitHub with the tag `v` plus that version, for example `v1.7.0`.
 
 GitHub then builds the program (`.github/workflows/release.yml`) and attaches `HuntRecorder.zip`, which installed copies pick up, and a few minutes later `HuntRecorder-Setup.exe` for new players. The installer is made with Inno Setup on a Windows machine at GitHub, which also installs and removes it once in each language.
 

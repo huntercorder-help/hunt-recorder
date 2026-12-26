@@ -142,3 +142,18 @@ func Popup(title, text string)                      { fmt.Printf("POPUP %s | %s\
 // UILanguage is the language of the system.
 func UILanguage() string { return os.Getenv("WR_LANG") }
 func QuitTray()          { close(quit) }
+
+func AutoStart() AutoStartState {
+	if b, err := os.ReadFile(filepath.Join(DataDir(), "autostart")); err == nil {
+		return AutoStartState(b)
+	}
+	return AutoStartOff
+}
+
+func SetAutoStart(on bool) error {
+	f := filepath.Join(DataDir(), "autostart")
+	if on {
+		return os.WriteFile(f, []byte(AutoStartOn), 0o600)
+	}
+	return os.RemoveAll(f)
+}

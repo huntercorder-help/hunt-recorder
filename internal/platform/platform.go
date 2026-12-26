@@ -20,6 +20,15 @@ type Window struct {
 }
 
 // TrayState is what the tray icon shows.
+// AutoStartState says whether Windows opens the app after sign-in.
+type AutoStartState string
+
+const (
+	AutoStartOff     AutoStartState = "off"
+	AutoStartOn      AutoStartState = "on"
+	AutoStartBlocked AutoStartState = "blocked" // switched on here, but off in Windows' own list
+)
+
 type TrayState struct {
 	Recording bool
 	Paused    bool

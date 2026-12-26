@@ -1,6 +1,7 @@
 ﻿; The installer for Hunt Recorder, made with Inno Setup (https://jrsoftware.org).
 ; It copies the app into the player's own profile, so it needs no administrator
-; rights, and adds a Start menu entry. It never adds the app to Windows startup.
+; rights, and adds a Start menu entry. It never adds the app to Windows startup;
+; the player can switch that on in Settings, and the uninstaller removes it again.
 ; Called from build.ps1, with the unpacked HuntRecorder.zip in ..\..\out\HuntRecorder.
 
 #define Name "Hunt Recorder"
@@ -74,6 +75,10 @@ Source: "{#Package}\Read me.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\Guide English.pdf"; DestDir: "{app}"; DestName: "Guide.pdf"; Languages: en; Flags: ignoreversion
 Source: "{#Package}\Guide Japanese.pdf"; DestDir: "{app}"; DestName: "Guide.pdf"; Languages: ja; Flags: ignoreversion
 Source: "{#Package}\Guide Traditional Chinese.pdf"; DestDir: "{app}"; DestName: "Guide.pdf"; Languages: zh; Flags: ignoreversion
+
+[Registry]
+; Creates nothing. Only makes sure that the entry from Settings goes with the app.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Hunt Recorder"; Flags: dontcreatekey uninsdeletevalue
 
 [Icons]
 Name: "{userprograms}\{#Name}"; Filename: "{app}\HuntRecorder.exe"

@@ -49,20 +49,21 @@ type Job struct {
 
 // State is everything the interface needs.
 type State struct {
-	Version   string             `json:"version"`
-	Status    Status             `json:"status"`
-	Settings  library.Settings   `json:"settings"`
-	Sessions  []*library.Session `json:"sessions"`
-	Quests    []QuestView        `json:"quests"`
-	Tools     ToolsView          `json:"tools"`
-	OCR       OCRState           `json:"ocr"`
-	FreeBytes uint64             `json:"freeBytes"`
-	Folder    string             `json:"folder"`
-	Monsters  []monsters.Monster `json:"monsters"`
-	Languages [][2]string        `json:"languages"`
-	Lang      string             `json:"lang"` // what the app is shown in
-	Encoders  []string           `json:"encoderLabels"`
-	Update    Update             `json:"update"`
+	Version   string                  `json:"version"`
+	Status    Status                  `json:"status"`
+	Settings  library.Settings        `json:"settings"`
+	Sessions  []*library.Session      `json:"sessions"`
+	Quests    []QuestView             `json:"quests"`
+	Tools     ToolsView               `json:"tools"`
+	OCR       OCRState                `json:"ocr"`
+	FreeBytes uint64                  `json:"freeBytes"`
+	Folder    string                  `json:"folder"`
+	Monsters  []monsters.Monster      `json:"monsters"`
+	AutoStart platform.AutoStartState `json:"autoStart"`
+	Languages [][2]string             `json:"languages"`
+	Lang      string                  `json:"lang"` // what the app is shown in
+	Encoders  []string                `json:"encoderLabels"`
+	Update    Update                  `json:"update"`
 }
 
 // QuestView is a quest without its fingerprints.
@@ -128,7 +129,7 @@ func (a *App) Status() Status {
 
 // State returns everything.
 func (a *App) State() State {
-	st := State{Version: Version, Status: a.Status(), Sessions: a.store.All(), Monsters: monsters.List, Quests: []QuestView{}, Folder: a.store.Root}
+	st := State{Version: Version, Status: a.Status(), Sessions: a.store.All(), Monsters: monsters.List, Quests: []QuestView{}, Folder: a.store.Root, AutoStart: platform.AutoStart()}
 	for _, s := range st.Sessions {
 		for i := range s.Hunts {
 			s.Hunts[i].Sig.Bits = nil // only the app itself needs these
