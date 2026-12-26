@@ -477,7 +477,7 @@ func unpack(b []byte, size int64, hash string) (map[string][]byte, error) {
 	files := map[string][]byte{}
 	for _, f := range z.File {
 		name := path.Base(f.Name)
-		if name != programFile && name != "LICENSES.txt" && name != "Read me.txt" || strings.Count(f.Name, "/") > 1 {
+		if name != programFile && name != "LICENSES.txt" && name != "LICENSE.txt" && name != "Read me.txt" || strings.Count(f.Name, "/") > 1 {
 			continue
 		}
 		r, err := f.Open()
@@ -516,7 +516,7 @@ func stage(ctx context.Context, exe, version string, files map[string][]byte) (s
 		os.Remove(fresh)
 		return "", fmt.Errorf("The package holds version %q instead of %s, so this one stays.", got, version)
 	}
-	for _, n := range []string{"LICENSES.txt", "Read me.txt"} {
+	for _, n := range []string{"LICENSES.txt", "LICENSE.txt", "Read me.txt"} {
 		if len(files[n]) > 0 {
 			if err := os.WriteFile(filepath.Join(dir, n), files[n], 0o644); err != nil {
 				os.Remove(fresh)

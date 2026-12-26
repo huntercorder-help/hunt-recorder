@@ -1,21 +1,33 @@
-MIT License
+Hunt Recorder licence
 
-Copyright (c) 2026 Hunt Recorder contributors
+Copyright (c) 2026 the author of Hunt Recorder. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You may, free of charge:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+  1. use Hunt Recorder on your own computers, and
+  2. pass on exact, unchanged copies of it, as long as you ask no money for
+     them and keep this file and LICENSES.txt with them.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+You may not, without written permission from the author given beforehand:
+
+  1. modify Hunt Recorder or its source code,
+  2. pass on a modified version, or a program that contains parts of it,
+  3. sell it, or
+  4. present it as your own work.
+
+The source code can be viewed so that anybody can check what the program does.
+Being able to see it is not permission to change or reuse it.
+
+These rules apply to version 1.8.3 and later. Earlier versions keep the terms
+they were published with.
+
+Software by others that Hunt Recorder contains or downloads stays under its own
+licence and is not restricted by this one. It is listed in LICENSES.txt. Rights
+that the law or the terms of a website give you, and that cannot be taken away,
+are not affected.
+
+HUNT RECORDER IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. AS FAR AS THE LAW ALLOWS, THE AUTHOR IS NOT LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM IT OR ITS USE.
+
+This is a fan-made tool. It is not made, approved or supported by Capcom.

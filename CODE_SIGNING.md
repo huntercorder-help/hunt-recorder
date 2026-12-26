@@ -1,21 +1,19 @@
 # Code signing policy
 
-**Status:** releases are not signed yet. The project intends to apply to SignPath Foundation. Once it is accepted, this will apply to every release:
+**Status:** releases are not signed, so Windows may show a warning before the first start. Download the app only from the releases of this project.
 
-> Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+## How releases are made
 
-## What is signed
-
-Only `HuntRecorder.exe` and `HuntRecorder-Setup.exe`, both built from the source in this repository by GitHub Actions (`.github/workflows/release.yml`). Nothing built on a private computer is signed. FFmpeg is not part of the download and is not signed by this project.
+`HuntRecorder.exe` and `HuntRecorder-Setup.exe` are built from the source in this repository by GitHub Actions (`.github/workflows/release.yml`), never on a private computer. If releases are signed one day, only these two files will be. FFmpeg is not part of the download.
 
 ## Who does what
 
 | Role | Who |
 |---|---|
 | Authors and reviewers | [kkwok0915-a11y](https://github.com/kkwok0915-a11y) |
-| Approver of every signed release | [kkwok0915-a11y](https://github.com/kkwok0915-a11y) |
+| Approver of every release | [kkwok0915-a11y](https://github.com/kkwok0915-a11y) |
 
-Changes from anyone else come in as pull requests and are reviewed before they are merged. Everyone with a role uses two-factor sign-in for GitHub and SignPath. Every release is approved by hand.
+Nobody else can change the project. Every release is approved by hand.
 
 ## Privacy
 

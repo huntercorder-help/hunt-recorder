@@ -100,9 +100,8 @@ Watching your recordings yourself is fine. For anything you post, [Capcom's vide
 
 ### Passing the app on
 
-- Keep `LICENSE.txt` and `LICENSES.txt` with it, and keep saying that it is fan-made.
-- Do not put Capcom names, logos or artwork on it.
-- Get legal advice before you charge money for it.
+- Pass on the app exactly as it is, for free, with `LICENSE.txt` and `LICENSES.txt`.
+- Do not change it, put Capcom names, logos or artwork on it, or ask money for it.
 
 ## Keys
 
@@ -142,9 +141,9 @@ Watching your recordings yourself is fine. For anything you post, [Capcom's vide
 - Settings, quest names, log, FFmpeg: `%LOCALAPPDATA%\HuntRecorder`
 - To remove the app: quit it from the tray, then Windows Settings, Apps, **Hunt Recorder**, Uninstall. It asks whether the settings should go too, and never touches recordings or clips. If you used the zip, delete its folder and `%LOCALAPPDATA%\HuntRecorder`.
 
-## Building it yourself
+## Building it from the source
 
-This folder is the complete source, and the interface in it is already built. With Go 1.23 or later (https://go.dev/dl) one command makes the program, run in this folder:
+The source is here so that you can check what the app does and that the download matches it. The [licence](LICENSE) does not allow changing it without permission. The interface is already built. With Go 1.23 or later (https://go.dev/dl) one command makes the program, run in this folder:
 
 ```
 go build -trimpath -ldflags "-H windowsgui" -o HuntRecorder.exe .
@@ -152,7 +151,7 @@ go build -trimpath -ldflags "-H windowsgui" -o HuntRecorder.exe .
 
 On macOS or Linux, put `GOOS=windows GOARCH=amd64` in front of it. A program you build on your own PC does not carry the "downloaded from the internet" mark, so SmartScreen does not ask about it.
 
-If you change the interface, you also need Node.js 20 or later:
+For the interface, the author also needs Node.js 20 or later:
 
 ```
 cd ui
@@ -161,11 +160,11 @@ npm run build
 cd ..
 ```
 
-If you change the icon or the version number, run `go run ./tools/winres` before building. `go test ./...` runs the tests that need no game footage.
+After a change to the icon or the version number, run `go run ./tools/winres` before building. `go test ./...` runs the tests that need no game footage.
 
 ## Code signing policy
 
-Releases are not signed yet. See the [code signing policy](CODE_SIGNING.md) for who builds and approves them, and for what is planned.
+Releases are not signed yet. See the [code signing policy](CODE_SIGNING.md) for who builds and approves them.
 
 ## Privacy
 
@@ -173,7 +172,7 @@ There is no account, no upload and no tracking. The app goes online to download 
 
 ## Licences
 
-The app's own code is under the [MIT licence](LICENSE). It contains React (MIT), the Go runtime (BSD) and the Fira Sans typeface (SIL Open Font License). FFmpeg is a separate program under the GPL and is downloaded from its Windows distributor, not included here. Details are in `LICENSES.txt`.
+You may use the app for free and pass on unchanged copies. You may not modify it, or share modified versions, without written permission from the author. The full terms are in the [licence](LICENSE); they apply to version 1.8.3 and later. The source can be viewed so that anybody can check what the app does. It contains React (MIT), the Go runtime (BSD) and the Fira Sans typeface (SIL Open Font License). FFmpeg is a separate program under the GPL and is downloaded from its Windows distributor, not included here. Details are in `LICENSES.txt`.
 
 Monster Hunter and Monster Hunter Wilds are trademarks of Capcom. This is a fan-made tool. It is not made, approved or supported by Capcom, and it contains no game files, artwork or sounds.
 
