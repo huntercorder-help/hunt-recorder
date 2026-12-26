@@ -25,7 +25,8 @@ You need Windows 10 (2004 or later) or Windows 11, 64-bit. A graphics card with 
 | Clear time | the digits on the result screen, to the hundredth |
 | Quest name | Windows' own text recognition, then by how the name looks |
 | Faints, stars, party size | the result screen |
-| Hits taken | drops in your health gauge |
+| When you fainted | the empty health gauge, and the message the game shows |
+| Hits taken | drops in your health gauge, measured 12 times a second around each hit |
 
 If something is wrong, open the hunt and choose **Correct result** or **Change quest or monster**. A corrected quest name is remembered for every later hunt.
 
@@ -39,6 +40,7 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 
 - **Saved hunts.** Press Ctrl+Shift+F8 when the result is on screen. A few seconds later the hunt is its own video on the timeline and under **Saved videos**, while the game stays open. Its ending is added by itself once the result pages are over. **Save this hunt** does the same later.
 - **How you fainted.** Every faint is marked on the timeline, and so is the moment a monster is defeated. The hunt lists the hits that led to each faint, with a button that plays the last seconds before it and one that saves them as a clip. It comes from the health gauge and from the message the game shows; it cannot tell which attack hit you.
+- **Moving around in a hunt.** Click or drag on the hunt bar to go to any point. A click on a skull plays from 4 seconds before that faint, a click on the flag from 4 seconds before the monster was defeated, and a click on a hit in the list from 2 seconds before it.
 - **Run report.** Hits, time spent healing and time on low health, next to your best other clear of the same quest, and one thing to try next. It is worked out from the health gauge alone, so it cannot see attacks, positions or openings.
 - **Result picture.** An image of the result to paste into a chat. The app draws it itself; the paused moment of your video can be its background if you turn that on.
 - **Compare both runs.** Two clears of a quest side by side.
