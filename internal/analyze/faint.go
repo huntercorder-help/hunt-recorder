@@ -155,7 +155,13 @@ func goneAt(r []reading) (at, long float64, ok bool) {
 		}
 		rest := len(g) - i
 		if n >= 2 && n*10 >= rest*7 && first*10 >= min(rest, 6)*7 {
-			return g[i].t, g[len(g)-1].t - g[i].t, true
+			at := g[i].t
+			for _, x := range g[i:] { // a red flash just before the end
+				if x.level > noHealth && x.t < g[i].t+0.6 {
+					at = x.t + lookEvery
+				}
+			}
+			return at, g[len(g)-1].t - at, true
 		}
 	}
 	return 0, 0, false

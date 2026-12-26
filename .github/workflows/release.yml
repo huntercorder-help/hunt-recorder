@@ -9,7 +9,7 @@ on:
     types: [published]
   push:
     branches: [main]
-    paths: ["tools/installer/**", "internal/platform/autostart*", ".github/workflows/release.yml"]
+    paths: ["tools/installer/**", "internal/platform/*_windows*", ".github/workflows/release.yml"]
 
 permissions:
   contents: read
@@ -66,7 +66,9 @@ jobs:
           path: out
       - name: Try what only exists on Windows
         shell: pwsh
-        run: go test ./internal/platform -run TestAutoStart -v
+        env:
+          WR_DESKTOP: "1"
+        run: go test ./internal/platform -run "TestAutoStart|TestOwnWindow" -v
       - name: Build the installer and try it
         shell: pwsh
         run: |

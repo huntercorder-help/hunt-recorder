@@ -42,6 +42,7 @@ var (
 	pMonitorFromWindow        = user32.NewProc("MonitorFromWindow")
 	pShowWindow               = user32.NewProc("ShowWindow")
 	pSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
+	pFindWindowExW            = user32.NewProc("FindWindowExW")
 	pAllowSetForeground       = user32.NewProc("AllowSetForegroundWindow")
 	pSetDpiAwareness          = user32.NewProc("SetProcessDpiAwarenessContext")
 
@@ -466,8 +467,35 @@ func browser() (string, bool) {
 	return "", false
 }
 
-// uiWindow finds the app's own window if it is open.
+// uiProfile is the folder in which the browser keeps the data of the app's own
+// window. The player's browser uses another one.
+var uiProfile struct {
+	sync.Mutex
+	dir string
+}
+
+// uiBrowser is the browser process that runs with the app's own folder, or 0.
+// Chrome and Edge keep a hidden window for each folder in use, which has the
+// folder as its name.
+func uiBrowser() (pid uint32) {
+	uiProfile.Lock()
+	dir := uiProfile.dir
+	uiProfile.Unlock()
+	if dir == "" {
+		dir = filepath.Join(DataDir(), "window")
+	}
+	messageOnly := ^uintptr(2) // HWND_MESSAGE, -3
+	h, _, _ := pFindWindowExW.Call(messageOnly, 0, uintptr(unsafe.Pointer(wstr("Chrome_MessageWindow"))), uintptr(unsafe.Pointer(wstr(dir))))
+	if h != 0 {
+		pGetWindowThreadProcessID.Call(h, uintptr(unsafe.Pointer(&pid)))
+	}
+	return
+}
+
+// uiWindow finds the app's own window if it is open. The title alone does not
+// tell: a page in the player's browser may be called Hunt Recorder as well.
 func uiWindow() (found uintptr) {
+	own := uiBrowser()
 	enumWindows(func(h uintptr) bool {
 		if !isTrue(pIsWindowVisible, h) {
 			return true
@@ -478,11 +506,18 @@ func uiWindow() (found uintptr) {
 			return true
 		}
 		pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&txt[0])), 256)
-		if strings.HasPrefix(syscall.UTF16ToString(txt[:]), "Hunt Recorder") {
-			found = h
-			return false
+		title := syscall.UTF16ToString(txt[:])
+		if own != 0 {
+			var pid uint32
+			pGetWindowThreadProcessID.Call(h, uintptr(unsafe.Pointer(&pid)))
+			if pid != own || !strings.HasPrefix(title, "Hunt Recorder") {
+				return true
+			}
+		} else if title != "Hunt Recorder" && title != "Hunt Recorder, recording" {
+			return true // tabs have the name of the browser behind their title
 		}
-		return true
+		found = h
+		return false
 	})
 	return
 }
@@ -508,24 +543,34 @@ func UIWindow() Window {
 
 // OpenUI shows the app window, or brings it forward if it is already open.
 func OpenUI(url, profile string) error {
+	uiProfile.Lock()
+	uiProfile.dir = profile
+	uiProfile.Unlock()
 	return ui.open(time.Now(), uiWindow, func(h uintptr) {
 		if isTrue(pIsIconic, h) {
 			pShowWindow.Call(h, 9) // restore
 		}
 		pSetForegroundWindow.Call(h)
-	}, func() error { return launchUI(url, profile) })
+	}, func() error {
+		err := launchUI(url, profile)
+		if err == nil {
+			go ui.again(uiWindow, func() { launchUI(url, profile) })
+		}
+		return err
+	})
 }
 
 var ui opener
 
-// CloseUI closes the app's own window and waits for it to go.
+// CloseUI closes the app's own window and waits for it and its browser to go. A
+// browser that is still on its way out would swallow the next window.
 func CloseUI() {
-	for i := 0; i < 30; i++ {
+	for i := 0; i < 50; i++ {
 		h := uiWindow()
-		if h == 0 {
+		if h == 0 && uiBrowser() == 0 {
 			return
 		}
-		if i == 0 {
+		if i == 0 && h != 0 {
 			pPostMessageW.Call(h, 0x0010, 0, 0) // WM_CLOSE
 		}
 		time.Sleep(100 * time.Millisecond)

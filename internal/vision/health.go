@@ -114,10 +114,11 @@ func ReadHealth(m *RGB) (g Gauge, ok bool) {
 	if folded(green, rowOf, rowHealth, false) {
 		return Gauge{Level: 1, Folded: true}, true
 	}
-	line, rowL := lifts(m, 3, split, wave, 90)
+	line, rowL := lifts(m, 8, split, wave, 90) // the signs of effects reach down to row 7
 	n := run(line, rowL, hpCol(hpStart))
 	yellow, rowY := lifts(m, split, m.H, gold, 120)
-	stamina := folded(yellow, rowY, rowStamina, false) || run(yellow, rowY, hpCol(0.13)) > 72
+	stamina := folded(yellow, rowY, rowStamina, false) || run(yellow, rowY, hpCol(0.13)) > 72 ||
+		run(yellow, rowY, hpCol(0.22)) > 72 || run(yellow, rowY, hpCol(0.30)) > 72 // it starts dim
 	if n < 40 && folded(green, rowOf, rowHealth, true) {
 		return Gauge{Level: 1, Folded: true}, true
 	}

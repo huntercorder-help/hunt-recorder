@@ -32,3 +32,14 @@ func (o *opener) open(now time.Time, find func() uintptr, show func(uintptr), la
 	}
 	return err
 }
+
+// again starts the window a second time if it does not appear.
+func (o *opener) again(find func() uintptr, launch func()) {
+	for i := 0; i < 14; i++ {
+		time.Sleep(openingTime / 20)
+		if find() != 0 {
+			return
+		}
+	}
+	launch()
+}

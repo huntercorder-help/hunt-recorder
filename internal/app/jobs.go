@@ -287,7 +287,8 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 // be on screen for more than a moment, and going back to camp is no failure.
 // 3: quests given up are listed as such. 4: health is read in all its colours,
 // faints are found, and a red monster is not taken for the frame of a failure.
-const huntRules = 4
+// 5: every hit is measured in a close look.
+const huntRules = 5
 
 // doubtful tells whether a recording was analysed with older rules, so that it is
 // worth doing again. What the player corrected stays.

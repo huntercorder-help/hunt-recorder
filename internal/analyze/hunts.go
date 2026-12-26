@@ -89,6 +89,9 @@ func Run(ctx context.Context, t *ffmpeg.Tools, file string, m ffmpeg.Media, prog
 		markFaints(s, h[i].Down)
 		h[i].Hits, h[i].HealthSeen = FindHits(s, h[i].Start, h[i].End)
 		lastHits(s, &h[i])
+		if err := refine(ctx, t, file, m, &h[i]); err != nil {
+			return nil, err
+		}
 		if h[i].Outcome == Unfinished {
 			continue
 		}
