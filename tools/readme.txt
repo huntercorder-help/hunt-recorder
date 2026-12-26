@@ -1,4 +1,4 @@
-Hunt Recorder 1.6.6
+Hunt Recorder 1.6.7
 
 Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
 video: quest, clear time, faints, hits taken and personal bests.
@@ -34,7 +34,8 @@ If something goes wrong
 - A quest name or time is wrong: open the hunt and correct it there.
 - A new version causes trouble: Settings, "Go back".
 - Anything else: Settings, "Report a problem" makes a short technical report
-  that you can give to whoever is helping you. Nothing is sent by itself.
+  that you can copy, or open as a filled-in issue on GitHub. Nothing is sent
+  until you submit it there.
 
 
 Keep a hunt you are happy with

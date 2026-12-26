@@ -112,7 +112,7 @@ No tool can promise that an account is never suspended or that nobody ever compl
   - *An alert right after an update*: do not allow it. Turn off **Install new versions by itself** in Settings and update by hand until it is cleared up.
   - *"Smart App Control blocked an app"*: it blocks every unsigned program Windows does not know, and has no exception for a single one. Turning it off lowers the protection of the whole PC, so that is your decision. With recent Windows 11 updates you can turn it on again afterwards.
   - *A firewall question*: not expected, because the app takes no connections from outside your PC. You can refuse it.
-- **Anything else.** Settings, **Report a problem** shows a short technical report without your Windows user name, to copy or save. Nothing is sent by itself.
+- **Anything else.** Settings, **Report a problem** shows a short technical report without your Windows user name, to copy, save or open as a filled-in GitHub issue. Nothing is sent until you submit it there. Issues are public.
 
 ## Where things are
 

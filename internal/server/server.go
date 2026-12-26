@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"huntrecorder/internal/analyze"
@@ -37,6 +38,7 @@ type Server struct {
 	token string
 	addr  string
 	Show  func()
+	links sync.Map // long addresses waiting for the browser
 }
 
 const cookie = "wr_key"
@@ -77,6 +79,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
+		if id, ok := strings.CutPrefix(r.URL.Path, "/out/"); ok && r.Method == http.MethodGet {
+			s.out(w, r, id)
+			return
+		}
 		if k := r.URL.Query().Get("key"); r.URL.Path == "/" && k != "" && s.ok(k) {
 			http.SetCookie(w, &http.Cookie{Name: cookie, Value: s.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 			http.Redirect(w, r, "/", http.StatusFound)
@@ -91,6 +97,32 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self'; frame-ancestors 'none'")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// leave opens a long address in the player's usual browser. Windows cuts long
+// ones short, so the browser gets a short one that leads there for a minute.
+func (s *Server) leave(to string) error {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return err
+	}
+	id := hex.EncodeToString(b)
+	s.links.Store(id, to)
+	time.AfterFunc(time.Minute, func() { s.links.Delete(id) })
+	return platform.OpenLink("http://" + s.addr + "/out/" + id)
+}
+
+// out is the one thing a browser without the app's key can ask for. It only
+// leads to an address the app has just made itself.
+func (s *Server) out(w http.ResponseWriter, r *http.Request, id string) {
+	to, ok := s.links.Load(id)
+	if !ok {
+		http.Error(w, "This link is no longer valid. Press the button in Hunt Recorder again.", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, to.(string), http.StatusFound)
 }
 
 type handler func(r *http.Request) (any, error)
@@ -182,6 +214,16 @@ func (s *Server) routes() http.Handler {
 	do("POST /api/setup/install", func(r *http.Request) (any, error) { a.InstallTools(); return nil, nil })
 	do("POST /api/setup/test", func(r *http.Request) (any, error) { return nil, a.RunTest() })
 	do("POST /api/setup/language", func(r *http.Request) (any, error) { a.RecheckOCR(); return nil, nil })
+	do("POST /api/report/issue", func(r *http.Request) (any, error) {
+		in, err := body[struct{ What string }](r)
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(in.What) == "" {
+			return nil, errors.New("describe the problem first")
+		}
+		return nil, s.leave(a.IssueURL(in.What))
+	})
 	do("GET /api/diagnostics", func(r *http.Request) (any, error) { return map[string]string{"text": a.Diagnostics()}, nil })
 	do("POST /api/pick", func(r *http.Request) (any, error) {
 		in, err := body[struct{ Kind string }](r)

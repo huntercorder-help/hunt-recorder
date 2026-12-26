@@ -450,7 +450,6 @@
 ["Describe it and add a short technical report, without your Windows user name. You see everything before you pass it on.", "内容を書いて、短い技術レポートを付けられます。Windows のユーザー名は含みません。渡す前にすべて確認できます。", "描述問題並附上簡短的技術報告，不含你的 Windows 使用者名稱。交出前可看到全部內容。"],
 ["What happened?", "何が起きましたか？", "發生了什麼事？"],
 ["What did you do, what did you expect, and what happened instead?", "何をして、どうなるはずで、実際にはどうなりましたか？", "你做了什麼、預期會如何、實際發生了什麼？"],
-["This is added to it. Your Windows user name is taken out. Nothing is sent by itself: copy the report or save it, and give it to the person who gave you this app.", "次の内容が追加されます。Windows のユーザー名は取り除いてあります。自動で送信されることはありません。レポートをコピーまたは保存して、このアプリをくれた人に渡してください。", "以下內容會一併附上，並已移除你的 Windows 使用者名稱。程式不會自動傳送任何內容：請複製或儲存報告，交給提供此程式的人。"],
 ["Save as a file", "ファイルとして保存", "存成檔案"],
 ["Backup of your records", "記録のバックアップ", "備份紀錄"],
 ["Times, quests, notes and graphs in one file, without the videos. Keep it on another drive or in the cloud, in case this PC breaks.", "タイム、クエスト、メモ、グラフを 1 つのファイルにまとめます。動画は含みません。PC の故障に備えて、別のドライブやクラウドに保管してください。", "將時間、任務、備註和圖表存成一個檔案，不含影片。請存放在其他磁碟或雲端，以防這台電腦故障。"],
@@ -510,5 +509,9 @@
 ["{0} is minimised. Recording starts when you go back to it.", "{0} は最小化されています。ゲームに戻ると録画を開始します。", "{0} 已最小化。回到遊戲後就會開始錄影。"],
 ["App updates", "アプリの更新", "程式更新"],
 ["Check for updates", "更新を確認", "檢查更新"],
-["You have the newest version, {0}.", "最新バージョン {0} を使用しています。", "你使用的是最新版本 {0}。"]
+["You have the newest version, {0}.", "最新バージョン {0} を使用しています。", "你使用的是最新版本 {0}。"],
+["This is added to it, without your Windows user name. Report on GitHub opens your browser with the report filled in. Nothing is sent until you press Submit there. You need a free GitHub account, and anyone can read it. Without an account, copy the report and give it to the person who gave you this app.", "次の内容が、Windows のユーザー名を除いて追加されます。「GitHub で報告」を押すと、内容が入力された状態でブラウザーが開きます。そこで送信ボタンを押すまで何も送信されません。無料の GitHub アカウントが必要で、内容は誰でも読めます。アカウントがない場合は、レポートをコピーして、このアプリをくれた人に渡してください。", "以下內容會一併附上，不含你的 Windows 使用者名稱。按「在 GitHub 回報」會開啟瀏覽器並填好報告，在那裡按下送出前不會傳送任何內容。需要免費的 GitHub 帳號，而且任何人都能看到。若沒有帳號，請複製報告並交給提供此程式的人。"],
+["Report on GitHub", "GitHub で報告", "在 GitHub 回報"],
+["Your browser opens. Check the text there, then press Submit.", "ブラウザーが開きます。内容を確認してから送信してください。", "瀏覽器會開啟。請確認內容後再送出。"],
+["describe the problem first", "先に問題の内容を書いてください", "請先描述問題"]
 ]
