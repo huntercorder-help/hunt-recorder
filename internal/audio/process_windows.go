@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
+
+	"huntrecorder/internal/winlib"
 )
 
 // Recording one program's sound uses the Windows feature made for it ("process
@@ -17,8 +19,7 @@ import (
 // number of the program and does the rest; the program itself is not opened.
 
 var (
-	modmmdevapi           = syscall.NewLazyDLL("mmdevapi.dll")
-	procActivateAudio     = modmmdevapi.NewProc("ActivateAudioInterfaceAsync")
+	procActivateAudio     = winlib.New("mmdevapi.dll", "ActivateAudioInterfaceAsync")
 	procCreateEvent       = modkernel32.NewProc("CreateEventW")
 	iidIUnknown           = guid{0, 0, 0, [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
 	iidIAgileObject       = guid{0x94EA2B94, 0xE9CC, 0x49E0, [8]byte{0xC0, 0xFF, 0xEE, 0x64, 0xCA, 0x8F, 0x5B, 0x90}}

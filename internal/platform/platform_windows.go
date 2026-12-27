@@ -21,6 +21,7 @@ import (
 	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/i18n"
 	"huntrecorder/internal/recorder"
+	"huntrecorder/internal/winlib"
 )
 
 var (
@@ -29,7 +30,6 @@ var (
 	shell32  = syscall.NewLazyDLL("shell32.dll")
 	ole32    = syscall.NewLazyDLL("ole32.dll")
 	ntdll    = syscall.NewLazyDLL("ntdll.dll")
-	dxgi     = syscall.NewLazyDLL("dxgi.dll")
 
 	pEnumWindows              = user32.NewProc("EnumWindows")
 	pIsWindowVisible          = user32.NewProc("IsWindowVisible")
@@ -62,7 +62,7 @@ var (
 	pCoTaskMemFree    = ole32.NewProc("CoTaskMemFree")
 
 	pRtlGetVersion      = ntdll.NewProc("RtlGetVersion")
-	pCreateDXGIFactory1 = dxgi.NewProc("CreateDXGIFactory1")
+	pCreateDXGIFactory1 = winlib.New("dxgi.dll", "CreateDXGIFactory1")
 )
 
 type guid struct {
@@ -604,14 +604,20 @@ func Alert(title, text string) {
 }
 
 // OpenFolder shows a folder in Explorer.
-func OpenFolder(dir string) error { return shellOpen(dir) }
+//
+// The backslash at the end keeps Windows from starting a program that has the
+// folder's name and lies next to it.
+func OpenFolder(dir string) error { return shellOpen(strings.TrimRight(dir, `\/`) + `\`) }
 
 // OpenLink shows a web page in the player's browser.
 func OpenLink(url string) error { return shellOpen(url) }
 
 // Reveal shows a file selected in Explorer.
 func Reveal(path string) error {
-	cmd := exec.Command("explorer.exe")
+	if strings.Contains(path, `"`) { // no real file has one, and it would end the name early
+		return errors.New("this is not the name of a file")
+	}
+	cmd := exec.Command(filepath.Join(winlib.Windows(), "explorer.exe"))
 	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + path + `"`}
 	if err := cmd.Start(); err != nil {
 		return err

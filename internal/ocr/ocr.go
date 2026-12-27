@@ -22,6 +22,7 @@ import (
 
 	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/vision"
+	"huntrecorder/internal/winlib"
 )
 
 // Languages the game can be set to that quest names are read in.
@@ -211,7 +212,7 @@ type winReply struct {
 // runWindows starts Windows PowerShell, which can reach the recogniser that
 // ships with Windows 10 and 11. With no files it only reports languages.
 func runWindows(ctx context.Context, code string, files []string) (*winReply, error) {
-	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", windowsScript)
+	cmd := exec.CommandContext(ctx, winlib.System(`WindowsPowerShell\v1.0\powershell.exe`), "-NoProfile", "-NonInteractive", "-Command", windowsScript)
 	ffmpeg.Prepare(cmd, true)
 	// "|" cannot occur in a Windows file name.
 	cmd.Env = append(os.Environ(), "WR_LANG="+code, "WR_FILES="+strings.Join(files, "|"))

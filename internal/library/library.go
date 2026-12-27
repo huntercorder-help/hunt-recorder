@@ -134,8 +134,9 @@ type Quest struct {
 // Store is the whole library.
 type Store struct {
 	mu       sync.RWMutex
-	Root     string // where recordings go
-	data     string // settings and the quest book
+	Root     string   // where recordings go
+	roots    []string // Root and the folders used before
+	data     string   // settings and the quest book
 	sessions map[string]*Session
 	quests   []*Quest
 }
@@ -147,7 +148,7 @@ func Open(root string, older []string, data string) (*Store, error) {
 			return nil, fmt.Errorf("cannot use the folder %s: %w", d, err)
 		}
 	}
-	s := &Store{Root: root, data: data, sessions: map[string]*Session{}}
+	s := &Store{Root: root, roots: append([]string{root}, older...), data: data, sessions: map[string]*Session{}}
 	book := filepath.Join(data, "quests.json")
 	if err := readJSON(book, &s.quests); err != nil && !errors.Is(err, os.ErrNotExist) {
 		// Damaged, for example by a power cut. Set it aside instead of not starting.
@@ -204,10 +205,52 @@ func (s *Store) scan(root string) {
 			}
 		}
 		x.Dir = filepath.Dir(f)
+		s.contain(&x, root)
 		if s.sessions[x.ID] == nil {
 			s.sessions[x.ID] = &x
 		}
 	}
+}
+
+// OwnClip tells whether a file lies where this app puts saved videos.
+func (s *Store) OwnClip(file string) bool {
+	for _, r := range s.roots {
+		if strings.EqualFold(filepath.Dir(filepath.Clean(file)), filepath.Join(r, "Clips")) {
+			return true
+		}
+	}
+	return false
+}
+
+// contain keeps the notes of a recording from leading the app to delete files
+// outside its own folders, since a folder may come from somebody else. An
+// imported video may be anywhere, but the app never deletes or changes those.
+func (s *Store) contain(x *Session, root string) {
+	if x.Source != "imported" && x.File != "" && !plainName(x.File) {
+		x.File = "recording.mkv"
+	}
+	for i := range x.Clips {
+		c := &x.Clips[i]
+		if s.OwnClip(c.File) {
+			continue
+		}
+		// If the whole folder was moved, the video is now next to it. A video that
+		// is marked as replaced would be cleared away without asking, so not here.
+		if n := baseName(c.File); plainName(n) {
+			if f := filepath.Join(root, "Clips", n); fileExists(f) {
+				c.File, c.Old, c.Part = f, false, false
+			}
+		}
+	}
+}
+
+func fileExists(f string) bool { st, err := os.Stat(f); return err == nil && !st.IsDir() }
+
+// baseName is the last part of a path, whichever way its slashes lean.
+func baseName(p string) string { return p[strings.LastIndexAny(p, `/\`)+1:] }
+
+func plainName(n string) bool {
+	return n != "" && n != "." && n != ".." && !strings.ContainsAny(n, `/\:"`)
 }
 
 // rebuild makes a new entry for a recording whose notes are missing or damaged.

@@ -139,7 +139,7 @@ func fetch(ctx context.Context, p, accept string, limit int64) ([]byte, error) {
 	}
 	req.Header.Set("User-Agent", "HuntRecorder/"+Version)
 	req.Header.Set("Accept", accept)
-	res, err := http.DefaultClient.Do(req)
+	res, err := ffmpeg.Web.Do(req)
 	if err != nil {
 		return nil, errors.New("GitHub could not be reached.")
 	}

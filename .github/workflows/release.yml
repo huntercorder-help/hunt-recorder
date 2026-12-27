@@ -2,6 +2,7 @@
 # attaches HuntRecorder.zip and HuntRecorder-Setup.exe to it. Copies of the app
 # that are already installed pick the new version up from the zip.
 # A change to the installer is built and tried out as well, but goes nowhere.
+# The parts from outside are named by their exact content, so nobody can swap them.
 name: Build the release
 
 on:
@@ -9,7 +10,7 @@ on:
     types: [published]
   push:
     branches: [main]
-    paths: ["tools/installer/**", "internal/platform/*_windows*", ".github/workflows/release.yml"]
+    paths: ["tools/installer/**", "internal/platform/*_windows*", "internal/winlib/**", ".github/workflows/release.yml"]
 
 permissions:
   contents: read
@@ -20,10 +21,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.event.release.tag_name || github.sha }}
-      - uses: actions/setup-go@v6
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version: "1.27.x"
           cache: false
@@ -45,7 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" out/HuntRecorder.zip --clobber --repo "$GITHUB_REPOSITORY"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: package
           path: out/HuntRecorder.zip
@@ -57,10 +59,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.event.release.tag_name || github.sha }}
-      - uses: actions/download-artifact@v7
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: package
           path: out
@@ -68,7 +71,10 @@ jobs:
         shell: pwsh
         env:
           WR_DESKTOP: "1"
-        run: go test ./internal/platform -run "TestAutoStart|TestOwnWindow" -v
+        run: |
+          go test ./internal/platform -run "TestAutoStart|TestOwnWindow" -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test ./internal/winlib ./internal/library ./internal/app -run "TestSystemLibrary|TestBackup|TestForeignNotes|TestClipFolders|TestClearFolder|TestImportedStays" -v
       - name: Build the installer and try it
         shell: pwsh
         run: |

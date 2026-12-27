@@ -449,7 +449,7 @@ func (a *App) Delete(id string) error {
 func (a *App) remove(s *library.Session, forGood bool) error {
 	id, drop := s.ID, platform.Recycle
 	if forGood {
-		drop = os.RemoveAll
+		drop = clearFolder
 	}
 	if s.Dir == "" || filepath.Clean(s.Dir) == filepath.Clean(a.store.Root) {
 		return errors.New("this recording has no folder of its own")
@@ -549,6 +549,9 @@ func (a *App) sweep() {
 				if !o.Old {
 					continue
 				}
+				if !a.store.OwnClip(o.File) {
+					continue
+				}
 				if err := removeFile(o.File); err != nil && !errors.Is(err, os.ErrNotExist) {
 					left = true
 					continue
@@ -556,7 +559,7 @@ func (a *App) sweep() {
 				a.store.Update(s.ID, func(x *library.Session) error {
 					replaceClips(x, []library.Clip{o}, library.Clip{})
 					for i := range x.Clips {
-						if c := &x.Clips[i]; c.Name == o.Name+" (2)" && os.Rename(c.File, o.File) == nil {
+						if c := &x.Clips[i]; c.Name == o.Name+" (2)" && a.store.OwnClip(c.File) && os.Rename(c.File, o.File) == nil {
 							c.File, c.Name = o.File, o.Name
 						}
 					}
@@ -599,6 +602,9 @@ func (a *App) writeClip(name string, olds []library.Clip, write func(out string)
 		return nil, fmt.Errorf("the video could not be made: %w", err)
 	}
 	for _, o := range olds {
+		if !a.store.OwnClip(o.File) {
+			continue
+		}
 		// A virus scanner may hold a new file for a moment.
 		for try := 0; try < 6; try++ {
 			if err := removeFile(o.File); err == nil || errors.Is(err, os.ErrNotExist) {

@@ -136,6 +136,18 @@ func Probe(ctx context.Context, ff, probe string) (*Tools, error) {
 // stallTime is how long a download may stand still before it is given up.
 var stallTime = 45 * time.Second
 
+// Web fetches files over an encrypted connection and does not follow a server
+// that sends it on to one that is not.
+var Web = &http.Client{CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("too many redirects")
+	}
+	if via[0].URL.Scheme == "https" && r.URL.Scheme != "https" {
+		return errors.New("the server led to an address without encryption")
+	}
+	return nil
+}}
+
 // DownloadURL is the Windows build linked from ffmpeg.org's download page.
 var DownloadURL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 
@@ -161,7 +173,7 @@ func Install(ctx context.Context, binDir string, progress func(done, total int64
 	defer stalled.Stop()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, DownloadURL, nil)
 	req.Header.Set("User-Agent", "HuntRecorder/1.0")
-	res, err := http.DefaultClient.Do(req)
+	res, err := Web.Do(req)
 	if err != nil {
 		return fmt.Errorf("The download did not start. Try again in a few minutes. (%w)", err)
 	}
@@ -230,7 +242,7 @@ func fetchSum(ctx context.Context, url string) (string, error) {
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	req.Header.Set("User-Agent", "HuntRecorder/1.0")
-	res, err := http.DefaultClient.Do(req)
+	res, err := Web.Do(req)
 	if err != nil {
 		return "", err
 	}

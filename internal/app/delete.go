@@ -16,7 +16,9 @@ func (a *App) DeleteClip(file string) error {
 		if !slices.ContainsFunc(s.Clips, func(c library.Clip) bool { return c.File == file }) {
 			continue
 		}
-		if _, err := os.Stat(file); err == nil {
+		if !a.store.OwnClip(file) {
+			a.Log.Printf("%s is not in a folder of this app, so only the entry goes", file)
+		} else if _, err := os.Stat(file); err == nil {
 			if err := platform.Recycle(file); err != nil {
 				return err
 			}

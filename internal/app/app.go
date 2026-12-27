@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -25,7 +26,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.8.6"
+const Version = "1.8.7"
 
 // App is the running program.
 type App struct {
@@ -224,6 +225,15 @@ func (a *App) recover() {
 		}
 		switch s.State {
 		case library.StateRecording:
+			if s.Source == "imported" { // the app closed just as it was added; the video is the player's own
+				if s.File == "" {
+					a.store.Forget(s.ID)
+					clearFolder(s.Dir)
+				} else {
+					a.Enqueue(s.ID, false)
+				}
+				continue
+			}
 			a.Log.Printf("recovering %s", s.Dir)
 			a.finish(s.ID, "This recording was cut short and has been repaired.", false)
 		case library.StateAnalysing:
@@ -689,9 +699,34 @@ func (a *App) repair(t *ffmpeg.Tools, video string) error {
 // discard removes a session folder the app itself just made and has no use for.
 func (a *App) discard(s *library.Session) {
 	a.store.Forget(s.ID)
-	if s.Source == "recorded" && s.Dir != "" && strings.HasPrefix(s.Dir, a.store.Root) {
-		os.RemoveAll(s.Dir)
+	if s.Source == "recorded" && strings.EqualFold(filepath.Dir(filepath.Clean(s.Dir)), filepath.Clean(a.store.Root)) {
+		clearFolder(s.Dir)
 	}
+}
+
+var ownPicture = regexp.MustCompile(`^(result|name|scan)\d+\.png$`)
+
+// clearFolder deletes for good what the app keeps in a recording's folder, and
+// the folder if nothing else is in it. A file that is not the app's own stays.
+func clearFolder(dir string) error {
+	if dir == "" {
+		return nil
+	}
+	for _, n := range []string{"recording.mkv", "recording.fixed.mkv", "look.mkv", "look.png", "timeline.json", "timeline.json.tmp", "session.json.tmp", "session.json"} {
+		if err := os.Remove(filepath.Join(dir, n)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	pics := filepath.Join(dir, "pictures")
+	list, _ := os.ReadDir(pics)
+	for _, f := range list {
+		if ownPicture.MatchString(f.Name()) {
+			os.Remove(filepath.Join(pics, f.Name()))
+		}
+	}
+	os.Remove(pics)
+	os.Remove(dir)
+	return nil
 }
 
 // Bookmark marks the current moment.
