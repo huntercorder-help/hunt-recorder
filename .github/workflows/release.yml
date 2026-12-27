@@ -10,7 +10,7 @@ on:
     types: [published]
   push:
     branches: [main]
-    paths: ["tools/installer/**", "internal/platform/*_windows*", "internal/winlib/**", ".github/workflows/release.yml"]
+    paths: ["tools/installer/**", "internal/platform/*_windows*", "internal/winlib/**", "internal/app/foreign_test.go", ".github/workflows/release.yml"]
 
 permissions:
   contents: read

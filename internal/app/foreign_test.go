@@ -31,7 +31,7 @@ func testApp(t *testing.T, root string, older []string) *App {
 		t.Fatal(err)
 	}
 	a := &App{store: st, subs: map[chan string]struct{}{}, jobs: map[string]*job{}}
-	a.Log = OpenLog(filepath.Join(t.TempDir(), "app.log"))
+	a.Log = &Logger{}
 	a.ctx, a.quit = context.WithCancel(context.Background())
 	t.Cleanup(a.quit)
 	return a
