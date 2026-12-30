@@ -37,6 +37,14 @@ type Mark struct {
 	Save  bool    `json:"save,omitempty"` // the hunt here is still to be saved as its own video
 }
 
+// FinishSave clears a pending save while preserving labels edited during export.
+func (m *Mark) FinishSave() {
+	if m.Save && m.Label == "Save this hunt" {
+		m.Label = "Saved as a video"
+	}
+	m.Save = false
+}
+
 // Hunt is one attempt at a quest, as stored and shown.
 type Hunt struct {
 	ID       string           `json:"id"`

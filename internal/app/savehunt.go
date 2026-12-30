@@ -185,7 +185,7 @@ func (a *App) saveMarked(id string) {
 		}
 		a.store.Update(id, func(x *library.Session) error {
 			if i < len(x.Marks) && x.Marks[i].T == m.T {
-				x.Marks[i].Save, x.Marks[i].Label = false, "Saved as a video"
+				x.Marks[i].FinishSave()
 			}
 			return nil
 		})

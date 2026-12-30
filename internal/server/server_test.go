@@ -6,8 +6,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"huntrecorder/internal/app"
+	"huntrecorder/internal/library"
 )
 
 // Only the app's own window may talk to the app: not a web page, not a name
@@ -92,4 +94,49 @@ func (endless) Read(b []byte) (int, error) {
 		b[i] = '['
 	}
 	return len(b), nil
+}
+
+// A review window may hold an old list while a hotkey or another window edits it.
+func TestEditBookmarks(t *testing.T) {
+	t.Setenv("WR_HOME", t.TempDir())
+	a, err := app.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := a.Store().New("wilds", "Wilds", "recorded", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = a.Store().Update(session.ID, func(s *library.Session) error {
+		s.Duration = 20
+		s.Marks = []library.Mark{{T: 10, Label: "Save this hunt", Save: true}}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := (&Server{app: a}).routes()
+	base := "/api/sessions/" + session.ID + "/marks"
+	request := func(method, suffix, payload string, want int) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(method, base+suffix, strings.NewReader(payload)))
+		if w.Code != want {
+			t.Fatalf("%s %s: %d %s", method, suffix, w.Code, w.Body.String())
+		}
+	}
+	request("POST", "", `{"t":3.25}`, 200)
+	request("POST", "", `{"t":3.25}`, 200)
+	request("POST", "", `{"t":21}`, 400)
+	request("PATCH", "/0", `{"t":10,"previous":"Save this hunt","label":"  Opening  "}`, 200)
+	request("PATCH", "/0", `{"t":10,"previous":"Save this hunt","label":"stale"}`, 400)
+	request("PATCH", "/0", `{"t":10,"previous":"Opening"}`, 400)
+	got, _ := a.Store().Get(session.ID)
+	if len(got.Marks) != 2 || got.Marks[0] != (library.Mark{T: 10, Label: "Opening", Save: true}) || got.Marks[1].T != 3.25 {
+		t.Fatalf("bookmarks after edits: %+v", got.Marks)
+	}
+	got.Marks[0].FinishSave()
+	if got.Marks[0].Label != "Opening" || got.Marks[0].Save {
+		t.Errorf("bookmark after export: %+v", got.Marks[0])
+	}
 }

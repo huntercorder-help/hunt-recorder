@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { Clock, Confirm, Dialog, useAct, useTell } from "./bits";
-import { beastName, bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponLabel, weaponName, starsOf } from "./format";
+import { bookmarkLabel, beastName, bestIds, clearsLike, clearText, count, gapText, lengthText, monsterName, otherMonster, posText, questName, questOf, sizeText, timeText, dayIn, WEAPONS, weaponLabel, weaponName, starsOf } from "./format";
 import { ResultPicture } from "./ResultPicture";
 import { RunReport } from "./RunReport";
 import { kindOf, resultText } from "./Tape";
@@ -22,6 +22,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
   const [whole, setWhole] = useState(false);
   const [clip, setClip] = useState<Range | null>(null);
   const [saving, setSaving] = useState(false);
+  const [edit, setEdit] = useState<{ index: number; t: number; previous: string; label: string } | null>(null);
   const [broken, setBroken] = useState(false);
   const h = s?.hunts.find((x) => x.id === hid) ?? (hid ? undefined : s?.hunts.find((x) => x.outcome === "clear") ?? s?.hunts[0]);
 
@@ -49,9 +50,8 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
   };
   const addMark = useCallback(() => {
     if (!s || !video.current) return;
-    const marks = [...s.marks, { t: video.current.currentTime, label: "" }].sort((a, b) => a.t - b.t);
-    act(() => api("PUT", `sessions/${sid}/marks`, marks), "Bookmark added");
-    s.marks = marks;
+    const t = video.current.currentTime;
+    act(() => api("POST", `sessions/${sid}/marks`, { t }), "Bookmark added");
   }, [s, sid]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -130,6 +130,30 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
       </div>
       <aside className="side">
         {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} data={data} video={video} onSeek={seek} onWatch={watch} onClip={(r) => { setWhole(false); setClip(r); seek(r.a); }} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
+        {s.marks.length > 0 && <details className="others">
+          <summary>Bookmarks</summary>
+          {s.marks.map((mark, index) => ({ mark, index })).sort((a, b) => a.mark.t - b.mark.t).map(({ mark, index }) => (
+            <div className="bookmark-row" key={index}>
+              <button className="link" disabled={s.videoGone || broken} onClick={() => {
+                if (mark.t < view.a || mark.t > view.b) setWhole(true);
+                seek(mark.t);
+              }}>{posText(mark.t)}</button>
+              <span translate="no">{bookmarkLabel(mark.label)}</span>
+              <button className="btn" onClick={() => setEdit({ index, t: mark.t, previous: mark.label, label: mark.label })}>Edit label</button>
+            </div>
+          ))}
+        </details>}
+        {edit && <Dialog title="Edit label" onClose={() => setEdit(null)}>
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            const { index, ...changes } = edit;
+            const saved = await act(() => api("PATCH", `sessions/${sid}/marks/${index}`, changes));
+            if (saved) setEdit(null);
+          }}>
+            <label>Bookmark label <input autoFocus maxLength={100} value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} /></label>
+            <div className="row"><button type="submit" className="btn main">Save</button><button type="button" className="btn" onClick={() => setEdit(null)}>Cancel</button></div>
+          </form>
+        </Dialog>}
         <section className="others">
           <h2>{count(s.hunts.length, "try", "tries")} in this recording</h2>
           <p className="dim small">{s.gameName}, {dayIn(new Date(s.began))} {timeText(new Date(s.began))}, {s.width}&times;{s.height}</p>
