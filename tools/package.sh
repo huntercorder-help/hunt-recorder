@@ -8,5 +8,5 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H windowsg
 sed 's/\r$//; s/$/\r/' tools/readme.txt > "out/HuntRecorder/Read me.txt"
 cp LICENSES.txt docs/*.pdf out/HuntRecorder/
 cp LICENSE out/HuntRecorder/LICENSE.txt
-tar --exclude=./out --exclude=node_modules --exclude=./.git --exclude='*.exe' --exclude=./docs -cf - . | tar -C out/HuntRecorder/source -xf -
+tar --exclude=./out --exclude=node_modules --exclude=.vercel --exclude='.env*' --exclude=./.git --exclude='*.exe' --exclude=./docs -cf - . | tar -C out/HuntRecorder/source -xf -
 cd out && zip -qr HuntRecorder.zip HuntRecorder

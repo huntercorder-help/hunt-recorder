@@ -1,0 +1,11 @@
+{
+  "name": "hunt-recorder-usage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test usage.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
+  }
+}

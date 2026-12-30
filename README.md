@@ -183,7 +183,7 @@ Releases are not signed yet. See the [code signing policy](CODE_SIGNING.md) for 
 
 ## Privacy
 
-There is no account, no upload and no tracking. The app goes online to download FFmpeg once and to ask GitHub for a newer version. Details are in the [code signing policy](CODE_SIGNING.md#privacy). Its window talks to the program over a private address that only works on your own PC.
+Hunt Recorder works without an account. **Settings → Privacy → Share recorded hunt activity** is off by default. If you enable it, newly detected hunts in your own recordings contribute to a private count of active installations over the latest 30 UTC dates. The app sends a random installation ID and the hunt date. Your recordings, quest names and results stay on your PC. Other network features include the FFmpeg download and GitHub update checks. Details are in the [code signing policy](CODE_SIGNING.md#privacy). Its window talks to the program over a private address that only works on your own PC.
 
 ## Licences
 

@@ -56,6 +56,9 @@ export function Settings({ st }: { st: State }) {
         <Toggle label="Find the hunts in new recordings" on={s.analyse} set={(analyse) => save({ analyse })}>Reads the finished video after the game has closed. Turn it off to use the app as a plain recorder.</Toggle>
         {s.analyse && <Row label="Weapon for new hunts" id="weapon"><select id="weapon" value={s.weapon} onChange={(e) => save({ weapon: e.target.value })}><option value="">Not set</option>{WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st, id)}</option>)}</select></Row>}
       </Group>
+      <Group title="Privacy">
+        <Toggle label="Share recorded hunt activity" on={st.shareHuntActivity} set={enabled => act(() => api("PUT", "settings/hunt-activity", { enabled }))}>Help count installations that recorded a hunt in the past 30 days. After you opt in, the app sends a random installation ID and a UTC date when it finds a hunt in a new recording. You can turn this off at any time.</Toggle>
+      </Group>
       <Group title="Hotkeys">
         <p className="dim">To change a key, click it and press the new one. Backspace turns it off.</p>
         <Row label="Save this hunt as a video" id="k0" help="Press it once the result is on screen. The video is on the timeline a few seconds later, while the game stays open, and its ending is added by itself."><HotkeyInput id="k0" value={s.hotSave} set={(hotSave) => save({ hotSave })} /></Row>

@@ -1,4 +1,7 @@
 [
+["Privacy", "プライバシー", "隱私權"],
+["Share recorded hunt activity", "狩猟を録画した日を共有する", "分享錄製狩獵的活動日期"],
+["Help count installations that recorded a hunt in the past 30 days. After you opt in, the app sends a random installation ID and a UTC date when it finds a hunt in a new recording. You can turn this off at any time.", "過去30日間に狩猟を録画したインストール数の集計に協力します。有効にすると、新しい録画から狩猟が見つかった際に、ランダムなインストールIDとUTCの日付を送信します。いつでも無効にできます。", "協助統計過去 30 天內曾錄製狩獵的安裝數。啟用後，程式在新的錄影中偵測到狩獵時，會傳送隨機產生的安裝識別碼和 UTC 日期。你可以隨時關閉。"],
 ["Search quests", "クエストを検索", "搜尋任務"],
 ["Quest title or monster", "クエスト名またはモンスター名", "任務名稱或魔物名稱"],
 ["Choose a quest", "クエストを選択", "選擇任務"],

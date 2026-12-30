@@ -34,6 +34,7 @@ export type Challenge = {
   attempts: { at: string; session?: string; hunt?: string; outcome: Outcome | "reset"; clearMs?: number; faints: number; met: boolean }[];
 };
 export type State = {
+  shareHuntActivity: boolean;
   challenge: Challenge | null;
   version: string; status: Status; settings: Settings; sessions: Session[]; quests: Quest[];
   tools: { ready: boolean; version: string; window: boolean; error: string };

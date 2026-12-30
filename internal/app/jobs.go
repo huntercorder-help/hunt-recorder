@@ -273,6 +273,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	if err != nil {
 		return err
 	}
+	a.noteHuntActivity(done)
 	a.Log.Printf("analysed %s: %d hunts in %.1f s", s.ID, len(hunts), time.Since(began).Seconds())
 	if first && s.Source == "recorded" {
 		a.announce(done)

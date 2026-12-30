@@ -205,6 +205,13 @@ func (s *Server) routes() http.Handler {
 		}
 		return nil, a.UpdateSettings(in)
 	})
+	do("PUT /api/settings/hunt-activity", func(r *http.Request) (any, error) {
+		in, err := body[struct{ Enabled *bool }](r)
+		if err != nil || in.Enabled == nil {
+			return nil, errors.New("choose whether to share hunt activity")
+		}
+		return nil, a.SetUsage(*in.Enabled)
+	})
 	do("POST /api/settings/reset", func(r *http.Request) (any, error) { return nil, a.ResetSettings() })
 	do("POST /api/update/check", func(r *http.Request) (any, error) { a.UpdateNow(); return nil, nil })
 	do("POST /api/update/back", func(r *http.Request) (any, error) { return nil, a.GoBack() })
