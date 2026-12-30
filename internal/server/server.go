@@ -276,6 +276,54 @@ func (s *Server) routes() http.Handler {
 		a.Enqueue(r.PathValue("id"), true)
 		return nil, nil
 	})
+	do("POST /api/sessions/{id}/marks", func(r *http.Request) (any, error) {
+		in, err := body[struct {
+			T     *float64
+			Label string
+		}](r)
+		if err != nil {
+			return nil, err
+		}
+		_, err = a.Store().Update(r.PathValue("id"), func(x *library.Session) error {
+			if in.T == nil || *in.T < 0 || *in.T > x.Duration {
+				return errors.New("Invalid bookmark time")
+			}
+			label := strings.TrimSpace(in.Label)
+			for _, m := range x.Marks {
+				if m.T == *in.T && m.Label == label {
+					return nil
+				}
+			}
+			x.Marks = append(x.Marks, library.Mark{T: *in.T, Label: label})
+			return nil
+		})
+		return nil, err
+	})
+	do("PATCH /api/sessions/{id}/marks/{index}", func(r *http.Request) (any, error) {
+		index, err := strconv.Atoi(r.PathValue("index"))
+		if err != nil {
+			return nil, err
+		}
+		in, err := body[struct {
+			T        *float64
+			Previous *string
+			Label    *string
+		}](r)
+		if err != nil {
+			return nil, err
+		}
+		_, err = a.Store().Update(r.PathValue("id"), func(x *library.Session) error {
+			if in.T == nil || in.Previous == nil || in.Label == nil {
+				return errors.New("the request could not be understood")
+			}
+			if index < 0 || index >= len(x.Marks) || x.Marks[index].T != *in.T || x.Marks[index].Label != *in.Previous {
+				return errors.New("Bookmark changed. Reopen it and try again.")
+			}
+			x.Marks[index].Label = strings.TrimSpace(*in.Label)
+			return nil
+		})
+		return nil, err
+	})
 	do("PUT /api/sessions/{id}/marks", func(r *http.Request) (any, error) {
 		in, err := body[[]library.Mark](r)
 		if err != nil {

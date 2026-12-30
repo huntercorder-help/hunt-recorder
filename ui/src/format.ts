@@ -153,3 +153,8 @@ export function bestIds(st: State): Set<string> {
   }
   return new Set([...best.values()].map((r) => r.h.id));
 }
+
+/** The recorder also creates two system labels when a hunt is saved. */
+export function bookmarkLabel(label: string) {
+  return label === "Save this hunt" || label === "Saved as a video" ? tr(label) : label;
+}

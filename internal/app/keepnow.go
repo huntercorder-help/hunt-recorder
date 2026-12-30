@@ -152,7 +152,7 @@ func (a *App) keepLive(l *live, t float64) (bool, error) {
 				a.store.Update(s.ID, func(x *library.Session) error {
 					for i, m := range x.Marks {
 						if m.T == t {
-							x.Marks[i].Save, x.Marks[i].Label = false, "Saved as a video"
+							x.Marks[i].FinishSave()
 						}
 					}
 					return nil
@@ -266,7 +266,7 @@ func (a *App) keepPart(p *livefile.Part, s *library.Session, from, to float64, n
 		for i, m := range x.Marks {
 			// Every press during the same hunt is answered by this one video.
 			if !part && m.Save && m.T >= from && m.T <= to+30 {
-				x.Marks[i].Save, x.Marks[i].Label = false, "Saved as a video"
+				x.Marks[i].FinishSave()
 			}
 		}
 		return nil

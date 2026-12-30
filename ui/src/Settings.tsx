@@ -246,13 +246,22 @@ function Sweep() {
 /** A five-second trial that goes through exactly the same steps as a real recording. */
 export function TestRecording({ st }: { st: State }) {
   const act = useAct();
+  const testVideo = useRef<HTMLVideoElement>(null);
   const u = st.status.setup, t = u.test, busy = u.busy === "testing";
+  const replayWithSound = () => {
+    const preview = testVideo.current;
+    if (!preview) return;
+    preview.muted = false;
+    preview.currentTime = 0;
+    act(() => preview.play());
+  };
   return (
     <div className="test">
-      <div className="row"><button className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Record another test" : "Record a five-second test"}</button>
+      <div className="row"><button className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
         {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
       {busy && <Sweep />}
-      {t && !busy && t.ok && <video key={t.made} src={`/media/test?${t.made}`} controls muted />}
+      {t && !busy && t.ok && <><video ref={testVideo} key={t.made} src={`/media/test?${t.made}`} controls muted />
+        {t.peak > 0.002 && <button className="link" onClick={replayWithSound}>Unmute to check audio</button>}</>}
       {t && !busy && !t.ok && <p className="warn small">{t.error}. Press Report a problem in Settings and send the report to whoever is helping you. An outdated graphics driver can also cause this.</p>}
       {t && !busy && t.ok && t.error && <p className="warn small">{t.error}</p>}
     </div>
