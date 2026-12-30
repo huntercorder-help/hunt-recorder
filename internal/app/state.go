@@ -136,7 +136,8 @@ func (a *App) State() State {
 			s.Hunts[i].Sig.Bits = nil // only the app itself needs these
 		}
 	}
-	for _, q := range a.store.Quests() {
+	quests := a.store.Quests()
+	for _, q := range quests {
 		m := q.Monster
 		if x := monsters.OfQuest(q.Name); m == "" && x != nil {
 			m = x.ID // named before this quest was known
@@ -154,7 +155,7 @@ func (a *App) State() State {
 	}
 	st.FreeBytes, _ = platform.FreeSpace(a.store.Root)
 	a.mu.Lock()
-	st.Challenge = a.challenge.view(st.Sessions)
+	st.Challenge = a.challenge.view(st.Sessions, quests)
 	st.Update = a.updateLocked()
 	st.Lang = a.useLanguage()
 	defer a.mu.Unlock()
