@@ -28,7 +28,13 @@ export type Status = {
   bytes: number; level: number; marks: number; problem: string; paused: boolean; skipped: boolean;
   jobs: { id: string; stage: string; frac: number; active: boolean }[]; pipeline: string; setup: Setup;
 };
+export type Challenge = {
+  started: string; revision: number; kind: "time" | "faintless"; quest: string; weapon: string; solo: boolean;
+  timeMs: number; target: number; limit: number; successes: number; resets?: string[];
+  attempts: { at: string; session?: string; hunt?: string; outcome: Outcome | "reset"; clearMs?: number; faints: number; met: boolean }[];
+};
 export type State = {
+  challenge: Challenge | null;
   version: string; status: Status; settings: Settings; sessions: Session[]; quests: Quest[];
   tools: { ready: boolean; version: string; window: boolean; error: string };
   ocr: { checked: boolean; engine: string; ready: boolean; message: string };

@@ -155,6 +155,23 @@ func (s *Server) routes() http.Handler {
 		})
 	}
 	do("GET /api/state", func(r *http.Request) (any, error) { return a.State(), nil })
+	do("POST /api/challenge", func(r *http.Request) (any, error) {
+		g, err := body[app.ChallengeGoal](r)
+		if err != nil {
+			return nil, err
+		}
+		return nil, a.StartChallenge(g)
+	})
+	do("POST /api/challenge/{action}", func(r *http.Request) (any, error) {
+		in, err := body[struct {
+			Started  time.Time
+			Revision int
+		}](r)
+		if err != nil {
+			return nil, err
+		}
+		return nil, a.ChangeChallenge(r.PathValue("action"), in.Started, in.Revision)
+	})
 	do("GET /api/status", func(r *http.Request) (any, error) { return a.Status(), nil })
 	m.HandleFunc("GET /api/events", s.events)
 
