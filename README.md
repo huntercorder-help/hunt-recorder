@@ -112,6 +112,12 @@ Watching your recordings yourself is fine. For anything you post, [Capcom's vide
 - Pass on the app exactly as it is, for free, with `LICENSE.txt` and `LICENSES.txt`.
 - Do not change it, put Capcom names, logos or artwork on it, or ask money for it.
 
+### Hunt challenges
+
+In **Records**, choose **Set challenge** before a hunt. Select a faintless clear or a strict time goal, the number of qualifying clears, and the attempt limit. For example, aim for three solo Long Sword clears under 6:00 in ten attempts. You can start before recording your first clear.
+
+New recorded hunts count in play order once analysed. Quest, weapon and optional solo filters apply. Solo requires a confirmed party size of one. Unknown faint counts and missing clear times cannot qualify a clear. Use **Mark reset** for a matching abandoned attempt missing from Records, or **Undo last manual reset** to correct it. Expand **Attempts** to open a recorded hunt. The tracker uses current records, so editing a result or deleting a hunt updates the count. Ending a challenge clears its goal and manual resets.
+
 ## Keys
 
 | In the game | |

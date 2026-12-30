@@ -49,6 +49,7 @@ type Job struct {
 
 // State is everything the interface needs.
 type State struct {
+	Challenge *ChallengeView          `json:"challenge"`
 	Version   string                  `json:"version"`
 	Status    Status                  `json:"status"`
 	Settings  library.Settings        `json:"settings"`
@@ -153,6 +154,7 @@ func (a *App) State() State {
 	}
 	st.FreeBytes, _ = platform.FreeSpace(a.store.Root)
 	a.mu.Lock()
+	st.Challenge = a.challenge.view(st.Sessions)
 	st.Update = a.updateLocked()
 	st.Lang = a.useLanguage()
 	defer a.mu.Unlock()

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ChallengePanel } from "./Challenge";
 import { api } from "./api";
 import { Confirm, Tip, useAct, useWidth } from "./bits";
 import { allHunts, clearText, count, dayText, gapText, otherMonster, questName, timeText, weaponName, when, type Ref, starsOf } from "./format";
@@ -29,9 +30,11 @@ export function Records({ st, open, go }: { st: State; open?: string; go: (to: s
   const used = [...new Set(rows.map((r) => r.weapon))];
   const list = rows.filter((r) => weapon === "all" || r.weapon === weapon);
   const sel = list.find((r) => r.key === open);
-  if (!rows.length) return <main className="page empty"><h1>No clears yet</h1><p>Your best time for every quest and weapon is kept here, together with how it developed. The first clear you record starts the list.</p></main>;
+  const challenge = <ChallengePanel st={st} quest={sel?.quest} weapon={sel?.weapon ?? (weapon === "all" ? "" : weapon)} go={go} />;
+  if (!rows.length) return <main className="page records">{challenge}<h1>No clears yet</h1><p>Your best time for every quest and weapon is kept here, together with how it developed. The first clear you record starts the list.</p></main>;
   return (
     <main className="page records">
+      {challenge}
       {used.length > 1 && (
         <div className="bar"><label className="inline">Weapon<select value={weapon} onChange={(e) => setWeapon(e.target.value)}><option value="all">All weapons</option>{used.map((w) => <option key={w} value={w}>{weaponName(w) || "Not set"}</option>)}</select></label></div>
       )}

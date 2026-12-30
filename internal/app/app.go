@@ -33,6 +33,8 @@ type App struct {
 	Data string // settings, logs, FFmpeg
 	Log  *Logger
 
+	challenge *Challenge // immutable once published, guarded by mu
+
 	// Restart quits and starts exe instead, with its window if open is set.
 	Restart func(exe string, open bool)
 
@@ -128,6 +130,7 @@ func New() (*App, error) {
 	}
 	a := &App{Data: data, Log: OpenLog(filepath.Join(data, "app.log")), jobs: map[string]*job{}, wake: make(chan struct{}, 1), subs: map[chan string]struct{}{}}
 	a.ctx, a.quit = context.WithCancel(context.Background())
+	a.loadChallenge()
 	def := filepath.Join(platform.VideosDir(), "Hunt Recorder")
 	_, err := os.Stat(filepath.Join(data, "settings.json"))
 	a.set = library.LoadSettings(data, def)
