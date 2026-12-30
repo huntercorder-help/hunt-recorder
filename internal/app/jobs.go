@@ -288,12 +288,19 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 // 3: quests given up are listed as such. 4: health is read in all its colours,
 // faints are found, and a red monster is not taken for the frame of a failure.
 // 5: every hit is measured in a close look. 6: no clear while the gauges are on
-// screen, or after going back to the title screen.
-const huntRules = 6
+// screen, or after going back to the title screen. 7: quitting from the system
+// menu during a hunt can be distinguished from an interrupted recording.
+const huntRules = 7
 
 // doubtful tells whether a recording was analysed with older rules, so that it is
 // worth doing again. What the player corrected stays.
 func doubtful(s *library.Session) bool {
+	if s.Rules == 6 {
+		// Only a final unfinished hunt can change under the exit-menu rule.
+		if len(s.Hunts) == 0 || s.Hunts[len(s.Hunts)-1].Outcome != analyze.Unfinished {
+			return false
+		}
+	}
 	return s.State == library.StateReady && (s.Analysed || len(s.Hunts) > 0) && s.Rules < huntRules && !s.VideoGone
 }
 
