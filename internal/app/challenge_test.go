@@ -32,7 +32,7 @@ func TestChallengeOrderAndFilters(t *testing.T) {
 	imported := *session
 	imported.Source = "imported"
 	for pass := 0; pass < 2; pass++ {
-		view := c.view([]*library.Session{&imported, session})
+		view := c.view([]*library.Session{&imported, session}, nil)
 		if len(view.Attempts) != 4 || view.Successes != 1 {
 			t.Fatalf("wrong totals: %+v", view)
 		}
@@ -46,7 +46,7 @@ func TestChallengeOrderAndFilters(t *testing.T) {
 	c.Limit = 10
 	c.Solo = false
 	session.Hunts = []library.Hunt{{Outcome: "clear", Quest: "q", Weapon: "ls", Start: 11, Faints: -1}, {Outcome: "clear", Quest: "q", Weapon: "ls", Start: 12, Faints: 0}, {Outcome: "gaveup", Quest: "q", Weapon: "ls", Start: 13, Faints: 0}}
-	v := c.view([]*library.Session{session})
+	v := c.view([]*library.Session{session}, nil)
 	if v.Successes != 1 || len(v.Attempts) != 4 || !v.Attempts[1].Met {
 		t.Fatal(v)
 	}
@@ -78,7 +78,7 @@ func TestChallengeRestartAndConcurrentChanges(t *testing.T) {
 	}
 	b := &App{Data: data, store: store, Log: &Logger{}}
 	b.loadChallenge()
-	v := b.challenge.view(store.All())
+	v := b.challenge.view(store.All(), store.Quests())
 	if v == nil || len(v.Attempts) != 1 || v.Revision != 1 || v.Successes != 0 {
 		t.Fatal(v)
 	}
@@ -88,13 +88,13 @@ func TestChallengeRestartAndConcurrentChanges(t *testing.T) {
 	if err := b.ChangeChallenge("undo", start, 1); err != nil {
 		t.Fatal(err)
 	}
-	if len(b.challenge.view(store.All()).Attempts) != 0 {
+	if len(b.challenge.view(store.All(), store.Quests()).Attempts) != 0 {
 		t.Fatal("undo did not restore attempt")
 	}
 	if err := b.ChangeChallenge("end", start, 2); err != nil {
 		t.Fatal(err)
 	}
-	if b.challenge.view(store.All()) != nil {
+	if b.challenge.view(store.All(), store.Quests()) != nil {
 		t.Fatal("ended challenge remained")
 	}
 	if err := b.StartChallenge(g); err != nil {
@@ -109,5 +109,33 @@ func TestChallengeRestartAndConcurrentChanges(t *testing.T) {
 	}
 	if err := b.ChangeChallenge("reset", b.challenge.Started, 0); err == nil || b.challenge.Revision != 0 {
 		t.Fatal("unsaved reset changed progress")
+	}
+}
+
+func TestCatalogChallengeCountsFirstHuntsAcrossLanguages(t *testing.T) {
+	c := Challenge{ChallengeGoal: ChallengeGoal{Kind: "faintless", Quest: "MISSION_600100", Target: 1, Limit: 10}}
+	quests := []library.Quest{
+		{ID: "en", Name: "A Silent Flash", Stars: 8}, {ID: "ja", Name: "無言の閃耀"},
+		{ID: "zh", Name: "沉默的閃光", Stars: 8}, {ID: "other", Name: "A Merciless Glare"},
+		{ID: "differentLevel", Name: "A Silent Flash", Stars: 9}, {ID: "unknown"},
+	}
+	s := &library.Session{Source: "recorded", Began: time.Now()}
+	for _, q := range quests {
+		s.Hunts = append(s.Hunts, library.Hunt{Quest: q.ID, Outcome: "clear", Faints: 0})
+	}
+	sessions := []*library.Session{s}
+	if got := c.view(sessions, nil).Successes; got != 0 {
+		t.Fatal(got)
+	}
+	if got := c.view(sessions, quests).Successes; got != 3 {
+		t.Fatal(got)
+	}
+	c.Quest = "title:A SILENT FLASH!"
+	if got := c.view(sessions, quests).Successes; got != 2 {
+		t.Fatal(got)
+	}
+	c.Quest = "ja"
+	if got := c.view(sessions, quests).Successes; got != 1 {
+		t.Fatal(got)
 	}
 }

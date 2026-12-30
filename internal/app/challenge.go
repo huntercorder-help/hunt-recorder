@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"huntrecorder/internal/library"
+	"huntrecorder/internal/questcatalog"
 )
 
 type ChallengeGoal struct {
@@ -46,13 +47,23 @@ type ChallengeView struct {
 	Successes int                `json:"successes"`
 }
 
-func (c *Challenge) view(sessions []*library.Session) *ChallengeView {
+func (c *Challenge) view(sessions []*library.Session, quests []library.Quest) *ChallengeView {
 	if c == nil {
 		return nil
 	}
 	v := &ChallengeView{Challenge: c, Attempts: []ChallengeAttempt{}}
 	for _, at := range c.Resets {
 		v.Attempts = append(v.Attempts, ChallengeAttempt{At: at, Outcome: "reset", Faints: -1})
+	}
+	// Catalog goals can be set before the first recording. Local quest IDs
+	// are assigned during analysis and may differ across game languages.
+	matching := map[string]bool{c.Quest: true}
+	if match := questcatalog.Matcher(c.Quest); match != nil {
+		for _, q := range quests {
+			if match(q.Name, q.Stars) {
+				matching[q.ID] = true
+			}
+		}
 	}
 	for _, s := range sessions {
 		if s.Source != "recorded" {
@@ -63,7 +74,7 @@ func (c *Challenge) view(sessions []*library.Session) *ChallengeView {
 				continue
 			}
 			at := s.Began.Add(time.Duration(h.Start * float64(time.Second)))
-			if at.Before(c.Started) || (c.Quest != "" && h.Quest != c.Quest) ||
+			if at.Before(c.Started) || (c.Quest != "" && !matching[h.Quest]) ||
 				(c.Weapon != "" && h.Weapon != c.Weapon) || (c.Solo && h.Party != 1) {
 				continue
 			}
@@ -146,7 +157,7 @@ func (a *App) ChangeChallenge(action string, started time.Time, revision int) er
 	next.Revision++
 	switch action {
 	case "reset":
-		if len(c.view(a.store.All()).Attempts) >= c.Limit {
+		if len(c.view(a.store.All(), a.store.Quests()).Attempts) >= c.Limit {
 			return errors.New("The attempt limit has been reached.")
 		}
 		next.Resets = append(append([]time.Time(nil), c.Resets...), time.Now().UTC())
