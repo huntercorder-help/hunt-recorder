@@ -12,6 +12,11 @@ func TestExitSequenceAtEnd(t *testing.T) {
 	}{
 		{"quit sequence then capture stops", "ccc.yy", true},
 		{"short fade after yes", "ccyybb", true},
+		{"title with brief game view then loading", "cccc.yy.......bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", true},
+		{"brief game view alone", "ccyy.......", false},
+		{"resume then later loading", "ccyy............bbbbbbbbbbbbbbbbbbbbbbbbbb", false},
+		{"cancel before fade", "ccyyn.......bbbbbbbbbbbbbbbbbbbbbb", false},
+		{"loading ends in combat", "ccyy......bbbbbbbbbbbbbbbbbbbbbbbbbbbb....", false},
 		{"pause on no then select yes", "ccnnnnnnnnyy", true},
 		{"cancel quit", "ccc........", false},
 		{"choose no", "ccyyn", false},

@@ -130,3 +130,24 @@ func TestEmblemAfterTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestCombatReadingCannotReplaceHunt(t *testing.T) {
+	s := samples(172, func(t int, s *Sample) {
+		if t >= 81 && t <= 84 {
+			s.Banner = vision.QuestStart
+		}
+		s.HasHealth = t >= 82 && t < 168
+		if t == 126 {
+			s.HasHealth = false
+			s.HasTime, s.Time = true, vision.TimeRead{Ms: 2501410, Conf: 0.903}
+		}
+	})
+	h := Assemble(s, 171.15)
+	if len(h) != 1 || h[0].Start != 81 || h[0].Outcome != Unfinished || h[0].Results != 0 {
+		t.Fatalf("combat numbers became a result: %+v", h)
+	}
+	s[127].HasHealth = false
+	if len(resultEvents(s)) != 1 {
+		t.Error("dropped a short panel with no returning gauge")
+	}
+}

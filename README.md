@@ -38,11 +38,11 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 
 ## Checking sound sync
 
-Keep **Settings → Sound → Sound sync** at **Default (0 ms)** for the first recording. Hunt Recorder automatically checks picture timing against the sound clock during the first eight seconds of capture. This lets it recover when the first batch of frames was delayed.
+**Settings → Sound → Sound sync** defaults to **Automatic**. With sound enabled, choose **Settings → Check that it works → Record a five-second test** and keep the flashing bar visible. The test uses the app window or desktop. Hunt Recorder measures the recorded flashes and beeps locally.
 
-Under **Settings → Check that it works**, record a five-second test with sound enabled. Keep the moving bar visible. Hunt Recorder measures the recorded flashes and beeps locally. It needs at least three consistent pairs to estimate the gap. Choose **Unmute to check audio** to replay the test. A test records the app window or desktop, so check a short hunt under normal game load too.
+When at least three pairs give a consistent gap over 60 ms, the test saves a correction within the supported range for the same recording configuration. The change applies to future recordings. **Test again** checks the new timing. If the cues are unclear or the adjustment is outside the supported range, the previous setting stays in place. Changing the encoder, capture method, frame rate, size setting, quality or selected audio device can require a fresh test. Game performance can differ from a window test.
 
-Use the manual setting only if a gap repeats. Choose **Later** if sound comes first or **Earlier** if sound trails the picture. Test again after changing it. A fixed adjustment cannot correct stuttering or accumulating drift. This setting affects game or PC sound in new recordings and tests. It leaves the microphone and existing files unchanged.
+Existing nonzero adjustments stay in **Manual (advanced)**. To use automatic calibration instead, choose **Automatic** and run the test. Only game or PC audio is adjusted. The microphone and existing videos stay unchanged. A fixed adjustment cannot fix stuttering or a gap that grows over time.
 
 ## After a hunt
 

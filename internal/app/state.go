@@ -237,6 +237,10 @@ func (a *App) updateTray() {
 
 // UpdateSettings replaces the settings after checking them.
 func (a *App) UpdateSettings(n library.Settings) error {
+	return a.updateSettings(n, false)
+}
+
+func (a *App) updateSettings(n library.Settings, reset bool) error {
 	if _, err := platform.ParseHotkey(n.HotRecord); err != nil {
 		return err
 	}
@@ -293,6 +297,10 @@ func (a *App) UpdateSettings(n library.Settings) error {
 		a.mu.Unlock()
 	}
 	a.mu.Lock()
+	// Keep the calibration owned by the recorder, even on a stale UI update.
+	if !reset {
+		n.Calibration = a.set.Calibration
+	}
 	a.set = n
 	a.useLanguage()
 	err = a.set.Save(a.Data)
@@ -321,7 +329,7 @@ func (a *App) ResetSettings() error {
 	a.mu.Unlock()
 	n := library.DefaultSettings(old.Folder)
 	n.UILanguage, n.Language, n.Weapon, n.SetupDone = old.UILanguage, old.Language, old.Weapon, old.SetupDone
-	if err := a.UpdateSettings(n); err != nil {
+	if err := a.updateSettings(n, true); err != nil {
 		return err
 	}
 	a.Log.Printf("settings reset")
@@ -438,7 +446,6 @@ func (a *App) test() *TestResult {
 	a.mu.Lock()
 	a.set.Encoders = nil
 	tools, set := a.tools, a.set
-	src, gains := a.sources(platform.UIProcess())
 	a.mu.Unlock()
 	enc := recorder.TestEncoders(a.ctx, tools)
 	a.mu.Lock()
@@ -452,6 +459,7 @@ func (a *App) test() *TestResult {
 			continue
 		}
 		os.Remove(a.TestPath())
+		src, gains := sources(set, platform.UIProcess(), p)
 		r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: t,
 			Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: true},
 			Sources: src, Gains: gains, File: a.TestPath(), Log: a.Log.Line})
@@ -483,7 +491,14 @@ func (a *App) test() *TestResult {
 		a.mu.Lock()
 		q := p
 		a.set.Pipeline, a.problem = &q, ""
-		a.set.Save(a.Data)
+		prev := a.set.Calibration
+		if res.Error == "" {
+			res.SoundCalibrated = a.set.CalibrateSound(set, p, res.SoundLeadMs)
+		}
+		if err := a.set.Save(a.Data); err != nil {
+			a.set.Calibration, res.SoundCalibrated = prev, false
+			res.Error = err.Error()
+		}
 		a.mu.Unlock()
 		a.Log.Printf("test recording worked: %s %dx%d %.0f fps, sound peak %.3f", p, m.Width, m.Height, res.FPS, res.Peak)
 		return res

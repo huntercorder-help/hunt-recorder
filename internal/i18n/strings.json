@@ -1,4 +1,10 @@
 [
+["Automatic", "自動", "自動"],
+["Manual (advanced)", "手動（詳細設定）", "手動（進階）"],
+["Manual offset", "音声の調整", "手動調整時間"],
+["The five-second test below can adjust game sound for future recordings on this PC. Microphone timing stays the same.", "下の5秒間のテストで、このPCでの次回以降の録画に向けてゲーム音声を調整できます。マイクのタイミングは変わりません。", "下方的五秒測試可為這台電腦之後的錄影調整遊戲音效。麥克風時間不變。"],
+["Keep the flashing bar visible. If the beeps are consistently out of sync, the test will adjust future recordings automatically.", "点滅するバーを表示したままにしてください。テスト音に一定のずれがある場合、次回以降の録画を自動調整します。", "請保持閃爍的長條可見。若提示音持續出現相同的時間差，測試會自動調整之後的錄影。"],
+["Sound timing adjusted for future recordings. Test again to check the new timing.", "次回以降の録画用に音声を調整しました。再テストで同期を確認できます。", "已調整之後錄影的音訊時間。請再次測試以確認同步效果。"],
 ["Could not measure sync. Keep the test bar visible and try again.", "同期を測定できませんでした。テストバーを表示したまま再試行してください。", "無法測量音畫同步。請保持測試條可見，然後再試一次。"],
 ["The test beeps and flashes matched within 60 ms.", "テスト音とバーの点灯のずれは 60 ミリ秒以内でした。", "測試音與閃光的時間差在 60 毫秒內。"],
 ["Sound was about {#0} ms early in this test.", "今回のテストでは音声が約 {#0} ミリ秒早く聞こえました。", "本次測試的聲音約提前了 {#0} 毫秒。"],
@@ -8,7 +14,6 @@
 ["Default (0 ms)", "既定（0 ミリ秒）", "預設（0 毫秒）"],
 ["Later by {#0} ms", "{#0} ミリ秒遅らせる", "延後 {#0} 毫秒"],
 ["Earlier by {#0} ms", "{#0} ミリ秒早める", "提前 {#0} 毫秒"],
-["Replay the test with sound. Each beep should match the bar lighting up. Adjust Sound sync and record another test if needed.", "音声をオンにしてテストを再生してください。バーが光る瞬間に音が鳴らない場合は、音声の同期を調整して再度テスト録画してください。", "請開啟聲音重播測試。每次提示音應與長條亮起的時間一致。如有需要，請調整音訊同步並重新錄製測試。"],
 ["No completed attempts", "結果が確定した挑戦はありません", "尚無已結束的嘗試"],
 ["Name this quest in Review to get a practice goal.", "振り返り画面でクエストに名前を付けると、練習目標が表示されます。", "在回顧畫面為此任務命名，即可取得練習目標建議。"],
 ["Choose two timed clears of the same quest and weapon.", "同じクエストと武器でクリアタイムのある記録を2つ選んでください。", "請選擇任務和武器相同、且有通關時間的兩場紀錄。"],

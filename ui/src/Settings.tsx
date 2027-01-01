@@ -48,8 +48,14 @@ export function Settings({ st }: { st: State }) {
       </Group>
       <Group title="Sound">
         <SoundToggle st={st} />
-        {s.sound && <Row label="Sound sync" id="sound-sync" help="If you hear a hit before you see it, choose Later. If the sound trails the picture, choose Earlier. Applies to new recordings and tests. Microphone timing stays the same.">
-          <select id="sound-sync" value={s.soundOffsetMs ?? 0} onChange={e => save({ soundOffsetMs: +e.target.value })}>
+        {s.sound && <Row label="Sound sync" id="sound-sync" help="The five-second test below can adjust game sound for future recordings on this PC. Microphone timing stays the same.">
+          <select id="sound-sync" value={s.manualSoundSync ? "manual" : "auto"} onChange={e => save({ manualSoundSync: e.target.value === "manual", soundOffsetMs: 0 })}>
+            <option value="auto">Automatic</option>
+            <option value="manual">Manual (advanced)</option>
+          </select>
+        </Row>}
+        {s.sound && s.manualSoundSync && <Row label="Manual offset" id="sound-offset" help="If you hear a hit before you see it, choose Later. If the sound trails the picture, choose Earlier. Applies to new recordings and tests. Microphone timing stays the same.">
+          <select id="sound-offset" value={s.soundOffsetMs ?? 0} onChange={e => save({ soundOffsetMs: +e.target.value })}>
             {Array.from({ length: 61 }, (_,i) => (i-10)*10).map(ms => <option key={ms} value={ms}>
               {ms === 0 ? "Default (0 ms)" : ms > 0 ? `Later by ${ms} ms` : `Earlier by ${-ms} ms`}
             </option>)}
@@ -86,7 +92,6 @@ export function Settings({ st }: { st: State }) {
         <Row label="Also record these programs" id="extra" help="Program names such as Game.exe, separated by commas. Useful if a future beta test uses a different name."><input id="extra" value={extra} placeholder="None" onChange={(e) => setExtra(e.target.value)} onBlur={() => { const l = extra.split(",").map((x) => x.trim()).filter(Boolean); if (l.join() !== s.extraGames.join()) save({ extraGames: l }); }} /></Row>
       </Group>
       <Group title="Check that it works">
-        {s.sound && <p className="dim">Replay the test with sound. Each beep should match the bar lighting up. Adjust Sound sync and record another test if needed.</p>}
         <TestRecording st={st} />
         <Row label="Something is wrong?" id="diag" help="Describe it and add a short technical report, without your Windows user name. You see everything before you pass it on.">
           <button id="diag" className="btn" onClick={() => setReport(true)}>Report a problem</button>
@@ -284,10 +289,12 @@ export function TestRecording({ st }: { st: State }) {
   };
   return (
     <div className="test">
+      {st.settings.sound && !st.settings.manualSoundSync && <p className="dim">Keep the flashing bar visible. If the beeps are consistently out of sync, the test will adjust future recordings automatically.</p>}
       <div className="row"><button className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
         {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
       {busy && <Sweep />}
       {t?.ok && !busy && st.settings.sound && t.peak > 0.002 && (
+        t.soundCalibrated ? <p className="small">Sound timing adjusted for future recordings. Test again to check the new timing.</p> :
         t.soundLeadMs == null ? <p className="dim small">Could not measure sync. Keep the test bar visible and try again.</p> :
         Math.abs(t.soundLeadMs) <= 60 ? <p className="small">The test beeps and flashes matched within 60 ms.</p> :
         t.soundLeadMs > 0 ? <p className="warn small">Sound was about {t.soundLeadMs} ms early in this test.</p> :

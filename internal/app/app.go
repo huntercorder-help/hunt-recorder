@@ -26,7 +26,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.9.0"
+const Version = "1.9.1"
 
 // App is the running program.
 type App struct {
@@ -106,15 +106,16 @@ type SetupState struct {
 
 // TestResult is the outcome of a short trial recording.
 type TestResult struct {
-	SoundLeadMs *int    `json:"soundLeadMs,omitempty"`
-	OK          bool    `json:"ok"`
-	Pipeline    string  `json:"pipeline"`
-	Width       int     `json:"width"`
-	Height      int     `json:"height"`
-	FPS         float64 `json:"fps"`
-	Peak        float64 `json:"peak"`
-	Error       string  `json:"error"`
-	Made        int64   `json:"made"`
+	SoundCalibrated bool    `json:"soundCalibrated,omitempty"`
+	SoundLeadMs     *int    `json:"soundLeadMs,omitempty"`
+	OK              bool    `json:"ok"`
+	Pipeline        string  `json:"pipeline"`
+	Width           int     `json:"width"`
+	Height          int     `json:"height"`
+	FPS             float64 `json:"fps"`
+	Peak            float64 `json:"peak"`
+	Error           string  `json:"error"`
+	Made            int64   `json:"made"`
 }
 
 // OCRState says whether quest names can be read.
@@ -410,16 +411,16 @@ func source(w platform.Window, p recorder.Pipeline) [4]int {
 // sources picks what to listen to. pid is the program being recorded. If its
 // own sound cannot be had, the recording stays silent instead of quietly
 // taking in voice chat.
-func (a *App) sources(pid uint32) (src []audio.Source, gains []float64) {
-	if a.set.Sound {
-		s := audio.GameSound(a.set.SoundDevice)
-		if a.set.GameOnly {
+func sources(set library.Settings, pid uint32, p recorder.Pipeline) (src []audio.Source, gains []float64) {
+	if set.Sound {
+		s := audio.GameSound(set.SoundDevice)
+		if set.GameOnly {
 			s = audio.GameOnly(pid)
 		}
-		src, gains = append(src, audio.WithOffset(s, a.set.SoundOffsetMs)), append(gains, 1)
+		src, gains = append(src, audio.WithOffset(s, set.SoundDelay(p))), append(gains, 1)
 	}
-	if a.set.Mic {
-		src, gains = append(src, audio.Microphone(a.set.MicDevice)), append(gains, a.set.MicGain)
+	if set.Mic {
+		src, gains = append(src, audio.Microphone(set.MicDevice)), append(gains, set.MicGain)
 	}
 	return
 }
@@ -459,7 +460,6 @@ func (a *App) startRecording(g *running, manual bool) error {
 	}
 	a.starting = true
 	set, tools, store, win := a.set, a.tools, a.store, g.win
-	src, gains := a.sources(g.pid)
 	pipes := a.ladder(win.MonAdapter)
 	// The method that worked last time is right. If it gets no picture, the
 	// game's picture stands still, and trying others only takes time away from
@@ -489,6 +489,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 		if a.ctx.Err() != nil {
 			break
 		}
+		src, gains := sources(set, g.pid, p)
 		r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: target,
 			Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: set.Cursor},
 			Sources: src, Gains: gains, File: filepath.Join(s.Dir, "recording.mkv"), Log: a.Log.Line})

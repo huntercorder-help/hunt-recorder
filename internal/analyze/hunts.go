@@ -377,6 +377,14 @@ func resultEvents(s []Sample) []result {
 				top, r.ms, r.conf = v, ms, best[ms]
 			}
 		}
+		// Damage numbers can resemble a result time for one frame while the
+		// health gauge stays visible on either side. A real panel hides it.
+		// Keep brief genuine panels, including imports that start mid-quest.
+		if i == j && i > 0 && i+1 < len(s) && s[i-1].HasHealth && s[i+1].HasHealth &&
+			s[i+1].T-s[i-1].T <= 3 {
+			i++
+			continue
+		}
 		// Hiding and showing the panel again is still the same result.
 		if n := len(out); n > 0 && out[n-1].ms == r.ms && r.t0-out[n-1].t1 < 60 {
 			out[n-1].t1 = r.t1
