@@ -20,13 +20,14 @@ const (
 
 // Track is one source (game sound or microphone) placed on the shared clock.
 type Track struct {
-	mu   sync.Mutex
-	buf  []int16 // ring of interleaved stereo
-	size int64   // frames in the ring
-	read int64   // frames before this have been consumed
-	next int64   // where the next packet is expected to begin
-	Gain float64
-	peak float64
+	mu           sync.Mutex
+	buf          []int16 // ring of interleaved stereo
+	size         int64   // frames in the ring
+	read         int64   // frames before this have been consumed
+	next         int64   // where the next packet is expected to begin
+	Gain         float64
+	peak         float64
+	offsetFrames int64 // applied only when writing into the ring
 }
 
 // NewTrack makes a track that can hold the given span of sound.
@@ -78,6 +79,7 @@ func abs(v int16) float64 {
 }
 
 func (t *Track) put(frame int64, l, r int16) {
+	frame += t.offsetFrames
 	if frame < t.read || frame >= t.read+t.size {
 		return // too late to be heard, or absurdly early
 	}
@@ -163,6 +165,25 @@ type Source interface {
 	// Capture blocks. clock converts a source timestamp to recording time.
 	Capture(ctx context.Context, t *Track, clock Clock) error
 	Name() string
+}
+
+// WithOffset shifts only this source. Keep native timestamps intact for
+// drift correction. Even at -100 ms the 160 ms mixer leaves 60 ms for delivery.
+func WithOffset(s Source, ms int) Source {
+	if ms == 0 {
+		return s
+	}
+	return shiftedSource{s, int64(max(-100, min(100, ms))) * Rate / 1000}
+}
+
+type shiftedSource struct {
+	Source
+	frames int64
+}
+
+func (s shiftedSource) Capture(ctx context.Context, t *Track, clock Clock) error {
+	t.offsetFrames = s.frames
+	return s.Source.Capture(ctx, t, clock)
 }
 
 // Clock is the shared time base of a recording.

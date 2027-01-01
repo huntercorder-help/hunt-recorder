@@ -115,3 +115,40 @@ func TestLengthMatchesClock(t *testing.T) {
 		t.Errorf("wrote %v of silence for a 3 s recording with 150 ms latency", got)
 	}
 }
+
+type syncPulse struct{}
+
+func (syncPulse) Name() string { return "test pulse" }
+func (syncPulse) Capture(_ context.Context, tr *Track, _ Clock) error {
+	tr.Write(0, []int16{1, 1})
+	tr.Write(time.Second, []int16{10000, 10000})
+	tr.Write(2*time.Second, []int16{10000, 10000})
+	return nil
+}
+
+func TestSoundOffset(t *testing.T) {
+	for input, want := range map[int]int{-200: -100, -100: -100, -30: -30, 0: 0, 40: 40, 100: 100, 500: 100} {
+		game, mic := NewTrack(3*time.Second), NewTrack(3*time.Second)
+		for i, source := range []Source{WithOffset(syncPulse{}, input), syncPulse{}} {
+			if err := source.Capture(context.Background(), []*Track{game, mic}[i], Clock{}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, tr := range []*Track{game, mic} {
+			offset := want
+			if tr == mic {
+				offset = 0
+			}
+			m := &meter{}
+			tl := Timeline{Tracks: []*Track{tr}, Now: func() time.Duration { return 3 * time.Second }, Latency: 160 * time.Millisecond}
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			if err := tl.Run(ctx, m); err != nil {
+				t.Fatal(err)
+			}
+			if len(m.at) != 2 || m.at[0] != float64(1000+offset) || m.at[1] != float64(2000+offset) {
+				t.Fatalf("offset %d, expected %d ms, got %v", input, offset, m.at)
+			}
+		}
+	}
+}

@@ -48,6 +48,13 @@ export function Settings({ st }: { st: State }) {
       </Group>
       <Group title="Sound">
         <SoundToggle st={st} />
+        {s.sound && <Row label="Sound sync" id="sound-sync" help="If you hear a hit before you see it, choose Later. If the sound trails the picture, choose Earlier. Applies to new recordings and tests. Microphone timing stays the same.">
+          <select id="sound-sync" value={s.soundOffsetMs ?? 0} onChange={e => save({ soundOffsetMs: +e.target.value })}>
+            {Array.from({ length: 21 }, (_,i) => (i-10)*10).map(ms => <option key={ms} value={ms}>
+              {ms === 0 ? "Default (0 ms)" : ms > 0 ? `Later by ${ms} ms` : `Earlier by ${-ms} ms`}
+            </option>)}
+          </select>
+        </Row>}
         {s.sound && !s.gameOnly && <Row label="From" id="out" help="Some controllers, such as the DualSense, show up as a sound device of their own. If recordings are silent, pick your headphones or speakers here."><DeviceSelect id="out" list={dev?.out} value={s.soundDevice} set={(soundDevice) => save({ soundDevice })} /></Row>}
         <Toggle label="Record my microphone" on={s.mic} set={(mic) => save({ mic })} />
         {s.mic && <Row label="Microphone" id="in"><DeviceSelect id="in" list={dev?.in} value={s.micDevice} set={(micDevice) => save({ micDevice })} /></Row>}
@@ -79,6 +86,7 @@ export function Settings({ st }: { st: State }) {
         <Row label="Also record these programs" id="extra" help="Program names such as Game.exe, separated by commas. Useful if a future beta test uses a different name."><input id="extra" value={extra} placeholder="None" onChange={(e) => setExtra(e.target.value)} onBlur={() => { const l = extra.split(",").map((x) => x.trim()).filter(Boolean); if (l.join() !== s.extraGames.join()) save({ extraGames: l }); }} /></Row>
       </Group>
       <Group title="Check that it works">
+        {s.sound && <p className="dim">Replay the test with sound. Each beep should match the bar lighting up. Adjust Sound sync and record another test if needed.</p>}
         <TestRecording st={st} />
         <Row label="Something is wrong?" id="diag" help="Describe it and add a short technical report, without your Windows user name. You see everything before you pass it on.">
           <button id="diag" className="btn" onClick={() => setReport(true)}>Report a problem</button>
@@ -229,16 +237,33 @@ function HotkeyInput({ id, value, set }: { id: string; value: string; set: (v: s
 /** Keeps the window moving during the trial: Windows only hands over a picture when something on it changes. */
 function Sweep() {
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => { // a soft tone, so that the trial can also check the sound
-    const c = new AudioContext(), o = c.createOscillator(), g = c.createGain();
-    g.gain.value = 0.06; o.frequency.value = 440; o.connect(g).connect(c.destination); o.start();
-    return () => { c.close(); };
-  }, []);
   useEffect(() => {
-    let id = 0;
-    const f = (t: number) => { if (ref.current) ref.current.style.left = `${((t / 24) % 116) - 16}%`; id = requestAnimationFrame(f); };
+    // A short pulse once a second gives the picture and sound a common
+    // cue. Schedule ahead on the audio clock so rendering cannot delay a beep.
+    const c = new AudioContext(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 660;
+    g.gain.value = 0;
+    o.connect(g).connect(c.destination);
+    o.start();
+    let next = 1, id = 0;
+    const f = (t: number) => {
+      const now = c.currentTime;
+      if (next < now) next = Math.floor(now) + 1;
+      if (next <= now + 1) {
+        g.gain.setValueAtTime(0, next);
+        g.gain.linearRampToValueAtTime(0.06, next + 0.004);
+        g.gain.setValueAtTime(0.06, next + 0.085);
+        g.gain.linearRampToValueAtTime(0, next + 0.1);
+        next++;
+      }
+      if (ref.current) {
+        ref.current.style.left = `${((t / 24) % 116) - 16}%`;
+        ref.current.parentElement?.classList.toggle("pulse", now >= 1 && now % 1 < 0.1);
+      }
+      id = requestAnimationFrame(f);
+    };
     id = requestAnimationFrame(f);
-    return () => cancelAnimationFrame(id);
+    return () => { cancelAnimationFrame(id); c.close(); };
   }, []);
   return <div className="sweep" role="progressbar" aria-label="Test recording in progress"><i ref={ref} /></div>;
 }

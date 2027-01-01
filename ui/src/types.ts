@@ -17,7 +17,7 @@ export type Quest = { id: string; name: string; monster: string; rank: "" | "tem
 export type Monster = { id: string; en: string; tc: string; ja: string };
 export type Settings = {
   auto: boolean; folder: string; quality: "compact" | "balanced" | "high"; fps: number; height: number;
-  gameOnly: boolean; updateRepo: string; autoUpdate: boolean; testVersions: boolean; skipVersion: string; method: "auto" | "window" | "screen"; sound: boolean; soundDevice: string; mic: boolean; micDevice: string; micGain: number;
+  gameOnly: boolean; updateRepo: string; autoUpdate: boolean; testVersions: boolean; skipVersion: string; method: "auto" | "window" | "screen"; sound: boolean; soundOffsetMs: number; soundDevice: string; mic: boolean; micDevice: string; micGain: number;
   cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; hotSave: string; popup: boolean; uiLanguage: string; notify: boolean; minFreeGB: number; keepDays: number;
   extraGames: string[]; setupDone: boolean;
 };

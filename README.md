@@ -36,6 +36,12 @@ Returning to camp or the title screen, or confirming that you want to quit the g
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 
+## Checking sound sync
+
+Under **Settings → Check that it works**, record a five-second test and choose **Unmute to check audio**. The bar lights up once a second with a short beep. If the beep consistently comes first, try **Settings → Sound → Sound sync → Later by 30 ms**. If you hear it after the bar lights up, try **Earlier by 30 ms**. Record a fresh test after each change. Use 10 ms steps to fine-tune.
+
+Leave **Default (0 ms)** selected if the gap varies or grows. A fixed adjustment cannot correct stuttering or accumulating drift. The setting affects game or PC sound in new recordings and tests. It leaves the microphone and existing files unchanged.
+
 ## After a hunt
 
 **Session summary** appears in **Recordings** after analysis. The header covers the whole recording. Choose a quest and weapon to compare with the last recorded session in which you tried that combination. Imported videos can set a personal best but do not create practice sessions. Times use timed clears only. The hit average uses attempts with a readable health gauge. A dash means data is missing. Faints may include other players.

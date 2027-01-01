@@ -248,6 +248,16 @@ func encoderArgs(p Pipeline, w, h int, o Options) []string {
 // because it simply waits in the connection.
 const soundLead = 0.5
 
+// Use the least delayed of the warm-up frames to connect capture PTS to
+// sample zero. A queued frame can arrive late, but never before capture.
+// Freeze the offset before emitting any frames so stalls later in the hunt
+// retain their real duration and never change the speed of playback.
+func pictureClock(zero float64) string {
+	const warmup = 10
+	delta := fmt.Sprintf("time(0)-%.6f-(PTS-STARTPTS)*TB", zero)
+	return fmt.Sprintf("setpts='if(lte(N,%d),st(0,if(eq(N,0),%s,min(ld(0),%s))),ld(0))/TB+PTS-STARTPTS',trim=start_frame=%d", warmup, delta, delta, warmup)
+}
+
 // Args builds the full FFmpeg command line. zero is the wall-clock second that
 // audio sample zero belongs to.
 func Args(p Pipeline, t Target, o Options, filters map[string]bool, audioURL string, zero float64, out string) (args []string, w, h int) {
@@ -267,11 +277,7 @@ func Args(p Pipeline, t Target, o Options, filters map[string]bool, audioURL str
 	args = append(args, "-probesize", "32", "-analyzeduration", "0", "-itsoffset", fmt.Sprint(soundLead),
 		"-f", "s16le", "-ar", "48000", "-ac", "2", "-i", audioURL)
 
-	// Picture times are rewritten to the shared clock: the first frame gets the
-	// moment it was captured, later ones keep their own spacing. The very first
-	// frames are slow while the graphics card warms up, which would make the
-	// whole picture late, so the clock is set by the eleventh.
-	pts := fmt.Sprintf("trim=start_frame=10,setpts='st(0,if(eq(N,0),time(0)-%.6f,ld(0)))/TB+PTS-STARTPTS'", zero)
+	pts := pictureClock(zero)
 	toMem := "hwdownload,format=bgra"
 	nv12 := func(resize bool) string {
 		s := "scale=out_color_matrix=bt709:out_range=tv"

@@ -97,3 +97,32 @@ func TestSync(t *testing.T) {
 		}
 	}
 }
+
+// Feed a deterministic capture clock through the real FFmpeg filter. The
+// eleventh picture arrives 80 ms late. There is also a 150 ms stall mid-run.
+// Neither should make every subsequent picture late relative to sound.
+func TestPictureClock(t *testing.T) {
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		t.Skip("needs ffprobe")
+	}
+	clock := strings.ReplaceAll(pictureClock(1000), "time(0)", "(1000.25+T+if(eq(N,10),0.080,0))")
+	filter := "color=s=16x16:r=10:d=2,settb=1/1000,setpts='PTS+if(gte(N,14),150,0)'," + clock
+	out, err := exec.Command("ffprobe", "-v", "error", "-f", "lavfi", "-i", filter, "-show_entries", "frame=pts_time", "-of", "csv=p=0").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	times := strings.Fields(string(out))
+	if len(times) != 10 {
+		t.Fatalf("unexpected frames: %s", out)
+	}
+	for i, v := range times {
+		got, err := strconv.ParseFloat(v, 64)
+		want := 1.25 + float64(i)/10
+		if i >= 4 {
+			want += 0.15
+		}
+		if err != nil || math.Abs(got-want) > 0.0011 {
+			t.Fatalf("frame %d: got %s, want %.3f", i, v, want)
+		}
+	}
+}

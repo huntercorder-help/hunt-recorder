@@ -190,6 +190,7 @@ func (g gameOnly) session(ctx context.Context, t *Track, clock Clock, started *b
 				return hrErr("reading sound", hr)
 			}
 			if next == 0 {
+				place.flush(t, clock.Since())
 				break
 			}
 			var data unsafe.Pointer
@@ -199,7 +200,7 @@ func (g gameOnly) session(ctx context.Context, t *Track, clock Clock, started *b
 				uintptr(unsafe.Pointer(&pos)), uintptr(unsafe.Pointer(&stamp))); failed(hr) {
 				return hrErr("reading sound", hr)
 			}
-			if n := int(frames) * Channels; n > 0 && data != nil {
+			if n := int(frames) * Channels; n > 0 && (data != nil || fl&bufSilent != 0) {
 				if cap(pcm) < n {
 					pcm = make([]int16, n)
 				}
@@ -210,7 +211,7 @@ func (g gameOnly) session(ctx context.Context, t *Track, clock Clock, started *b
 					copy(pcm, unsafe.Slice((*int16)(data), n))
 				}
 				at, ok := clock.At(int64(stamp)), stamp != 0 && fl&bufTimestampError == 0
-				t.Write(place.At(at, ok, clock.Since(), int(frames)), pcm)
+				place.packet(t, at, ok, clock.Since(), pcm)
 			}
 			vcall(capt, 4, uintptr(frames))
 		}

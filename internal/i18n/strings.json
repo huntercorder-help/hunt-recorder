@@ -1,4 +1,10 @@
 [
+["Sound sync", "音声の同期", "音訊同步"],
+["If you hear a hit before you see it, choose Later. If the sound trails the picture, choose Earlier. Applies to new recordings and tests. Microphone timing stays the same.", "映像より先に音が聞こえる場合は「遅らせる」、音が遅れる場合は「早める」を選びます。新しい録画とテストに適用されます。マイクのタイミングは変わりません。", "若先聽到打擊聲才看到畫面，請選擇「延後」。若聲音比畫面慢，請選擇「提前」。適用於新錄影和測試，麥克風時間不變。"],
+["Default (0 ms)", "既定（0 ミリ秒）", "預設（0 毫秒）"],
+["Later by {#0} ms", "{#0} ミリ秒遅らせる", "延後 {#0} 毫秒"],
+["Earlier by {#0} ms", "{#0} ミリ秒早める", "提前 {#0} 毫秒"],
+["Replay the test with sound. Each beep should match the bar lighting up. Adjust Sound sync and record another test if needed.", "音声をオンにしてテストを再生してください。バーが光る瞬間に音が鳴らない場合は、音声の同期を調整して再度テスト録画してください。", "請開啟聲音重播測試。每次提示音應與長條亮起的時間一致。如有需要，請調整音訊同步並重新錄製測試。"],
 ["No completed attempts", "結果が確定した挑戦はありません", "尚無已結束的嘗試"],
 ["Name this quest in Review to get a practice goal.", "振り返り画面でクエストに名前を付けると、練習目標が表示されます。", "在回顧畫面為此任務命名，即可取得練習目標建議。"],
 ["Choose two timed clears of the same quest and weapon.", "同じクエストと武器でクリアタイムのある記録を2つ選んでください。", "請選擇任務和武器相同、且有通關時間的兩場紀錄。"],

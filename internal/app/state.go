@@ -260,6 +260,7 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	if n.KeepDays < 0 {
 		n.KeepDays = 0
 	}
+	n.NormalizeSoundOffset()
 	if n.MicGain <= 0 || n.MicGain > 4 {
 		n.MicGain = 1
 	}

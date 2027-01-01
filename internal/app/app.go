@@ -415,7 +415,7 @@ func (a *App) sources(pid uint32) (src []audio.Source, gains []float64) {
 		if a.set.GameOnly {
 			s = audio.GameOnly(pid)
 		}
-		src, gains = append(src, s), append(gains, 1)
+		src, gains = append(src, audio.WithOffset(s, a.set.SoundOffsetMs)), append(gains, 1)
 	}
 	if a.set.Mic {
 		src, gains = append(src, audio.Microphone(a.set.MicDevice)), append(gains, a.set.MicGain)
