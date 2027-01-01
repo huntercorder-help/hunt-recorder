@@ -13,7 +13,18 @@ function scopeOf(st: State, c: ChallengeGoal) {
   return [challengeQuestName(st, c.quest), c.weapon ? weaponName(c.weapon) : tr("All weapons"), c.solo && tr("Solo only")].filter(Boolean).join(" · ");
 }
 
-const goalText = (c: ChallengeGoal) => c.kind === "faintless" ? "Clear without fainting" : `Clear under ${clearText(c.timeMs)}`;
+export function goalText(c: ChallengeGoal) {
+  switch (c.kind) {
+    case "clear": return "Clear the quest";
+    case "streak": return "Consecutive clears";
+    case "faintless": return "Clear without fainting";
+    case "time": return `Clear under ${clearText(c.timeMs)}`;
+  }
+}
+
+function progress(c: ChallengeGoal & { successes: number }) {
+  return c.kind === "streak" ? `Best streak: ${c.successes} / ${c.target}` : `${c.successes} / ${c.target} qualifying clears`;
+}
 
 export function ChallengePanel(props: Props) {
   const { st } = props;
@@ -30,7 +41,7 @@ export function ChallengePanel(props: Props) {
           <div><b className={won ? "won" : ""}>{won ? "Goal reached" : c.attempts >= c.limit ? "Goal missed" : "Ended early"}</b>
             <div className="dim small">{dayText(ended)} {timeText(ended)}</div></div>
           <div><b>{goalText(c)}</b><div className="dim" translate="no">{scopeOf(st, c)}</div></div>
-          <div className="num"><div>{`${c.successes} / ${c.target} qualifying clears`}</div>
+          <div className="num"><div>{progress(c)}</div>
             <span className="dim small">{`${c.attempts} / ${c.limit} attempts`}</span>
             {c.manual > 0 && <span className="dim small">{` · Manual resets: ${c.manual}`}</span>}</div>
           {!st.challenge && <button className="btn" onClick={() => setRetry(c)}>Retry</button>}
@@ -55,7 +66,7 @@ function ActiveChallenge({ st, go, quest, weapon }: Props) {
   };
   if (!c) return <section className="challenge">
     <div className="row wrap"><h2>Hunt challenge</h2><button className="btn" onClick={() => setForm(true)}>Set challenge</button></div>
-    <p className="dim">Track a faintless clear or beat a time across your next attempts.</p>
+    <p className="dim">Practice a clear, a streak, a faintless hunt or a faster time.</p>
     {form && <GoalForm st={st} quest={quest} weapon={weapon} onClose={() => setForm(false)} />}
   </section>;
 
@@ -65,7 +76,7 @@ function ActiveChallenge({ st, go, quest, weapon }: Props) {
     <div className="row wrap"><h2>Hunt challenge</h2><strong>{status}</strong></div>
     <p>{goalText(c)}</p>
     <p translate="no" className="dim">{scopeOf(st, c)}</p>
-    <div className="row wrap" aria-live="polite"><b>{`${c.successes} / ${c.target} qualifying clears`}</b><span>{`${remaining} attempts left`}</span></div>
+    <div className="row wrap" aria-live="polite"><b>{progress(c)}</b><span>{`${remaining} attempts left`}</span></div>
     <details><summary>{`Attempts (${c.attempts.length})`}</summary>
       {!c.attempts.length && <p className="dim">New matching hunts appear after analysis.</p>}
       <ol className="challenge-attempts">{c.attempts.map((a, i) => {
@@ -110,13 +121,14 @@ export function GoalForm({st, quest = "", weapon = "", preset, onClose, onStarte
     setBusy(false);
     if (saved) { onClose(); onStarted?.(); }
   }}>
-    <label className="field">Goal<select value={kind} onChange={e => {setKind(e.target.value);setTarget(e.target.value === "time" ? "3" : "1")}}>
+    <label className="field">Goal<select value={kind} onChange={e => {setKind(e.target.value);setTarget(["time","streak"].includes(e.target.value) ? "3" : "1")}}>
+      <option value="clear">Clear the quest</option><option value="streak">Consecutive clears</option>
       <option value="faintless">Clear without fainting</option><option value="time">Beat a clear time</option></select></label>
     {kind === "time" && <label className="field">Clear under (m:ss)<input required pattern="[0-9]{1,2}:[0-5][0-9]([.][0-9]{1,2})?" value={time} onChange={e => setTime(e.target.value)} /></label>}
     <ChallengeQuest st={st} value={q} onChange={setQ} />
     <label className="field">Weapon<select value={w} onChange={e => setW(e.target.value)}><option value="">All weapons</option>
       {WEAPONS.map(([id]) => <option key={id} value={id}>{weaponLabel(st,id)}</option>)}</select></label>
-    <label className="field">Qualifying clears<input type="number" min={1} max={+limit || 100} required value={target} onChange={e => setTarget(e.target.value)} /></label>
+    <label className="field">{kind === "streak" ? "Consecutive clears" : "Qualifying clears"}<input type="number" min={1} max={+limit || 100} required value={target} onChange={e => setTarget(e.target.value)} /></label>
     <label className="field">Attempt limit<input type="number" min={1} max={100} required value={limit} onChange={e => setLimit(e.target.value)} /></label>
     <label><input type="checkbox" checked={solo} onChange={e => setSolo(e.target.checked)} /> Solo only</label>
     {solo && <p className="dim small">Only hunts with one confirmed player count.</p>}

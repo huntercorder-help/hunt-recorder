@@ -225,3 +225,30 @@ func TestChallengeArchiveMigrationAndAtomicEnd(t *testing.T) {
 		t.Fatal(h)
 	}
 }
+
+func TestStreakUsesLongestRunWithinAttemptLimit(t *testing.T) {
+	now := time.Now()
+	c := Challenge{ChallengeGoal: ChallengeGoal{Kind: "streak", Target: 3, Limit: 7}, Started: now, Resets: []time.Time{now.Add(15 * time.Second)}}
+	s := &library.Session{Source: "recorded", Began: now}
+	for i, outcome := range []string{"clear", "clear", "clear", "gaveup", "clear", "clear", "clear"} {
+		s.Hunts = append(s.Hunts, library.Hunt{Start: float64(i * 10), Outcome: outcome, Faints: -1})
+	}
+	check := func(want int) {
+		t.Helper()
+		if !c.ChallengeGoal.valid() {
+			t.Fatal(c)
+		}
+		if v := c.view([]*library.Session{s}, nil); v.Successes != want {
+			t.Fatalf("got %d want %d, %+v", v.Successes, want, v.Attempts)
+		}
+	}
+	check(2)
+	c.Limit = 8
+	check(3)
+	c.Kind = "clear"
+	check(6)
+	c.Kind = "streak"
+	s.Hunts = append(s.Hunts, library.Hunt{Start: 70, Outcome: "failed"})
+	c.Limit = 9
+	check(3)
+}

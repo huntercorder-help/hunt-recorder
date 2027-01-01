@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { GoalForm } from "./Challenge";
+import { GoalForm, goalText } from "./Challenge";
 import { useAct } from "./bits";
 import { clearText, count, dayText, gapText, questName, timeText, weaponName } from "./format";
 import { tr } from "./i18n";
-import { isAttempt, practiceGoal, priorResults, questGroups, summarize } from "./session";
-import type { State } from "./types";
+import { isAttempt, recommend, priorResults, questGroups, summarize } from "./session";
+import type { ChallengeGoal, State } from "./types";
 
 type Props = { st: State; go: (to: string) => void };
 const clock = (n?: number) => n ? clearText(n) : "—";
@@ -13,7 +13,7 @@ const rate = (n?: number) => n === undefined ? "—" : n + "%";
 export function SessionSummary({ st, go }: Props) {
   const [id, setID] = useState("");
   const [group, setGroup] = useState("");
-  const [form, setForm] = useState<ReturnType<typeof practiceGoal>>();
+  const [form, setForm] = useState<ChallengeGoal>();
   const act = useAct();
   const sessions = useMemo(() => st.sessions.filter(s => s.source === "recorded" && s.state === "ready" && s.hunts.some(isAttempt)), [st.sessions]);
   // Empty selection follows newly analysed sessions until the player picks an older one.
@@ -22,13 +22,14 @@ export function SessionSummary({ st, go }: Props) {
   const selected = groups.find(([key]) => key === group) ?? groups[0];
   const sample = selected?.[1][0];
   const prior = useMemo(() => sample && priorResults(st.sessions, current, sample), [st.sessions, current, sample]);
-  if (!current || !sample || !prior) return null;
+  const suggestion = useMemo(() => sample && recommend(sessions, current, sample, prior?.priorBest), [sessions, current, sample, prior]);
+  if (!current || !sample || !prior || !suggestion) return null;
 
   const [key, hunts] = selected;
   const total = summarize(current.hunts), now = summarize(hunts);
   const { previous: prev, priorBest } = prior;
   const title = (h: typeof sample) => [questName(st,h), weaponName(h.weapon)].filter(Boolean).join(" · ");
-  const preset = practiceGoal(hunts);
+  const preset = suggestion.goal;
   const metrics = [
     ["Tries", now.tries, prev?.tries],
     ["Clears", now.clears, prev?.clears],
@@ -74,7 +75,10 @@ export function SessionSummary({ st, go }: Props) {
       <div className="row wrap recap-actions">
         {st.challenge ? <button className="btn" onClick={() => go("records")}>View challenge</button> :
           sample.quest && <><button className="btn main" onClick={() => setForm(preset)}>Set challenge</button>
-            <span className="dim">{preset.kind === "time" ? `3 clears under ${clearText(preset.timeMs)} in 10 tries` : "Clear without fainting"}</span></>}
+            <div className="practice">
+              <b>{goalText(preset)}</b> <span className="dim">{`Target ${preset.target} in ${preset.limit} tries`}</span>
+              <div className="small dim"><span>{`Recent attempts: ${suggestion.count}`}</span> · <span>{suggestion.reason}</span></div>
+            </div></>}
         <span className="spacer" />
         {!current.videoGone && <button className="link" onClick={() => go(`recording/${current.id}/${review.id}`)}>{now.best ? "Review best run" : "Review last attempt"}</button>}
         <button className="link" onClick={copy}>Copy summary</button>

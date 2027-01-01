@@ -101,7 +101,8 @@ func (c *Challenge) view(sessions []*library.Session, quests []library.Quest) *C
 					covered[i] = true
 				}
 			}
-			met := h.Outcome == "clear" && ((c.Kind == "faintless" && h.Faints == 0) ||
+			met := h.Outcome == "clear" && (c.Kind == "clear" || c.Kind == "streak" ||
+				(c.Kind == "faintless" && h.Faints == 0) ||
 				(c.Kind == "time" && h.ClearMs > 0 && h.ClearMs < c.TimeMs))
 			v.Attempts = append(v.Attempts, ChallengeAttempt{At: at, Session: s.ID, Hunt: h.ID, Outcome: h.Outcome, Met: met, ClearMs: h.ClearMs, Faints: h.Faints})
 		}
@@ -124,8 +125,17 @@ func (c *Challenge) view(sessions []*library.Session, quests []library.Quest) *C
 	if len(v.Attempts) > c.Limit {
 		v.Attempts = v.Attempts[:c.Limit]
 	}
+	// A streak goal stays reached even if the next attempt fails.
+	run := 0
 	for _, a := range v.Attempts {
-		if a.Met {
+		if !a.Met {
+			run = 0
+			continue
+		}
+		run++
+		if c.Kind == "streak" {
+			v.Successes = max(v.Successes, run)
+		} else {
 			v.Successes++
 		}
 	}
@@ -133,7 +143,7 @@ func (c *Challenge) view(sessions []*library.Session, quests []library.Quest) *C
 }
 
 func (g ChallengeGoal) valid() bool {
-	return (g.Kind == "faintless" || (g.Kind == "time" && g.TimeMs > 0 && g.TimeMs <= 24*60*60*1000)) && g.Target >= 1 && g.Target <= g.Limit && g.Limit <= 100
+	return (g.Kind == "clear" || g.Kind == "streak" || g.Kind == "faintless" || (g.Kind == "time" && g.TimeMs > 0 && g.TimeMs <= 24*60*60*1000)) && g.Target >= 1 && g.Target <= g.Limit && g.Limit <= 100
 }
 
 func (a *App) loadChallenge() {

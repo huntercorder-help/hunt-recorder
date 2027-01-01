@@ -29,7 +29,7 @@ export type Status = {
   jobs: { id: string; stage: string; frac: number; active: boolean }[]; pipeline: string; setup: Setup;
 };
 export type ChallengeGoal = {
-  kind: "time" | "faintless"; quest: string; weapon: string; solo: boolean;
+  kind: "time" | "faintless" | "clear" | "streak"; quest: string; weapon: string; solo: boolean;
   timeMs: number; target: number; limit: number;
 };
 export type ChallengeResult = ChallengeGoal & {

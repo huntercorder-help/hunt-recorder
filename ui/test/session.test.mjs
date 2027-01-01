@@ -1,7 +1,7 @@
 // node --test test/session.test.mjs (Node 22.18+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarize, priorResults, practiceGoal, questGroups } from "../src/session.ts";
+import { summarize, priorResults, recommend, questGroups } from "../src/session.ts";
 
 const clear = { quest:"q", weapon:"ls", outcome:"clear", healthSeen:0.8, hits:[{}], faints:0, clearMs:345000 };
 const failed = { ...clear, outcome:"failed", faints:3, clearMs:15000 };
@@ -26,8 +26,23 @@ test("compare only earlier recorded sessions of the same quest and weapon", () =
   assert.equal(result.priorBest,320000);
   assert.equal(priorResults(all,current,{...clear,quest:""}).previous,undefined);
 });
-test("goals are achievable, scoped and use a strict upper bound", () => {
-  assert.equal(practiceGoal([failed]).kind,"faintless");
-  assert.equal(practiceGoal([{...clear,faints:1}]).kind,"faintless");
-  assert.deepEqual(practiceGoal([clear]),{quest:"q",weapon:"ls",kind:"time",timeMs:360000,solo:false,target:3,limit:10});
+test("recommendations change with the evidence, never treating unknown faints as zero", () => {
+  const suggest = hunts => {
+    const s = session(2, hunts);
+    return recommend([s],s,clear).goal;
+  };
+  assert.equal(suggest([failed]).kind,"clear");
+  assert.equal(suggest([{...clear,faints:1}]).kind,"faintless");
+  assert.equal(suggest([{...clear,faints:-1,clearMs:0}]).kind,"streak");
+  assert.equal(suggest([clear,failed,failed]).kind,"streak");
+  assert.deepEqual(suggest([clear]),{quest:"q",weapon:"ls",kind:"time",timeMs:360000,solo:false,target:3,limit:10});
+  assert.equal(suggest([clear,clear,{...clear,clearMs:355000},{...clear,clearMs:357000}]).timeMs,333000);
+  assert.equal(suggest(Array(5).fill(clear)).timeMs,340010);
+});
+test("only the last ten matching recorded attempts up to this session influence form", () => {
+  const s = session(4, [quit, {...clear,weapon:"gs"}]);
+  const all = [session(5,[clear]),s,{...session(3,[clear]),source:"imported"},session(2,Array(9).fill(failed)),session(1,[clear])];
+  const rec = recommend(all,s,quit);
+  assert.equal(rec.count,10);
+  assert.equal(rec.goal.kind,"clear");
 });
