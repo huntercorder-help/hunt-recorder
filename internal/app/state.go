@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -473,6 +474,12 @@ func (a *App) test() *TestResult {
 		}
 		res.OK, res.Pipeline, res.Width, res.Height, res.FPS = true, p.String(), m.Width, m.Height, tools.Pace(a.ctx, a.TestPath())
 		res.Error = strings.Join(r.Warnings(), "; ")
+		if set.Sound && res.Peak > 0.002 {
+			res.SoundLeadMs = tools.TestSync(a.ctx, a.TestPath())
+			if res.SoundLeadMs != nil {
+				a.Log.Printf("test recording: sound lead %d ms", *res.SoundLeadMs)
+			}
+		}
 		a.mu.Lock()
 		q := p
 		a.set.Pipeline, a.problem = &q, ""
@@ -547,7 +554,8 @@ func (a *App) Diagnostics() string {
 	fmt.Fprintf(&b, "Encoders: %v\nPipeline: %v\nQuality %s, %d fps, height %d, method %s, sound %v, mic %v\nText: %s, engine %q ready %v %s\n",
 		s.Encoders, s.Pipeline, s.Quality, s.FPS, s.Height, s.Method, s.Sound, s.Mic, s.Language, a.ocr.Engine, a.ocr.Ready, a.ocr.Message)
 	if a.setup.Test != nil {
-		fmt.Fprintf(&b, "Last test: %+v\n", *a.setup.Test)
+		test, _ := json.Marshal(a.setup.Test)
+		fmt.Fprintf(&b, "Last test: %s\n", test)
 	}
 	if a.problem != "" {
 		fmt.Fprintf(&b, "Problem: %s\n", a.problem)

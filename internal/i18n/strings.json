@@ -1,4 +1,8 @@
 [
+["Could not measure sync. Keep the test bar visible and try again.", "同期を測定できませんでした。テストバーを表示したまま再試行してください。", "無法測量音畫同步。請保持測試條可見，然後再試一次。"],
+["The test beeps and flashes matched within 60 ms.", "テスト音とバーの点灯のずれは 60 ミリ秒以内でした。", "測試音與閃光的時間差在 60 毫秒內。"],
+["Sound was about {#0} ms early in this test.", "今回のテストでは音声が約 {#0} ミリ秒早く聞こえました。", "本次測試的聲音約提前了 {#0} 毫秒。"],
+["Sound was about {#0} ms late in this test.", "今回のテストでは音声が約 {#0} ミリ秒遅く聞こえました。", "本次測試的聲音約延遲了 {#0} 毫秒。"],
 ["Sound sync", "音声の同期", "音訊同步"],
 ["If you hear a hit before you see it, choose Later. If the sound trails the picture, choose Earlier. Applies to new recordings and tests. Microphone timing stays the same.", "映像より先に音が聞こえる場合は「遅らせる」、音が遅れる場合は「早める」を選びます。新しい録画とテストに適用されます。マイクのタイミングは変わりません。", "若先聽到打擊聲才看到畫面，請選擇「延後」。若聲音比畫面慢，請選擇「提前」。適用於新錄影和測試，麥克風時間不變。"],
 ["Default (0 ms)", "既定（0 ミリ秒）", "預設（0 毫秒）"],

@@ -21,7 +21,7 @@ export type Settings = {
   cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; hotSave: string; popup: boolean; uiLanguage: string; notify: boolean; minFreeGB: number; keepDays: number;
   extraGames: string[]; setupDone: boolean;
 };
-export type TestResult = { ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
+export type TestResult = { soundLeadMs?: number; ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
 export type Setup = { busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
 export type Status = {
   mode: "recording" | "starting" | "hidden" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number;

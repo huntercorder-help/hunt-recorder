@@ -238,27 +238,29 @@ function HotkeyInput({ id, value, set }: { id: string; value: string; set: (v: s
 function Sweep() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    // A short pulse once a second gives the picture and sound a common
+    // A short pulse every 1.25 seconds gives the picture and sound a common
     // cue. Schedule ahead on the audio clock so rendering cannot delay a beep.
     const c = new AudioContext(), o = c.createOscillator(), g = c.createGain();
     o.frequency.value = 660;
     g.gain.value = 0;
     o.connect(g).connect(c.destination);
     o.start();
-    let next = 1, id = 0;
+    ref.current?.parentElement?.scrollIntoView({ block: "nearest" });
+    const period = 1.25;
+    let next = period, id = 0;
     const f = (t: number) => {
       const now = c.currentTime;
-      if (next < now) next = Math.floor(now) + 1;
+      if (next < now) next = (Math.floor(now / period) + 1) * period;
       if (next <= now + 1) {
         g.gain.setValueAtTime(0, next);
         g.gain.linearRampToValueAtTime(0.06, next + 0.004);
         g.gain.setValueAtTime(0.06, next + 0.085);
         g.gain.linearRampToValueAtTime(0, next + 0.1);
-        next++;
+        next += period;
       }
       if (ref.current) {
         ref.current.style.left = `${((t / 24) % 116) - 16}%`;
-        ref.current.parentElement?.classList.toggle("pulse", now >= 1 && now % 1 < 0.1);
+        ref.current.parentElement?.classList.toggle("pulse", now >= period && now % period < 0.1);
       }
       id = requestAnimationFrame(f);
     };
@@ -285,6 +287,12 @@ export function TestRecording({ st }: { st: State }) {
       <div className="row"><button className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
         {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
       {busy && <Sweep />}
+      {t?.ok && !busy && st.settings.sound && t.peak > 0.002 && (
+        t.soundLeadMs == null ? <p className="dim small">Could not measure sync. Keep the test bar visible and try again.</p> :
+        Math.abs(t.soundLeadMs) <= 60 ? <p className="small">The test beeps and flashes matched within 60 ms.</p> :
+        t.soundLeadMs > 0 ? <p className="warn small">Sound was about {t.soundLeadMs} ms early in this test.</p> :
+        <p className="warn small">Sound was about {-t.soundLeadMs} ms late in this test.</p>
+      )}
       {t && !busy && t.ok && <><video ref={testVideo} key={t.made} src={`/media/test?${t.made}`} controls muted />
         {t.peak > 0.002 && <button className="link" onClick={replayWithSound}>Unmute to check audio</button>}</>}
       {t && !busy && !t.ok && <p className="warn small">{t.error}. Press Report a problem in Settings and send the report to whoever is helping you. An outdated graphics driver can also cause this.</p>}

@@ -106,14 +106,15 @@ type SetupState struct {
 
 // TestResult is the outcome of a short trial recording.
 type TestResult struct {
-	OK       bool    `json:"ok"`
-	Pipeline string  `json:"pipeline"`
-	Width    int     `json:"width"`
-	Height   int     `json:"height"`
-	FPS      float64 `json:"fps"`
-	Peak     float64 `json:"peak"`
-	Error    string  `json:"error"`
-	Made     int64   `json:"made"`
+	SoundLeadMs *int    `json:"soundLeadMs,omitempty"`
+	OK          bool    `json:"ok"`
+	Pipeline    string  `json:"pipeline"`
+	Width       int     `json:"width"`
+	Height      int     `json:"height"`
+	FPS         float64 `json:"fps"`
+	Peak        float64 `json:"peak"`
+	Error       string  `json:"error"`
+	Made        int64   `json:"made"`
 }
 
 // OCRState says whether quest names can be read.

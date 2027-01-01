@@ -38,9 +38,11 @@ Weapon is not detected. New hunts get the weapon chosen in Settings, and you can
 
 ## Checking sound sync
 
-Under **Settings → Check that it works**, record a five-second test and choose **Unmute to check audio**. The bar lights up once a second with a short beep. If the beep consistently comes first, try **Settings → Sound → Sound sync → Later by 30 ms**. If you hear it after the bar lights up, try **Earlier by 30 ms**. Record a fresh test after each change. Use 10 ms steps to fine-tune.
+Keep **Settings → Sound → Sound sync** at **Default (0 ms)** for the first recording. Hunt Recorder automatically checks picture timing against the sound clock during the first eight seconds of capture. This lets it recover when the first batch of frames was delayed.
 
-Leave **Default (0 ms)** selected if the gap varies or grows. A fixed adjustment cannot correct stuttering or accumulating drift. The setting affects game or PC sound in new recordings and tests. It leaves the microphone and existing files unchanged.
+Under **Settings → Check that it works**, record a five-second test with sound enabled. Keep the moving bar visible. Hunt Recorder measures the recorded flashes and beeps locally. It needs at least three consistent pairs to estimate the gap. Choose **Unmute to check audio** to replay the test. A test records the app window or desktop, so check a short hunt under normal game load too.
+
+Use the manual setting only if a gap repeats. Choose **Later** if sound comes first or **Earlier** if sound trails the picture. Test again after changing it. A fixed adjustment cannot correct stuttering or accumulating drift. This setting affects game or PC sound in new recordings and tests. It leaves the microphone and existing files unchanged.
 
 ## After a hunt
 

@@ -261,7 +261,7 @@ dialog::backdrop { background: rgb(10 14 13 / .66); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .also { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); cursor: pointer; }
 .sweep { position: relative; width: 440px; max-width: 100%; height: 26px; margin-top: 12px; overflow: hidden; border-radius: 3px; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 2px no-repeat; }
-.sweep.pulse { background: var(--clear); }
+.sweep.pulse { background: #28e0c0; }
 .sweep.pulse i { background: var(--ink); }
 .sweep i { position: absolute; top: 0; height: 100%; width: 16%; border-radius: 3px; background: var(--clear); }
 .gap { margin-top: 10px; }

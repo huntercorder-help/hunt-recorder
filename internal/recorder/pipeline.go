@@ -248,14 +248,22 @@ func encoderArgs(p Pipeline, w, h int, o Options) []string {
 // because it simply waits in the connection.
 const soundLead = 0.5
 
-// Use the least delayed of the warm-up frames to connect capture PTS to
-// sample zero. A queued frame can arrive late, but never before capture.
-// Freeze the offset before emitting any frames so stalls later in the hunt
-// retain their real duration and never change the speed of playback.
+// The capture timestamp tracks the spacing of pictures, but starts at an
+// arbitrary origin. Arrival time minus that spacing estimates the origin
+// on the audio clock. Queuing can only make this estimate too late.
 func pictureClock(zero float64) string {
 	const warmup = 10
-	delta := fmt.Sprintf("time(0)-%.6f-(PTS-STARTPTS)*TB", zero)
-	return fmt.Sprintf("setpts='if(lte(N,%d),st(0,if(eq(N,0),%s,min(ld(0),%s))),ld(0))/TB+PTS-STARTPTS',trim=start_frame=%d", warmup, delta, delta, warmup)
+	// Register 0 holds the earliest estimate. Keep looking for eight seconds
+	// of source time in case the entire initial batch was already queued.
+	// Ignore the wall clock for the rest of the recording.
+	estimate := fmt.Sprintf("time(0)-%.6f-(PTS-STARTPTS)*TB", zero)
+	best := fmt.Sprintf("st(0,if(eq(N,0),%s,if(lt((PTS-STARTPTS)*TB,8),min(ld(0),%s),ld(0))))", estimate, estimate)
+
+	// Register 1 is the offset in use. After warm-up, recover at most an
+	// eighth of each frame interval until the two agree. A sudden queue
+	// drain must never move a picture backwards or erase a capture gap.
+	offset := fmt.Sprintf("st(1,if(lte(N,%d),ld(0),max(ld(0),ld(1)-(PTS-PREV_INPTS)*TB/8)))", warmup)
+	return fmt.Sprintf("setpts='%s;%s/TB+PTS-STARTPTS',trim=start_frame=%d", best, offset, warmup)
 }
 
 // Args builds the full FFmpeg command line. zero is the wall-clock second that
