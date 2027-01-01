@@ -140,3 +140,51 @@ func TestEditBookmarks(t *testing.T) {
 		t.Errorf("bookmark after export: %+v", got.Marks[0])
 	}
 }
+
+func TestReviewResult(t *testing.T) {
+	t.Setenv("WR_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	a, err := app.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := a.Store().New("wilds", "Wilds", "recorded", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := (&Server{app: a}).routes()
+	path := "/api/sessions/" + session.ID + "/hunts/h"
+	for _, tc := range []struct {
+		body          string
+		status        int
+		outcome       string
+		ms, suggested int
+	}{
+		{`{"Outcome":"review"}`, 400, "review", 0, 120000},
+		{`{"Outcome":"failed","ClearMs":120000}`, 400, "review", 0, 120000},
+		{`{"Outcome":"clear","Faints":-2}`, 400, "review", 0, 120000},
+		{`{"Outcome":"clear","ClearMs":120000,"Faints":-1}`, 200, "clear", 120000, 0},
+		{`{"Outcome":"clear","ClearMs":0}`, 200, "clear", 0, 0},
+		{`{"Outcome":"gaveup"}`, 200, "gaveup", 0, 0},
+		{`{"Outcome":"failed"}`, 200, "failed", 0, 0},
+	} {
+		_, err = a.Store().Update(session.ID, func(s *library.Session) error {
+			s.Duration = 200
+			s.Hunts = []library.Hunt{{ID: "h", Outcome: "review", Quest: "q", SuggestedMs: 120000, Start: 10, End: 125, Exact: true, Faints: -1}}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest("PATCH", path, strings.NewReader(tc.body)))
+		s, _ := a.Store().Get(session.ID)
+		h := s.Hunts[0]
+		if w.Code != tc.status || h.Outcome != tc.outcome || h.SuggestedMs != tc.suggested || h.ClearMs != tc.ms || h.Edited != (tc.status == 200) || h.Faints != -1 {
+			t.Errorf("%s returned %d, saved %+v", tc.body, w.Code, h)
+		}
+		if ms, ok := a.Store().Best("q", "", ""); ok != (tc.ms > 0) || ok && ms != tc.ms {
+			t.Errorf("wrong best: %d, %t", ms, ok)
+		}
+	}
+}

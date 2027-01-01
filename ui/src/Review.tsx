@@ -1,3 +1,4 @@
+import { isAttempt, needsReview } from "./session";
 import { RecordingHealth } from "./RecordingHealth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
@@ -33,7 +34,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
   useEffect(() => { // opening a hunt jumps to a moment before its start
     const v = video.current;
     if (!v || !h) return;
-    const to = jump.current ?? h.start - 1;
+    const to = jump.current ?? (needsReview(h) ? Math.max(h.start, (h.results || h.end) - 4) : h.start - 1);
     jump.current = null;
     const f = () => seek(to);
     if (v.readyState >= 1) f(); else v.addEventListener("loadedmetadata", f, { once: true });
@@ -157,13 +158,14 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
           </form>
         </Dialog>}
         <section className="others">
-          <h2>{count(s.hunts.length, "try", "tries")} in this recording</h2>
+          <h2>{count(s.hunts.filter(isAttempt).length, "try", "tries")} in this recording</h2>
           <p className="dim small">{s.gameName}, {dayIn(new Date(s.began))} {timeText(new Date(s.began))}, {s.width}&times;{s.height}</p>
           <ul>{s.hunts.map((x) => (
             <li key={x.id}><button className={x.id === h?.id ? "try on" : "try"} onClick={() => go(`recording/${sid}/${x.id}`)}>
               <i className={kindOf(x, best)} /><span><span className={x.guessed ? "dim" : ""} translate="no">{questName(st, x)}</span></span><b>{resultText(x)}</b>
             </button></li>
           ))}</ul>
+          {s.analysed && !s.videoGone && s.state === "ready" && s.hunts.length > 0 && <p><button className="link small" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Analyse again</button></p>}
           {!s.videoGone && <ManualHunt s={s} time={time} />}
           {s.clips.some((c) => !c.old) && <><h2>Saved videos</h2><ul>{s.clips.filter((c) => !c.old).map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span translate="no">{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
           {s.warnings?.map((w) => <p key={w} className="warn small">{w}</p>)}
@@ -185,6 +187,8 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
   const others = like.filter((r) => r.h.id !== h.id).sort((a, b) => a.h.clearMs! - b.h.clearMs!);
   const rival = others[0];
   const playable = others.find(r => !r.s.videoGone);
+  const pending = needsReview(h);
+  const nextReview = s.hunts.find(x => needsReview(x) && x.start > h.start) ?? s.hunts.find(x => needsReview(x) && x.id !== h.id);
   const lost = h.hits.reduce((n, x) => n + x.loss, 0);
   return (
     <section className="details">
@@ -192,7 +196,18 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
       <h1 translate="no">{questName(st, h)}{starsOf(st, h) ? <em> &#9733;{starsOf(st, h)}</em> : null}</h1>
       {otherMonster(st, h) && <p className="beast" translate="no">{otherMonster(st, h)}</p>}
       <button className="link small" onClick={() => setDlg("quest")}>{h.guessed ? "Change quest" : q?.name ? "Change quest or monster" : "Name this quest"}</button>{h.guessed && <span className="dim small"> Guessed from your next clear</span>}
-      {h.outcome === "clear" && !h.clearMs ? (
+      {pending ? (
+        <section className="review-box">
+          <h2><i className="review" />Needs review</h2>
+          <p>{h.outcome === "unfinished" ? "The hunt ended or the recording stopped before a result was visible." : "A time was visible, but the result could not be confirmed."}</p>
+          {!!h.suggestedMs && <p>Detected time <b translate="no">{clearText(h.suggestedMs)}</b></p>}
+          <p className="dim small">Excluded from attempts, records and challenges until you confirm the result.</p>
+          <div className="row wrap">
+            <button className="btn main" onClick={() => setDlg("result")}>Review result</button>
+            {!s.videoGone && <button className="btn" onClick={() => onWatch(Math.max(h.start, (h.results || h.end) - 8))}>Watch ending</button>}
+          </div>
+        </section>
+      ) : h.outcome === "clear" && !h.clearMs ? (
         <p className="outcome"><i className="clear" /><span>Cleared, but the result screen was not seen</span></p>
       ) : h.outcome === "clear" ? (
         <>
@@ -207,7 +222,8 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
         {h.outcome === "clear" && !!h.clearMs && playable && !s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${playable.s.id}/${playable.h.id}`)}>Compare both runs</button>}
         {!s.videoGone && <button className="btn" disabled={saving} onClick={onSave} title="The whole hunt with its result, as its own video">{saving ? "Saving" : "Save this hunt"}</button>}
         {!!h.clearMs && h.outcome === "clear" && <button className="btn" onClick={() => setDlg("picture")}>Result picture</button>}
-        <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>
+        {!pending && <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>}
+        {nextReview && <button className="link" onClick={() => go(`recording/${s.id}/${nextReview.id}`)}>Next review</button>}
       </div>
       {!!h.clearMs && h.outcome === "clear" && <RunReport h={h} data={data} other={rival} isBest={isBest} onSeek={onSeek} />}
       {!!h.down?.length && <Faints s={s} h={h} onWatch={onWatch} onClip={onClip} />}
@@ -217,7 +233,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
         {(h.faints >= 0 || !!h.down?.length) && <><dt>Faints</dt><dd>{h.faints >= 0 ? h.faints : h.down!.length}</dd></>}
         {h.party > 0 && <><dt>Party size</dt><dd>{h.party}</dd></>}
         {h.healthSeen > 0.4 && <><dt>Hits taken</dt><dd>{h.hits.length}{h.hits.length > 0 && <span className="dim">, about {lost} health</span>}</dd></>}
-        {!h.exact && <><dt>Start</dt><dd className="dim">Worked out from the clear time</dd></>}
+        {!h.exact && <><dt>Start</dt><dd className="dim">Estimated from the result screen</dd></>}
       </dl>
       <textarea placeholder="Notes on this run" aria-label="Notes on this run" value={note} rows={2} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (h.note || "") && patch({ Note: note })} />
       {dlg === "picture" && <ResultPicture st={st} s={s} h={h} best={isBest} data={data} video={video.current} onClose={() => setDlg("")} />}
@@ -299,18 +315,19 @@ export function parseClear(t: string): number | null {
 }
 
 function ResultDialog({ h, onSave, onRemove, onClose }: { h: Hunt; onSave: (b: object) => void; onRemove: () => void; onClose: () => void }) {
-  const [t, setT] = useState(clearText(h.clearMs || Math.round((h.end - h.start) * 100) * 10));
-  const [f, setF] = useState(String(Math.max(0, h.faints)));
-  const [o, setO] = useState<Outcome>(h.outcome);
-  const ms = o === "clear" ? parseClear(t) : 0;
+  const detected = h.clearMs || h.suggestedMs;
+  const [t, setT] = useState(detected ? clearText(detected) : "");
+  const [f, setF] = useState(h.faints >= 0 ? String(h.faints) : "");
+  const [o, setO] = useState<Outcome | "">(needsReview(h) ? "" : h.outcome);
+  const ms = o === "clear" && t.trim() ? parseClear(t) : 0;
   return (
     <Dialog title="Correct this result" onClose={onClose}>
-      <form onSubmit={(e) => { e.preventDefault(); if (ms !== null) onSave({ Outcome: o, ClearMs: ms, Faints: +f }); }}>
-        <label className="field">Result<select value={o} onChange={(e) => setO(e.target.value as Outcome)}><option value="clear">Hunt complete</option><option value="failed">Hunt failure</option><option value="gaveup">Gave up</option></select></label>
-        {o === "clear" && <label className="field">Clear time<input autoFocus value={t} onChange={(e) => setT(e.target.value)} aria-invalid={ms === null} /></label>}
+      <form onSubmit={(e) => { e.preventDefault(); if (o && ms !== null) onSave({ Outcome: o, ClearMs: ms, Faints: f === "" ? -1 : +f }); }}>
+        <label className="field">Result<select value={o} onChange={(e) => setO(e.target.value as Outcome)}>{needsReview(h) && <option value="" disabled>Choose a result</option>}<option value="clear">Hunt complete</option><option value="failed">Hunt failure</option><option value="gaveup">Gave up</option></select></label>
+        {o === "clear" && <label className="field">Clear time<input autoFocus placeholder="Leave blank if unknown" value={t} onChange={(e) => setT(e.target.value)} aria-invalid={ms === null} /></label>}
         {ms === null && <p className="warn small">Write it like 04&#39;32&quot;10</p>}
-        <label className="field">Faints<input type="number" min={0} max={9} value={f} onChange={(e) => setF(e.target.value)} /></label>
-        <div className="row"><button type="button" className="link" onClick={onRemove}>This is not a hunt</button><span className="spacer" /><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn main" disabled={ms === null}>Save result</button></div>
+        <label className="field">Faints<input type="number" min={0} max={9} placeholder="Unknown" value={f} onChange={(e) => setF(e.target.value)} /></label>
+        <div className="row"><button type="button" className="link" onClick={onRemove}>This is not a hunt</button><span className="spacer" /><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn main" disabled={!o || ms === null}>Save result</button></div>
       </form>
     </Dialog>
   );

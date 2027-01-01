@@ -1,8 +1,8 @@
 export type Hit = { t: number; loss: number };
 export type Faint = { t: number; from: number };
-export type Outcome = "clear" | "failed" | "gaveup" | "unfinished";
+export type Outcome = "clear" | "failed" | "gaveup" | "unfinished" | "review";
 export type Hunt = {
-  id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; start: number; end: number;
+  id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; suggestedMs?: number; start: number; end: number;
   results?: number; done?: number; stop?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;
   hits: Hit[]; down?: Faint[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
 };

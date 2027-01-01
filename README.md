@@ -32,9 +32,15 @@ If something is wrong, open the hunt and choose **Correct result** or **Change q
 
 Tempered and arch-tempered monsters are recognised from the quest name, including the event quests against arch-tempered monsters, whose names do not say so. **Change quest or monster** on a hunt sets the monster, its strength and the quest level by hand.
 
-Returning to camp or the title screen, or confirming that you want to quit the game during a final hunt, can appear as **Gave up**. Clears, failures and give-ups each count as one try. The Records tab includes imported hunts and groups attempts by identified quest and weapon. A clear without a time still counts toward your clear rate. Quests that were restarted, or cut off by the end of the recording, are not listed.
+Returning to camp or the title screen, or confirming that you want to quit the game during a final hunt, can appear as **Gave up**. Clears, failures and give-ups each count as one try. The Records tab includes imported hunts and groups attempts by identified quest and weapon. A clear without a time still counts toward your clear rate. Detected hunts without a clear outcome appear under **Needs review**.
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
+
+## Reviewing an uncertain hunt
+
+Choose **Needs review** under a recording to jump to the end of an uncertain hunt. This includes interrupted recordings and results where a time was visible without enough evidence to tell a clear from a failure. **Watch ending** replays the last few seconds. Use **Review result** to confirm a clear, a failure or a return to camp. Leave the time or faint count blank when unknown. **Next review** moves to the next unresolved hunt in this recording.
+
+Pending results stay out of attempt counts, records, recommendations and challenges. Existing results from 1.9.2 stay as saved unless you choose **Analyse again** in the player. Reviewing a hunt updates its local notes and leaves the video unchanged.
 
 ## Checking recording health
 

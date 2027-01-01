@@ -1,5 +1,6 @@
 import type { ChallengeGoal, Hunt, Session } from "./types";
 
+export const needsReview = (h: Hunt) => h.outcome === "review" || h.outcome === "unfinished";
 export const isAttempt = (h: Hunt) => h.outcome === "clear" || h.outcome === "failed" || h.outcome === "gaveup";
 export const isTimed = (h: Hunt) => h.outcome === "clear" && (h.clearMs ?? 0) > 0;
 export const groupKey = (h: Hunt) => JSON.stringify([h.quest || "", h.weapon || ""]);

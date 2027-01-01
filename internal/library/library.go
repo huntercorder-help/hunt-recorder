@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -48,31 +49,32 @@ func (m *Mark) FinishSave() {
 
 // Hunt is one attempt at a quest, as stored and shown.
 type Hunt struct {
-	ID       string           `json:"id"`
-	Outcome  string           `json:"outcome"`
-	Quest    string           `json:"quest,omitempty"` // id in the quest book
-	Weapon   string           `json:"weapon,omitempty"`
-	ClearMs  int              `json:"clearMs,omitempty"`
-	Start    float64          `json:"start"`
-	End      float64          `json:"end"`
-	Results  float64          `json:"results,omitempty"`
-	Done     float64          `json:"done,omitempty"`
-	Stop     float64          `json:"stop,omitempty"` // when the result pages are gone and the screen is blank
-	Exact    bool             `json:"exact"`
-	Conf     float64          `json:"conf,omitempty"`
-	Stars    int              `json:"stars,omitempty"`
-	Faints   int              `json:"faints"` // -1 unknown
-	Party    int              `json:"party"`  // -1 unknown
-	Hits     []analyze.Hit    `json:"hits"`
-	Down     []analyze.Faint  `json:"down,omitempty"` // when the hunter fainted
-	Seen     float64          `json:"healthSeen"`
-	Note     string           `json:"note,omitempty"`
-	Edited   bool             `json:"edited,omitempty"`  // values corrected by hand
-	Manual   bool             `json:"manual,omitempty"`  // added by hand
-	Guessed  bool             `json:"guessed,omitempty"` // the quest is assumed from the next clear
-	NamePic  string           `json:"namePic,omitempty"`
-	ReadName string           `json:"readName,omitempty"` // what text recognition saw
-	Sig      vision.Signature `json:"sig"`
+	SuggestedMs int              `json:"suggestedMs,omitempty"`
+	ID          string           `json:"id"`
+	Outcome     string           `json:"outcome"`
+	Quest       string           `json:"quest,omitempty"` // id in the quest book
+	Weapon      string           `json:"weapon,omitempty"`
+	ClearMs     int              `json:"clearMs,omitempty"`
+	Start       float64          `json:"start"`
+	End         float64          `json:"end"`
+	Results     float64          `json:"results,omitempty"`
+	Done        float64          `json:"done,omitempty"`
+	Stop        float64          `json:"stop,omitempty"` // when the result pages are gone and the screen is blank
+	Exact       bool             `json:"exact"`
+	Conf        float64          `json:"conf,omitempty"`
+	Stars       int              `json:"stars,omitempty"`
+	Faints      int              `json:"faints"` // -1 unknown
+	Party       int              `json:"party"`  // -1 unknown
+	Hits        []analyze.Hit    `json:"hits"`
+	Down        []analyze.Faint  `json:"down,omitempty"` // when the hunter fainted
+	Seen        float64          `json:"healthSeen"`
+	Note        string           `json:"note,omitempty"`
+	Edited      bool             `json:"edited,omitempty"`  // values corrected by hand
+	Manual      bool             `json:"manual,omitempty"`  // added by hand
+	Guessed     bool             `json:"guessed,omitempty"` // the quest is assumed from the next clear
+	NamePic     string           `json:"namePic,omitempty"`
+	ReadName    string           `json:"readName,omitempty"` // what text recognition saw
+	Sig         vision.Signature `json:"sig"`
 }
 
 // Capture holds the settings in effect when the recorder started. Imports
@@ -87,6 +89,7 @@ type Capture struct {
 
 // Session is one recording.
 type Session struct {
+	Dismissed []string        `json:"dismissed,omitempty"`
 	Capture   *Capture        `json:"capture,omitempty"`
 	Timing    *analyze.Timing `json:"timing,omitempty"`
 	Audio     string          `json:"audio,omitempty"`
@@ -376,9 +379,26 @@ func clone(x *Session) *Session {
 	}
 	c.Marks = append([]Mark{}, x.Marks...)
 	c.Hunts = append([]Hunt{}, x.Hunts...)
+	c.Dismissed = slices.Clone(x.Dismissed)
 	c.Clips = append([]Clip{}, x.Clips...)
 	c.Warnings = append([]string(nil), x.Warnings...)
 	return &c
+}
+
+// RemoveHunts remembers dismissed detections during a rescan. A manual
+// entry has no corresponding detector ID and can always be added again.
+func (s *Session) RemoveHunts(ids ...string) bool {
+	before := len(s.Hunts)
+	s.Hunts = slices.DeleteFunc(s.Hunts, func(h Hunt) bool {
+		if !slices.Contains(ids, h.ID) {
+			return false
+		}
+		if !h.Manual && !slices.Contains(s.Dismissed, h.ID) {
+			s.Dismissed = append(s.Dismissed, h.ID)
+		}
+		return true
+	})
+	return before != len(s.Hunts)
 }
 
 // Get returns a copy of a session.

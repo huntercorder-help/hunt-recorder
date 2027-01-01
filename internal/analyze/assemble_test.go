@@ -71,6 +71,7 @@ func TestBackToCamp(t *testing.T) {
 		emblems map[int]vision.Banner
 		want    string
 	}{
+		{"time alone", 100, nil, NeedsReview},
 		{"left", 0, map[int]vision.Banner{80: left}, GaveUp},
 		{"left, with a time shown", 100, map[int]vision.Banner{80: left}, GaveUp},
 		{"back to camp after the clear", 140, map[int]vision.Banner{80: clear, 110: left}, Clear},

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -206,7 +207,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	var scans []string
 	var scanOf []int
 	for i, h := range rep.Hunts {
-		x := library.Hunt{ID: fmt.Sprintf("%s-%d", s.ID, int(h.Start*10)), Outcome: h.Outcome, ClearMs: h.ClearMs, Start: h.Start, End: h.End,
+		x := library.Hunt{ID: fmt.Sprintf("%s-%d", s.ID, int(h.Start*10)), Outcome: h.Outcome, ClearMs: h.ClearMs, SuggestedMs: h.SuggestedMs, Start: h.Start, End: h.End,
 			Results: h.Results, Done: h.Done, Stop: h.Stop, Exact: h.Exact, Conf: h.Conf, Stars: h.Stars, Faints: h.Faints, Party: h.Party, Hits: h.Hits, Down: h.Down, Seen: h.HealthSeen, Sig: h.Sig, Weapon: set.Weapon}
 		if x.Hits == nil {
 			x.Hits = []analyze.Hit{}
@@ -239,7 +240,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	}
 	for i := range hunts {
 		h := &hunts[i]
-		if h.Outcome == analyze.Clear || h.Outcome == analyze.Failed && h.ReadName != "" {
+		if h.Outcome == analyze.Clear || (h.Outcome == analyze.Failed || h.Outcome == analyze.NeedsReview) && h.ReadName != "" {
 			q, err := a.store.MatchQuest(h.Sig, rep.Hunts[i].HasSig, h.Stars, h.ReadName)
 			if err != nil {
 				return err
@@ -265,7 +266,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 
 	first := len(s.Hunts) == 0
 	done, err := a.store.Update(s.ID, func(x *library.Session) error {
-		x.Hunts = mergeHunts(x.Hunts, hunts)
+		x.Hunts = mergeHunts(x.Hunts, hunts, x.Dismissed)
 		x.Timing, x.Audio = timing, audioStatus(m.HasAudio, loud)
 		x.Duration, x.Width, x.Height, x.Size = m.Duration, m.Width, m.Height, m.Size
 		x.State, x.Error, x.Analysed, x.Rules = library.StateReady, "", true, huntRules
@@ -291,11 +292,17 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 // 5: every hit is measured in a close look. 6: no clear while the gauges are on
 // screen, or after going back to the title screen. 7: quitting from the system
 // menu during a hunt can be distinguished from an interrupted recording.
-const huntRules = 7
+// 8: a time without a decisive result is offered for review.
+const huntRules = 8
 
 // doubtful tells whether a recording was analysed with older rules, so that it is
 // worth doing again. What the player corrected stays.
 func doubtful(s *library.Session) bool {
+	// Existing failures do not record whether a failure emblem was seen.
+	// Keep them intact until the player explicitly requests another scan.
+	if s.Rules == 7 {
+		return false
+	}
 	if s.Rules == 6 {
 		// Only a final unfinished hunt can change under the exit-menu rule.
 		if len(s.Hunts) == 0 || s.Hunts[len(s.Hunts)-1].Outcome != analyze.Unfinished {
@@ -329,27 +336,64 @@ func guessUnfinished(h []library.Hunt) {
 
 // mergeHunts keeps what the player corrected or added when a recording is
 // analysed again.
-func mergeHunts(old, fresh []library.Hunt) []library.Hunt {
-	used := make([]bool, len(old))
-	for i := range fresh {
-		for j, o := range old {
-			if used[j] || o.Manual || math.Abs(o.Start-fresh[i].Start) > 8 {
-				continue
-			}
-			used[j] = true
-			f := &fresh[i]
-			f.Weapon, f.Note = o.Weapon, o.Note
-			if o.Edited {
-				f.ClearMs, f.Quest, f.Guessed, f.Faints, f.Party, f.Outcome, f.Edited = o.ClearMs, o.Quest, o.Guessed, o.Faints, o.Party, o.Outcome, true
-			}
-			break
+func mergeHunts(old, fresh []library.Hunt, dismissed []string) []library.Hunt {
+	fresh = slices.DeleteFunc(fresh, func(h library.Hunt) bool { return slices.Contains(dismissed, h.ID) })
+	// Reserve exact matches before trying nearby starts, so a new detection
+	// cannot take a confirmed result from the hunt immediately after it.
+	reserved := make(map[string]bool, len(fresh))
+	for _, h := range fresh {
+		if h.ID != "" {
+			reserved[h.ID] = true
 		}
 	}
-	for _, o := range old {
-		if o.Manual {
+	used := make([]bool, len(old))
+	for i := range fresh {
+		f := &fresh[i]
+		match := -1
+		closest := math.Inf(1)
+		for j, o := range old {
+			if used[j] || o.Manual || (reserved[o.ID] && o.ID != f.ID) {
+				continue
+			}
+			if o.ID != "" && o.ID == f.ID {
+				match = j
+				break
+			}
+			distance := math.Abs(o.Start - f.Start)
+			// When a start was inferred from a time, the same result panel
+			// can be a better anchor than the newly detected start.
+			if o.Results > 0 && f.Results > 0 && math.Abs(o.Results-f.Results) <= 2 {
+				distance = math.Min(distance, math.Abs(o.Results-f.Results))
+			}
+			if distance <= 8 && distance < closest {
+				match, closest = j, distance
+			}
+		}
+		if match < 0 {
+			continue
+		}
+		used[match] = true
+		o := old[match]
+		f.Weapon, f.Note = o.Weapon, o.Note
+		if o.Edited {
+			f.Quest, f.Guessed, f.Faints, f.Party, f.Edited = o.Quest, o.Guessed, o.Faints, o.Party, true
+			// A name edit on a pending hunt must not block improved detection.
+			if o.Outcome != analyze.NeedsReview && o.Outcome != analyze.Unfinished {
+				f.ClearMs, f.Outcome, f.SuggestedMs = o.ClearMs, o.Outcome, 0
+				if f.Exact && f.ClearMs > 0 {
+					f.End = f.Start + float64(f.ClearMs)/1000
+				}
+			}
+		}
+	}
+	for j, o := range old {
+		if o.Manual || (!used[j] && o.Edited) {
 			fresh = append(fresh, o)
 		}
 	}
+	slices.SortStableFunc(fresh, func(a, b library.Hunt) int {
+		return cmp.Compare(a.Start, b.Start)
+	})
 	return fresh
 }
 
