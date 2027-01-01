@@ -32,11 +32,15 @@ If something is wrong, open the hunt and choose **Correct result** or **Change q
 
 Tempered and arch-tempered monsters are recognised from the quest name, including the event quests against arch-tempered monsters, whose names do not say so. **Change quest or monster** on a hunt sets the monster, its strength and the quest level by hand.
 
-A quest you leave by going back to camp or to the title screen is listed as **Gave up**. It does not count as a try in your records. Quests that were restarted, or cut off by the end of the recording, are not listed.
+Returning to camp or the title screen, or confirming that you want to quit the game during a final hunt, can appear as **Gave up**. Clears, failures and give-ups each count as one try. The Records tab includes imported hunts and groups attempts by identified quest and weapon. A clear without a time still counts toward your clear rate. Quests that were restarted, or cut off by the end of the recording, are not listed.
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 
 ## After a hunt
+
+**Session summary** appears in **Recordings** after analysis. The header covers the whole recording. Choose a quest and weapon to compare with the last recorded session in which you tried that combination. Imported videos can set a personal best but do not create practice sessions. Times use timed clears only. The hit average uses attempts with a readable health gauge. A dash means data is missing. Faints may include other players.
+
+Choose **Review best run** to replay the fastest clear or **Copy summary** to copy the selected stats as text. **Set challenge** opens an editable goal. After a faintless clear, try beating the next 15-second mark above your best time three times in ten attempts. Everything is calculated locally.
 
 - **Saved hunts.** Press Ctrl+Shift+F8 when the result is on screen. A few seconds later the hunt is its own video on the timeline and under **Saved videos**, while the game stays open. Its ending is added by itself once the result pages are over. **Save this hunt** does the same later.
 - **How you fainted.** Every faint is marked on the timeline, and so is the moment a monster is defeated. The hunt lists the hits that led to each faint, with a button that plays the last seconds before it and one that saves them as a clip. It comes from the health gauge and from the message the game shows; it cannot tell which attack hit you.
@@ -116,7 +120,9 @@ Watching your recordings yourself is fine. For anything you post, [Capcom's vide
 
 In **Records**, choose **Set challenge** before a hunt. Select a faintless clear or a strict time goal, the number of qualifying clears, and the attempt limit. For example, aim for three solo Long Sword clears under 6:00 in ten attempts. You can start before recording your first clear.
 
-New recorded hunts count in play order once analysed. Quest, weapon and optional solo filters apply. Solo requires a confirmed party size of one. Unknown faint counts and missing clear times cannot qualify a clear. Use **Mark reset** for a matching abandoned attempt missing from Records, or **Undo last manual reset** to correct it. Expand **Attempts** to open a recorded hunt. The tracker uses current records, so editing a result or deleting a hunt updates the count. Ending a challenge clears its goal and manual resets.
+New recorded hunts count in play order once analysed. Quest, weapon and optional solo filters apply. Solo requires a confirmed party size of one. A faintless goal requires a known faint count. A time goal requires a clear time. Use **Mark reset** for a matching abandoned attempt missing from Records, or **Undo last manual reset** to correct it. Expand **Attempts** to open a recorded hunt. The tracker uses current records, so editing a result or deleting a hunt updates the count. Give-ups already count. A manual reset marked during a matching recorded attempt is ignored once that hunt is detected.
+
+Wait for analysis to finish, then choose **End challenge** to save a snapshot of the goal, qualifying clears, attempts and manual reset count. Find it in **Records → Challenge history**. Later changes to your hunts leave that result intact. Choose **Retry** to edit the same goal and start with a fresh count. One challenge can run at a time.
 
 ## Keys
 

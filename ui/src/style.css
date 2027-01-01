@@ -319,3 +319,31 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
 .event:hover { filter: brightness(1.15); }
 .faints { margin: 18px 0 4px; } .faints ul { display: grid; gap: 14px; margin: 8px 0; padding: 0; list-style: none; }
 .faints li { padding-left: 12px; border-left: 3px solid var(--fail); } .faints li .link { display: block; margin-top: 4px; } .faints li .row { margin-top: 10px; }
+
+/* Session summary and archived challenges */
+.recap { background: var(--plate); border: 1px solid var(--line); border-radius: 7px; margin-bottom: 18px; }
+.recap summary, .past-goals summary { cursor: pointer; }
+.recap summary { padding: 12px 18px; font-variant-numeric: tabular-nums; }
+.recap summary::marker, .past-goals summary::marker { color: var(--health); }
+.recap summary strong { margin: 0 12px 0 5px; font-size: 17px; font-weight: 500; }
+.recap-total { margin: 0 12px 0 18px; }
+.recap-body { padding: 14px 18px; border-top: 1px solid var(--line); }
+.recap-body h2 { overflow-wrap: anywhere; }
+.recap-body select:first-child { max-width: 55%; }
+.recap-pb, .past-goals .won { color: var(--best-ink); }
+.recap-table { width: 100%; border-collapse: collapse; text-align: right; margin: 12px 0 15px; }
+.recap-table th { font-size: 14px; color: var(--ink-2); font-weight: 400; }
+.recap-table th:first-child { text-align: left; }
+.recap-table tbody tr:first-child td { font-weight: 500; font-size: 21px; }
+.recap-table tbody tr:first-child td:nth-child(4) { color: #a9d9bd; }
+.recap-actions { padding-top: 12px; border-top: 1px solid var(--line); gap: 14px; }
+.past-goals { margin: -8px 0 20px; }
+.past-goals summary { font-weight: 500; }
+.past-goals ol { max-height: 320px; overflow-y: auto; }
+.past-goals li { display: grid; grid-template-columns: 145px 1fr minmax(220px, auto) auto; align-items: center; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.try-note { margin-bottom: 14px; }
+.entry-head, .bar:has(.key) { flex-wrap: wrap; row-gap: 5px; }
+@media (max-width: 1000px) {
+  .recap-table tbody tr:first-child td { font-size: 18px; }
+  .recap-actions { font-size: 14px; }
+}

@@ -49,22 +49,23 @@ type Job struct {
 
 // State is everything the interface needs.
 type State struct {
-	Challenge *ChallengeView          `json:"challenge"`
-	Version   string                  `json:"version"`
-	Status    Status                  `json:"status"`
-	Settings  library.Settings        `json:"settings"`
-	Sessions  []*library.Session      `json:"sessions"`
-	Quests    []QuestView             `json:"quests"`
-	Tools     ToolsView               `json:"tools"`
-	OCR       OCRState                `json:"ocr"`
-	FreeBytes uint64                  `json:"freeBytes"`
-	Folder    string                  `json:"folder"`
-	Monsters  []monsters.Monster      `json:"monsters"`
-	AutoStart platform.AutoStartState `json:"autoStart"`
-	Languages [][2]string             `json:"languages"`
-	Lang      string                  `json:"lang"` // what the app is shown in
-	Encoders  []string                `json:"encoderLabels"`
-	Update    Update                  `json:"update"`
+	ChallengeHistory []ChallengeResult       `json:"challengeHistory,omitempty"`
+	Challenge        *ChallengeView          `json:"challenge"`
+	Version          string                  `json:"version"`
+	Status           Status                  `json:"status"`
+	Settings         library.Settings        `json:"settings"`
+	Sessions         []*library.Session      `json:"sessions"`
+	Quests           []QuestView             `json:"quests"`
+	Tools            ToolsView               `json:"tools"`
+	OCR              OCRState                `json:"ocr"`
+	FreeBytes        uint64                  `json:"freeBytes"`
+	Folder           string                  `json:"folder"`
+	Monsters         []monsters.Monster      `json:"monsters"`
+	AutoStart        platform.AutoStartState `json:"autoStart"`
+	Languages        [][2]string             `json:"languages"`
+	Lang             string                  `json:"lang"` // what the app is shown in
+	Encoders         []string                `json:"encoderLabels"`
+	Update           Update                  `json:"update"`
 }
 
 // QuestView is a quest without its fingerprints.
@@ -155,6 +156,7 @@ func (a *App) State() State {
 	}
 	st.FreeBytes, _ = platform.FreeSpace(a.store.Root)
 	a.mu.Lock()
+	st.ChallengeHistory = a.challengeHistory
 	st.Challenge = a.challenge.view(st.Sessions, quests)
 	st.Update = a.updateLocked()
 	st.Lang = a.useLanguage()

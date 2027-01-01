@@ -31,6 +31,23 @@ type Challenge struct {
 	Resets   []time.Time `json:"resets,omitempty"`
 }
 
+// ChallengeResult freezes the totals on End, even if the recording is later removed.
+type ChallengeResult struct {
+	ChallengeGoal
+	Started   time.Time `json:"started"`
+	Ended     time.Time `json:"ended"`
+	Attempts  int       `json:"attempts"`
+	Successes int       `json:"successes"`
+	Manual    int       `json:"manual"`
+}
+
+// Keep the v1.8.9 active goal at the root. A single atomic write both
+// archives the result and clears the goal. The legacy null file is valid too.
+type challengeFile struct {
+	*Challenge
+	History []ChallengeResult `json:"history,omitempty"`
+}
+
 type ChallengeAttempt struct {
 	At      time.Time `json:"at"`
 	Session string    `json:"session,omitempty"`
@@ -52,9 +69,7 @@ func (c *Challenge) view(sessions []*library.Session, quests []library.Quest) *C
 		return nil
 	}
 	v := &ChallengeView{Challenge: c, Attempts: []ChallengeAttempt{}}
-	for _, at := range c.Resets {
-		v.Attempts = append(v.Attempts, ChallengeAttempt{At: at, Outcome: "reset", Faints: -1})
-	}
+	covered := make([]bool, len(c.Resets))
 	// Catalog goals can be set before the first recording. Local quest IDs
 	// are assigned during analysis and may differ across game languages.
 	matching := map[string]bool{c.Quest: true}
@@ -78,9 +93,22 @@ func (c *Challenge) view(sessions []*library.Session, quests []library.Quest) *C
 				(c.Weapon != "" && h.Weapon != c.Weapon) || (c.Solo && h.Party != 1) {
 				continue
 			}
+			// A reset marked while playing may later acquire a detected result.
+			// Only suppress it inside a matching hunt, never by proximity alone.
+			end := s.Began.Add(time.Duration(h.End * float64(time.Second)))
+			for i, reset := range c.Resets {
+				if !reset.Before(at) && !reset.After(end) {
+					covered[i] = true
+				}
+			}
 			met := h.Outcome == "clear" && ((c.Kind == "faintless" && h.Faints == 0) ||
 				(c.Kind == "time" && h.ClearMs > 0 && h.ClearMs < c.TimeMs))
 			v.Attempts = append(v.Attempts, ChallengeAttempt{At: at, Session: s.ID, Hunt: h.ID, Outcome: h.Outcome, Met: met, ClearMs: h.ClearMs, Faints: h.Faints})
+		}
+	}
+	for i, at := range c.Resets {
+		if !covered[i] {
+			v.Attempts = append(v.Attempts, ChallengeAttempt{At: at, Outcome: "reset", Faints: -1})
 		}
 	}
 	sort.SliceStable(v.Attempts, func(i, j int) bool {
@@ -113,23 +141,24 @@ func (a *App) loadChallenge() {
 	if errors.Is(err, os.ErrNotExist) {
 		return
 	}
-	var c *Challenge
+	var file challengeFile
 	if err == nil {
-		err = json.Unmarshal(b, &c)
+		err = json.Unmarshal(b, &file)
 	}
+	c := file.Challenge
 	if err != nil || (c != nil && (!c.ChallengeGoal.valid() || c.Started.IsZero())) {
 		a.Log.Printf("could not load hunt challenge: %v", err)
 		return
 	}
-	a.challenge = c
+	a.challenge, a.challengeHistory = c, file.History
 }
 
 // Caller holds a.mu. Published challenge values are immutable.
-func (a *App) saveChallenge(c *Challenge) error {
-	if err := library.WriteJSON(filepath.Join(a.Data, "challenge.json"), c); err != nil {
+func (a *App) saveChallenge(c *Challenge, history []ChallengeResult) error {
+	if err := library.WriteJSON(filepath.Join(a.Data, "challenge.json"), challengeFile{c, history}); err != nil {
 		return err
 	}
-	a.challenge = c
+	a.challenge, a.challengeHistory = c, history
 	return nil
 }
 
@@ -142,7 +171,7 @@ func (a *App) StartChallenge(g ChallengeGoal) error {
 	if !g.valid() {
 		return errors.New("Check the challenge goal and attempt limit.")
 	}
-	return a.saveChallenge(&Challenge{ChallengeGoal: g, Started: time.Now().UTC()})
+	return a.saveChallenge(&Challenge{ChallengeGoal: g, Started: time.Now().UTC()}, a.challengeHistory)
 }
 
 // Reject stale requests from another window, including a retry after an undo.
@@ -167,9 +196,16 @@ func (a *App) ChangeChallenge(action string, started time.Time, revision int) er
 		}
 		next.Resets = c.Resets[:len(c.Resets)-1]
 	case "end":
-		return a.saveChallenge(nil)
+		v := c.view(a.store.All(), a.store.Quests())
+		result := ChallengeResult{ChallengeGoal: c.ChallengeGoal, Started: c.Started, Ended: time.Now().UTC(), Attempts: len(v.Attempts), Successes: v.Successes}
+		for _, attempt := range v.Attempts {
+			if attempt.Outcome == "reset" {
+				result.Manual++
+			}
+		}
+		return a.saveChallenge(nil, append([]ChallengeResult{result}, a.challengeHistory...))
 	default:
 		return errors.New("Unknown challenge action.")
 	}
-	return a.saveChallenge(&next)
+	return a.saveChallenge(&next, a.challengeHistory)
 }
