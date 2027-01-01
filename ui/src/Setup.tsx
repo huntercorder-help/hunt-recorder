@@ -7,7 +7,7 @@ import type { State } from "./types";
 /** First start: three things have to happen in this order, so they are numbered. */
 export function Setup({ st }: { st: State }) {
   const act = useAct(), save = useSave(st);
-  const u = st.status.setup, step = !st.tools.ready ? 1 : !u.test?.ok ? 2 : 3;
+  const u = st.status.setup, step = !st.tools.ready ? 1 : u.busy || !u.test?.ok || u.test.verificationFailed ? 2 : 3;
   const pct = u.total > 0 ? u.done / u.total : 0;
   return (
     <main className="page setup">
@@ -29,7 +29,7 @@ export function Setup({ st }: { st: State }) {
         </li>
         <li className={step === 2 ? "now" : step > 2 ? "done" : "later"}>
           <h2>Record a test</h2>
-          <p className={step === 2 ? "" : "dim"}>Five seconds of this window, made exactly the way a hunt would be. You will hear a soft tone, which checks the sound.</p>
+          <p className={step === 2 ? "" : "dim"}>Choose Auto setup to test this window or desktop with a flashing bar and soft tones. You can also run a single test.</p>
           {step >= 2 && <TestRecording st={st} />}
         </li>
         <li className={step === 3 ? "now" : "later"}>
@@ -40,8 +40,8 @@ export function Setup({ st }: { st: State }) {
           <SoundToggle st={st} />
           <OwnRisk />
           <div className="row">
-            <button className="btn main" disabled={!st.tools.ready} onClick={() => act(async () => { await api("PUT", "settings", { ...st.settings, setupDone: true }); })}>Finish setup</button>
-            {step === 2 && <span className="dim">You can finish without a test.</span>}
+            <button className="btn main" disabled={!st.tools.ready || !!u.busy} onClick={() => act(async () => { await api("PUT", "settings", { ...st.settings, setupDone: true }); })}>Finish setup</button>
+            {step === 2 && !u.busy && <span className="dim">You can finish without a test.</span>}
           </div>
         </li>
       </ol>

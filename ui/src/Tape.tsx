@@ -1,12 +1,13 @@
+import { needsReview } from "./session";
 import { useMemo, useState } from "react";
 import { Tip, useWidth } from "./bits";
 import { blockText, clearText, otherMonster, posText, questName, weaponName, starsOf } from "./format";
 import { tr } from "./i18n";
 import type { Hunt, Session, State } from "./types";
 
-export const kindOf = (h: Hunt, best: Set<string>) => (h.outcome === "clear" ? (best.has(h.id) ? "best" : "clear") : h.outcome);
+export const kindOf = (h: Hunt, best: Set<string>) => (h.outcome === "clear" ? (best.has(h.id) ? "best" : "clear") : needsReview(h) ? "review" : h.outcome);
 
-export const outcomeText = (h: Hunt) => tr(h.outcome === "clear" ? "Hunt complete" : h.outcome === "gaveup" ? "Gave up" : "Hunt failure");
+export const outcomeText = (h: Hunt) => tr(needsReview(h) ? "Needs review" : h.outcome === "clear" ? "Hunt complete" : h.outcome === "gaveup" ? "Gave up" : "Hunt failure");
 
 /** The clear time, or a word when there is none. */
 export const resultText = (h: Hunt) => (h.outcome === "clear" && h.clearMs ? clearText(h.clearMs) : outcomeText(h));
@@ -44,6 +45,7 @@ export function Tape({ st, s, best, tall, current, onPick }: { st: State; s: Ses
 }
 
 export function BlockText({ st, h, width, size, tall }: { st: State; h: Hunt; width: number; size: number; tall?: boolean }) {
+  if (needsReview(h)) return width >= 112 ? <span className="in">Needs review</span> : width >= 18 ? <span className="in">?</span> : null;
   const [m, t] = blockText(st, h, width, size, tall);
   if (!m && !t && h.outcome === "gaveup" && width > 72) return <span className="in">{outcomeText(h)}</span>;
   return m || t ? <span className="in" translate="no">{m && <span>{m}</span>}{t && <span>{t}</span>}</span> : null;
@@ -65,7 +67,7 @@ export function HuntTip({ st, h, best }: { st: State; h: Hunt; best: Set<string>
 export function Key() {
   return (
     <ul className="key" aria-label="What the colours mean">
-      <li><i className="best" />Personal best</li><li><i className="clear" />Hunt complete</li><li><i className="failed" />Hunt failure</li><li><i className="gaveup" />Gave up</li>
+      <li><i className="best" />Personal best</li><li><i className="clear" />Hunt complete</li><li><i className="failed" />Hunt failure</li><li><i className="gaveup" />Gave up</li><li><i className="review" />Needs review</li>
     </ul>
   );
 }

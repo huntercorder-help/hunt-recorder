@@ -230,7 +230,8 @@ func (s *Server) routes() http.Handler {
 		return map[string]any{"out": out, "in": in}, nil
 	})
 	do("POST /api/setup/install", func(r *http.Request) (any, error) { a.InstallTools(); return nil, nil })
-	do("POST /api/setup/test", func(r *http.Request) (any, error) { return nil, a.RunTest() })
+	do("POST /api/setup/test", func(r *http.Request) (any, error) { return nil, a.RunTest(false) })
+	do("POST /api/setup/auto", func(r *http.Request) (any, error) { return nil, a.RunTest(true) })
 	do("POST /api/setup/language", func(r *http.Request) (any, error) { a.RecheckOCR(); return nil, nil })
 	do("PUT /api/autostart", func(r *http.Request) (any, error) {
 		in, err := body[struct{ On bool }](r)
@@ -406,6 +407,9 @@ func (s *Server) routes() http.Handler {
 				h.Note = *in.Note
 			}
 			if in.ClearMs != nil {
+				if *in.ClearMs > 0 && ((in.Outcome == nil && h.Outcome != analyze.Clear) || (in.Outcome != nil && *in.Outcome != analyze.Clear)) {
+					return errors.New("only a completed hunt can have a clear time")
+				}
 				if *in.ClearMs < 0 || *in.ClearMs > 3600_000 {
 					return errors.New("that clear time is not possible")
 				}
@@ -418,13 +422,16 @@ func (s *Server) routes() http.Handler {
 				h.Quest, h.Guessed, h.Edited = *in.Quest, false, true
 			}
 			if in.Faints != nil {
+				if *in.Faints < -1 || *in.Faints > 9 {
+					return errors.New("invalid faint count")
+				}
 				h.Faints, h.Edited = *in.Faints, true
 			}
 			if in.Outcome != nil {
 				if !slices.Contains([]string{analyze.Clear, analyze.Failed, analyze.GaveUp, analyze.Unfinished}, *in.Outcome) {
 					return errors.New("unknown result")
 				}
-				h.Outcome, h.Edited = *in.Outcome, true
+				h.Outcome, h.Edited, h.SuggestedMs = *in.Outcome, true, 0
 				if h.Outcome != analyze.Clear {
 					h.ClearMs = 0
 				}
@@ -448,11 +455,8 @@ func (s *Server) routes() http.Handler {
 	})
 	do("DELETE /api/sessions/{id}/hunts/{hunt}", func(r *http.Request) (any, error) {
 		_, err := a.Store().Update(r.PathValue("id"), func(x *library.Session) error {
-			for i := range x.Hunts {
-				if x.Hunts[i].ID == r.PathValue("hunt") {
-					x.Hunts = append(x.Hunts[:i], x.Hunts[i+1:]...)
-					return nil
-				}
+			if x.RemoveHunts(r.PathValue("hunt")) {
+				return nil
 			}
 			return library.ErrNotFound
 		})

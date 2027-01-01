@@ -11,25 +11,27 @@ import (
 
 // Outcome of an attempt.
 const (
-	Clear      = "clear"
-	Failed     = "failed"
-	GaveUp     = "gaveup"     // back to camp or to the title screen before the quest was decided
-	Unfinished = "unfinished" // started again, or the recording ended
+	Clear       = "clear"
+	Failed      = "failed"
+	GaveUp      = "gaveup"     // back to camp or to the title screen before the quest was decided
+	NeedsReview = "review"     // a time was visible, but the outcome is uncertain
+	Unfinished  = "unfinished" // started again, or the recording ended
 )
 
 // Hunt is one attempt at a quest. Times are seconds into the recording.
 type Hunt struct {
-	Outcome string
-	Start   float64
-	End     float64 // when the quest clock stopped
-	Results float64 // when the result panel appeared, 0 if none
-	Done    float64 // when the result panel closed
-	Stop    float64 // when the screen goes blank after the result, 0 if unknown
-	ClearMs int
-	Conf    float64
-	Stars   int
-	Faints  int // -1 when not seen
-	Party   int // -1 when not seen
+	Outcome     string
+	Start       float64
+	End         float64 // when the quest clock stopped
+	Results     float64 // when the result panel appeared, 0 if none
+	Done        float64 // when the result panel closed
+	Stop        float64 // when the screen goes blank after the result, 0 if unknown
+	ClearMs     int
+	SuggestedMs int // unconfirmed result time, excluded from records
+	Conf        float64
+	Stars       int
+	Faints      int // -1 when not seen
+	Party       int // -1 when not seen
 	// Exact is true when the start banner was seen, so Start is accurate to a
 	// frame. Otherwise it was worked out backwards from the clear time.
 	Exact  bool
@@ -133,18 +135,24 @@ type result struct {
 // beforeResult is how long before the result panel its emblem can have been.
 const beforeResult = 90.0
 
-// settle decides between a clear and a failure. The game shows a time after a
-// failed quest as well, so a time alone proves nothing: it takes the clear
-// emblem or, if no emblem was seen, the stars that a cleared quest's panel has.
-// A quest that the player left without either is not a failure.
+// Both clears and failures can display a time. A missing emblem or an
+// unreadable star rating is not positive evidence that a hunt failed.
+// Star evidence still counts when leaving camp after a completed quest.
 func (h *Hunt) settle() {
-	if h.Outcome != Clear || h.Results == 0 || h.emblem == vision.QuestClear || h.emblem != vision.QuestFail && h.Stars > 0 {
+	if h.Outcome != Clear || h.Results == 0 {
 		return
 	}
-	h.Outcome, h.ClearMs = Failed, 0
-	if h.emblem == vision.QuestLeft {
+	switch {
+	case h.emblem == vision.QuestFail:
+		h.Outcome = Failed
+	case h.emblem == vision.QuestClear || h.Stars > 0:
+		return
+	case h.emblem == vision.QuestLeft:
 		h.Outcome = GaveUp
+	default:
+		h.Outcome, h.SuggestedMs = NeedsReview, h.ClearMs
 	}
+	h.ClearMs = 0
 }
 
 // Assemble pieces skimmed samples together into hunts.

@@ -52,7 +52,7 @@ func (a *App) DeleteHunts(refs []HuntRef) error {
 	}
 	for id, hunts := range by {
 		if _, err := a.store.Update(id, func(x *library.Session) error {
-			x.Hunts = slices.DeleteFunc(x.Hunts, func(h library.Hunt) bool { return slices.Contains(hunts, h.ID) })
+			x.RemoveHunts(hunts...)
 			return nil
 		}); err != nil {
 			return err

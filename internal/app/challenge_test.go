@@ -26,6 +26,7 @@ func TestChallengeOrderAndFilters(t *testing.T) {
 	add("unknownParty", 11, func(x *library.Hunt) { x.Party = -1 })
 	add("different", 12, func(x *library.Hunt) { x.Quest = "other" })
 	add("otherWeapon", 12, func(x *library.Hunt) { x.Weapon = "gs" })
+	add("review", 12, func(x *library.Hunt) { x.Outcome = "review"; x.SuggestedMs = 300000 })
 	add("unfinished", 12, func(x *library.Hunt) { x.Outcome = "unfinished" })
 	add("loss", 16, func(x *library.Hunt) { x.Outcome = "failed" })
 	add("outsideWindow", 17, func(*library.Hunt) {})

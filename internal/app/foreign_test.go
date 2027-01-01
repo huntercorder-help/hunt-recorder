@@ -129,7 +129,7 @@ func TestImportedStays(t *testing.T) {
 		library.WriteJSON(filepath.Join(root, id, "session.json"), library.Session{ID: id, Source: "imported", State: library.StateRecording, File: f, Hunts: []library.Hunt{}})
 	}
 	a := testApp(t, root, nil)
-	a.recover()
+	a.recover(a.store.All())
 	s, ok := a.store.Get("x")
 	if b, _ := os.ReadFile(video); string(b) != "something" || !ok || s.State != library.StateAnalysing {
 		t.Errorf("the video or its entry changed: %q %+v", b, s)

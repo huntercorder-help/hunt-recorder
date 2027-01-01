@@ -17,14 +17,17 @@ func TestSettle(t *testing.T) {
 		{"clear emblem", vision.QuestClear, 0, 0, Clear},
 		{"fail emblem", vision.QuestFail, 8, 3, Failed},
 		{"only stars", vision.NoBanner, 8, 1, Clear},
-		{"a time and three faints", vision.NoBanner, 0, 3, Failed},
-		{"nothing but a time", vision.NoBanner, 0, -1, Failed},
-		{"a time and one faint", vision.NoBanner, 0, 1, Failed},
+		{"a time and three faints", vision.NoBanner, 0, 3, NeedsReview},
+		{"nothing but a time", vision.NoBanner, 0, -1, NeedsReview},
+		{"a time and one faint", vision.NoBanner, 0, 1, NeedsReview},
 		{"back to camp", vision.QuestLeft, 0, 1, GaveUp},
 		{"back to camp, stars", vision.QuestLeft, 8, 0, Clear},
 	} {
 		h := Hunt{Outcome: Clear, Results: 100, ClearMs: 5000, Stars: c.stars, emblem: c.emblem, Faints: c.faints}
 		h.settle()
+		if (c.want == NeedsReview && h.SuggestedMs != 5000) || (c.want != NeedsReview && h.SuggestedMs != 0) {
+			t.Errorf("%s: unexpected suggestion %d", c.name, h.SuggestedMs)
+		}
 		if h.Outcome != c.want || (h.ClearMs == 0) != (c.want != Clear) {
 			t.Errorf("%s: %s %d", c.name, h.Outcome, h.ClearMs)
 		}

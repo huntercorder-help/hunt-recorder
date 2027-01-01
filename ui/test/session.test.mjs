@@ -1,7 +1,7 @@
 // node --test test/session.test.mjs (Node 22.18+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarize, priorResults, recommend, questGroups } from "../src/session.ts";
+import { needsReview, summarize, priorResults, recommend, questGroups } from "../src/session.ts";
 
 const clear = { quest:"q", weapon:"ls", outcome:"clear", healthSeen:0.8, hits:[{}], faints:0, clearMs:345000 };
 const failed = { ...clear, outcome:"failed", faints:3, clearMs:15000 };
@@ -45,4 +45,20 @@ test("only the last ten matching recorded attempts up to this session influence 
   const rec = recommend(all,s,quit);
   assert.equal(rec.count,10);
   assert.equal(rec.goal.kind,"clear");
+});
+
+test("pending results stay out of attempts, PBs and recommendations until confirmed", () => {
+  const pending = { ...clear, outcome: "review", suggestedMs: 123000, clearMs: 0 };
+  const interrupted = { ...pending, outcome: "unfinished", suggestedMs: undefined };
+  const before = session(1,[clear]);
+  const after = session(2,[pending,interrupted]);
+  assert.ok(needsReview(pending) && needsReview(interrupted));
+  assert.equal(summarize(after.hunts).tries,0);
+  assert.deepEqual(questGroups(after),[]);
+  assert.deepEqual(summarize([clear,...after.hunts]),summarize([clear]));
+  assert.deepEqual(recommend([after,before],after,clear),recommend([before],after,clear));
+  const confirmed = { ...pending, outcome: "clear", clearMs: pending.suggestedMs };
+  assert.equal(needsReview(confirmed),false);
+  assert.equal(summarize([confirmed,interrupted]).tries,1);
+  assert.equal(summarize([confirmed,interrupted]).best,confirmed);
 });

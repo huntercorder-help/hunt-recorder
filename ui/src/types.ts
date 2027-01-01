@@ -1,14 +1,15 @@
 export type Hit = { t: number; loss: number };
 export type Faint = { t: number; from: number };
-export type Outcome = "clear" | "failed" | "gaveup" | "unfinished";
+export type Outcome = "clear" | "failed" | "gaveup" | "unfinished" | "review";
 export type Hunt = {
-  id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; start: number; end: number;
+  id: string; outcome: Outcome; quest?: string; weapon?: string; clearMs?: number; suggestedMs?: number; start: number; end: number;
   results?: number; done?: number; stop?: number; exact: boolean; conf?: number; stars?: number; faints: number; party: number;
   hits: Hit[]; down?: Faint[]; healthSeen: number; note?: string; edited?: boolean; manual?: boolean; guessed?: boolean; namePic?: string; readName?: string;
 };
 export type Mark = { t: number; label: string; save?: boolean };
 export type Clip = { file: string; name: string; start: number; end: number; made: string; size: number; part?: boolean; old?: boolean };
 export type Session = {
+  recovery?: "pending" | "repaired" | "interrupted";
   capture?: { limit: number; sound: boolean; mic: boolean; offsetMs: number; totals?: { frames: number; dropped: number; duplicated: number } };
   timing?: { frames: number; fps: number; huntFps?: number; gaps: number; huntGaps: number; longestMs: number; longestAt: number; p95Ms: number };
   audio?: "missing" | "track" | "present" | "quiet";
@@ -24,10 +25,10 @@ export type Settings = {
   cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; hotSave: string; popup: boolean; uiLanguage: string; notify: boolean; minFreeGB: number; keepDays: number;
   extraGames: string[]; setupDone: boolean;
 };
-export type TestResult = { soundLeadMs?: number; soundCalibrated?: boolean; ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
-export type Setup = { busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
+export type TestResult = { automatic?: boolean; verified?: boolean; verificationFailed?: boolean; encoder?: string; soundLeadMs?: number; soundCalibrated?: boolean; ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
+export type Setup = { automatic?: boolean; verifying?: boolean; busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
 export type Status = {
-  mode: "recording" | "starting" | "hidden" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number; noFrames?: boolean;
+  mode: "recording" | "starting" | "hidden" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number; noFrames?: boolean; driveFree?: number;
   bytes: number; level: number; marks: number; problem: string; paused: boolean; skipped: boolean;
   jobs: { id: string; stage: string; frac: number; active: boolean }[]; pipeline: string; promptSync?: boolean; setup: Setup;
 };

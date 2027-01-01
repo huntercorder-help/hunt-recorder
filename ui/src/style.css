@@ -378,3 +378,21 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
 .health-body dd { color: var(--ink); font-weight: 500; font-size: 16px; }
 .health-body dd.warn { color: var(--fail-ink); }
 .health-body p, .health-body button { margin-top: 10px; }
+
+/* An unresolved result is separate from a confirmed loss or a return to camp. */
+.key { flex-wrap: wrap; row-gap: 6px; }
+i.review, .block.review { color: #c0e4ff; background: #213c49; border: 1px dashed #83c4ed; }
+i.review { display: inline-block; width: 13px; height: 13px; flex: none; border-radius: 3px; }
+.link.review-count { color: #a8d9fa; }
+.review-count b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.review-box { padding: 14px; margin: 14px 0; background: var(--deep); border: 1px solid var(--line-2); border-radius: 6px; }
+.review-box h2 { display: flex; gap: 8px; align-items: center; color: #c0e4ff; }
+.review-box p { margin-top: 8px; }
+.review-box p b { margin-left: 5px; font-variant-numeric: tabular-nums; }
+.review-box .row { margin-top: 14px; }
+
+.entry-head .tools.recovery-actions { opacity: 1; }
+.recovered { color: #a8d9be; }
+.trial-actions { margin: 10px 0 6px; }
+.trial-result { display: flex; align-items: baseline; gap: 5px 14px; flex-wrap: wrap; margin: 12px 0 6px; font-variant-numeric: tabular-nums; }
+.trial-result b { color: #a8d9be; }
