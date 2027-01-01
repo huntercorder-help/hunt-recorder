@@ -34,12 +34,16 @@ func ReadExitMenu(m *RGB) ExitMenu {
 		return r / n, g / n, b / n
 	}
 	// The active system tab glows and the last row (End Game) is selected.
-	r, g, b := patch(370, 144, 14, 14, 0)
-	if g < 115 || g-b < 30 || r < 100 {
-		return NoExitMenu
+	// Wilds also uses a shorter system menu with the same central dialog.
+	system := func(tabX, tabY, rowY int) bool {
+		r, g, b := patch(tabX, tabY, 14, 14, 0)
+		if g < 115 || g-b < 30 || r < 100 {
+			return false
+		}
+		r, g, b = patch(168, rowY, 54, 16, 0)
+		return g >= 65 && g-b >= 21 && r-b >= 22
 	}
-	r, g, b = patch(168, 502, 54, 16, 0)
-	if g < 65 || g-b < 21 || r-b < 22 {
+	if !system(370, 144, 502) && !system(318, 150, 395) {
 		return NoExitMenu
 	}
 
@@ -49,10 +53,9 @@ func ReadExitMenu(m *RGB) ExitMenu {
 		r, g, b := patch(x, y, 60, 10, center)
 		return r > 45 && g > 38 && r-b > 20 && g-b > 14
 	}
-	if gold(445, 457) && gold(663, 457) && gold(665, 417) {
-		return ExitChoices
-	}
 
+	// Check the outline first. The dim gold background below a pair
+	// of buttons can still meet the colour threshold for the third row.
 	// Yes has a lime outline, No a neutral outline. Try each edge row
 	// separately as downscaling mixes the thin outline with its background.
 	edge := func(x, y int) int {
@@ -71,6 +74,9 @@ func ReadExitMenu(m *RGB) ExitMenu {
 		case right > 45 && right > left+20:
 			return ExitNo
 		}
+	}
+	if gold(445, 457) && gold(663, 457) && gold(665, 417) {
+		return ExitChoices
 	}
 	return NoExitMenu
 }

@@ -1,27 +1,34 @@
 import { useMemo, useState } from "react";
+import { isAttempt, isTimed } from "./session";
 import { ChallengePanel } from "./Challenge";
 import { api } from "./api";
 import { Confirm, Tip, useAct, useWidth } from "./bits";
 import { allHunts, clearText, count, dayText, gapText, otherMonster, questName, timeText, weaponName, when, type Ref, starsOf } from "./format";
 import type { State } from "./types";
 
-type Row = { key: string; quest: string; weapon: string; clears: Ref[]; all: Ref[]; tries: number; best: Ref; last: Ref; avg: number };
+type Row = { key: string; quest: string; weapon: string; clears: Ref[]; all: Ref[]; wins: number; times?: { best: Ref; last: Ref; avg: number } };
 
 function rowsOf(st: State): Row[] {
   const m = new Map<string, Ref[]>();
   for (const r of allHunts(st)) {
-    if (!r.h.quest || r.h.outcome === "gaveup") continue;
+    if (!r.h.quest || !isAttempt(r.h)) continue;
     const k = r.h.quest + "|" + (r.h.weapon || "");
-    m.set(k, [...(m.get(k) || []), r]);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k)!.push(r);
   }
   const out: Row[] = [];
   for (const [key, all] of m) {
-    const clears = all.filter((r) => r.h.outcome === "clear" && r.h.clearMs);
-    if (!clears.length) continue;
-    const best = clears.reduce((a, b) => (b.h.clearMs! < a.h.clearMs! ? b : a)), five = clears.slice(-5);
-    out.push({ key, quest: all[0].h.quest!, weapon: all[0].h.weapon || "", clears, all, tries: all.length, best, last: clears[clears.length - 1], avg: five.reduce((n, r) => n + r.h.clearMs!, 0) / five.length });
+    const clears = all.filter(r => isTimed(r.h));
+    const row: Row = { key, quest: all[0].h.quest!, weapon: all[0].h.weapon || "", clears, all,
+      wins: all.filter(r => r.h.outcome === "clear").length };
+    if (clears.length) {
+      const best = clears.reduce((a,b) => b.h.clearMs! < a.h.clearMs! ? b : a);
+      const five = clears.slice(-5);
+      row.times = { best, last: clears[clears.length - 1], avg: five.reduce((n,r) => n + r.h.clearMs!, 0) / five.length };
+    }
+    out.push(row);
   }
-  return out.sort((a, b) => when(b.last) - when(a.last));
+  return out.sort((a,b) => when(b.all.at(-1)!) - when(a.all.at(-1)!));
 }
 
 export function Records({ st, open, go }: { st: State; open?: string; go: (to: string) => void }) {
@@ -31,13 +38,14 @@ export function Records({ st, open, go }: { st: State; open?: string; go: (to: s
   const list = rows.filter((r) => weapon === "all" || r.weapon === weapon);
   const sel = list.find((r) => r.key === open);
   const challenge = <ChallengePanel st={st} quest={sel?.quest} weapon={sel?.weapon ?? (weapon === "all" ? "" : weapon)} go={go} />;
-  if (!rows.length) return <main className="page records">{challenge}<h1>No clears yet</h1><p>Your best time for every quest and weapon is kept here, together with how it developed. The first clear you record starts the list.</p></main>;
+  if (!rows.length) return <main className="page records">{challenge}<h1>No quest records yet</h1><p>Attempts appear here once a quest is identified.</p></main>;
   return (
     <main className="page records">
       {challenge}
       {used.length > 1 && (
         <div className="bar"><label className="inline">Weapon<select value={weapon} onChange={(e) => setWeapon(e.target.value)}><option value="all">All weapons</option>{used.map((w) => <option key={w} value={w}>{weaponName(w) || "Not set"}</option>)}</select></label></div>
       )}
+      <p className="dim small try-note">Tries include clears, failures and give-ups. Records include imports. Manual resets only count in challenges.</p>
       <table className="sheet">
         <thead><tr><th>Quest</th><th>Weapon</th><th className="n">Best</th><th className="n">Last</th><th className="n">Last to best</th><th className="n">Average of last 5</th><th className="n">Clears</th><th className="n">Tries</th></tr></thead>
         <tbody>{list.map((r) => (
@@ -49,25 +57,29 @@ export function Records({ st, open, go }: { st: State; open?: string; go: (to: s
 }
 
 function RowView({ st, r, on, onClick, go }: { st: State; r: Row; on: boolean; onClick: () => void; go: (to: string) => void }) {
-  const gap = r.last.h.clearMs! - r.best.h.clearMs!;
+  const t = r.times, latest = r.all.at(-1)!;
+  const label = t?.best.h ?? latest.h;
+  const gap = t ? t.last.h.clearMs! - t.best.h.clearMs! : 0;
   return (
     <>
       <tr className={on ? "on" : ""} onClick={onClick}>
-        <td><button className="link name" translate="no" aria-expanded={on} onClick={(e) => { e.stopPropagation(); onClick(); }}>{questName(st, r.best.h)}</button>{starsOf(st, r.best.h) ? <em> &#9733;{starsOf(st, r.best.h)}</em> : null}{otherMonster(st, r.best.h) && <span className="dim"> {otherMonster(st, r.best.h)}</span>}</td>
+        <td><button className="link name" translate="no" aria-expanded={on} onClick={(e) => { e.stopPropagation(); onClick(); }}>{questName(st, label)}</button>{starsOf(st, label) ? <em> &#9733;{starsOf(st, label)}</em> : null}{otherMonster(st, label) && <span className="dim"> {otherMonster(st, label)}</span>}</td>
         <td className="dim">{weaponName(r.weapon) || "Not set"}</td>
-        <td className="n best-cell"><i className="best" />{clearText(r.best.h.clearMs!)}</td>
-        <td className="n">{clearText(r.last.h.clearMs!)}</td>
+        {t ? <><td className="n best-cell"><i className="best" />{clearText(t.best.h.clearMs!)}</td>
+        <td className="n">{clearText(t.last.h.clearMs!)}</td>
         <td className="n dim">{gap === 0 ? "Best" : gapText(gap)}</td>
-        <td className="n">{clearText(Math.round(r.avg / 10) * 10)}</td>
-        <td className="n">{r.clears.length}</td><td className="n">{r.tries}</td>
+        <td className="n">{clearText(Math.round(t.avg / 10) * 10)}</td></> :
+          <td className="n dim" colSpan={4}>No timed clears</td>}
+        <td className="n">{r.wins}</td><td className="n">{r.all.length}</td>
       </tr>
-      {on && <tr className="more"><td colSpan={8}><Progress st={st} r={r} go={go} /></td></tr>}
+      {on && <tr className="more"><td colSpan={8}>{t ? <Progress st={st} r={{ ...r, ...t }} go={go} /> :
+        <button className="link" onClick={() => go(`recording/${latest.s.id}/${latest.h.id}`)}>Review last attempt</button>}</td></tr>}
     </>
   );
 }
 
 /** Every clear in order, with the best time so far stepping down through them. */
-function Progress({ st, r, go }: { st: State; r: Row; go: (to: string) => void }) {
+function Progress({ st, r, go }: { st: State; r: Row & { best: Ref }; go: (to: string) => void }) {
   const act = useAct();
   const [ask, setAsk] = useState<Ref | "all" | null>(null);
   const drop = (list: Ref[]) => act(() => api("POST", "hunts/delete", list.map((x) => ({ Session: x.s.id, Hunt: x.h.id }))), "Record deleted");
@@ -88,6 +100,7 @@ function Progress({ st, r, go }: { st: State; r: Row; go: (to: string) => void }
   const isBest = (i: number) => i === 0 || ms[i] < so[i - 1];
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((w - L) / 90))));
   const pick = (e: React.PointerEvent) => { const x = e.clientX - ref.current!.getBoundingClientRect().left; setHot(Math.max(0, Math.min(n - 1, n === 1 ? 0 : Math.round(((x - L) / (w - L - R)) * (n - 1))))); };
+  const playable = r.clears.filter(x => !x.s.videoGone).sort((a,b) => a.h.clearMs! - b.h.clearMs!);
   const open = (x: Ref) => go(`recording/${x.s.id}/${x.h.id}`);
   return (
     <div className="progress-chart">
@@ -115,7 +128,7 @@ function Progress({ st, r, go }: { st: State; r: Row; go: (to: string) => void }
             <td><button className="link name" onClick={(e) => { e.stopPropagation(); open(x); }}>{dayText(new Date(x.s.began))} {timeText(new Date(when(x)))}</button></td>
             <td className="n">{clearText(x.h.clearMs!)}</td><td className="n dim">{x === r.best ? "Best" : gapText(x.h.clearMs! - r.best.h.clearMs!)}</td>
             <td className="n">{x.h.faints >= 0 ? x.h.faints : ""}</td><td className="n">{x.h.healthSeen > 0.4 ? x.h.hits.length : ""}</td><td className="note" translate="no">{x.h.note}</td>
-            <td className="n">{x !== r.best && !x.s.videoGone && !r.best.s.videoGone && <button className="link" onClick={(e) => { e.stopPropagation(); go(`compare/${x.s.id}/${x.h.id}/${r.best.s.id}/${r.best.h.id}`); }}>Compare</button>} <button className="link" onClick={(e) => { e.stopPropagation(); setAsk(x); }}>Delete</button></td>
+            <td className="n">{!x.s.videoGone && playable.length > 1 && <button className="link" onClick={(e) => { e.stopPropagation(); const other = playable[0] === x ? playable[1] : playable[0]; go(`compare/${x.s.id}/${x.h.id}/${other.s.id}/${other.h.id}`); }}>Compare</button>} <button className="link" onClick={(e) => { e.stopPropagation(); setAsk(x); }}>Delete</button></td>
           </tr>
         ))}</tbody>
       </table>

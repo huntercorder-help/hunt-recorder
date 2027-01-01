@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -27,6 +28,7 @@ type Status struct {
 	Session  string  `json:"session"`
 	Elapsed  float64 `json:"elapsed"`
 	FPS      float64 `json:"fps"`
+	NoFrames bool    `json:"noFrames,omitempty"`
 	Bytes    int64   `json:"bytes"`
 	Level    float64 `json:"level"`
 	Marks    int     `json:"marks"`
@@ -36,7 +38,8 @@ type Status struct {
 	Jobs     []Job   `json:"jobs"`
 	Pipeline string  `json:"pipeline"`
 
-	Setup SetupState `json:"setup"`
+	PromptSync bool       `json:"promptSync,omitempty"`
+	Setup      SetupState `json:"setup"`
 }
 
 // Job is the public view of a queued analysis.
@@ -49,22 +52,23 @@ type Job struct {
 
 // State is everything the interface needs.
 type State struct {
-	Challenge *ChallengeView          `json:"challenge"`
-	Version   string                  `json:"version"`
-	Status    Status                  `json:"status"`
-	Settings  library.Settings        `json:"settings"`
-	Sessions  []*library.Session      `json:"sessions"`
-	Quests    []QuestView             `json:"quests"`
-	Tools     ToolsView               `json:"tools"`
-	OCR       OCRState                `json:"ocr"`
-	FreeBytes uint64                  `json:"freeBytes"`
-	Folder    string                  `json:"folder"`
-	Monsters  []monsters.Monster      `json:"monsters"`
-	AutoStart platform.AutoStartState `json:"autoStart"`
-	Languages [][2]string             `json:"languages"`
-	Lang      string                  `json:"lang"` // what the app is shown in
-	Encoders  []string                `json:"encoderLabels"`
-	Update    Update                  `json:"update"`
+	ChallengeHistory []ChallengeResult       `json:"challengeHistory,omitempty"`
+	Challenge        *ChallengeView          `json:"challenge"`
+	Version          string                  `json:"version"`
+	Status           Status                  `json:"status"`
+	Settings         library.Settings        `json:"settings"`
+	Sessions         []*library.Session      `json:"sessions"`
+	Quests           []QuestView             `json:"quests"`
+	Tools            ToolsView               `json:"tools"`
+	OCR              OCRState                `json:"ocr"`
+	FreeBytes        uint64                  `json:"freeBytes"`
+	Folder           string                  `json:"folder"`
+	Monsters         []monsters.Monster      `json:"monsters"`
+	AutoStart        platform.AutoStartState `json:"autoStart"`
+	Languages        [][2]string             `json:"languages"`
+	Lang             string                  `json:"lang"` // what the app is shown in
+	Encoders         []string                `json:"encoderLabels"`
+	Update           Update                  `json:"update"`
 }
 
 // QuestView is a quest without its fingerprints.
@@ -89,7 +93,7 @@ type ToolsView struct {
 func (a *App) Status() Status {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s := Status{Mode: "waiting", Problem: a.problem, Paused: a.paused, Jobs: []Job{}, Setup: a.setup}
+	s := Status{PromptSync: a.promptSyncLocked(), Mode: "waiting", Problem: a.problem, Paused: a.paused, Jobs: []Job{}, Setup: a.setup}
 	if a.game != nil {
 		s.Game, s.Mode = a.game.match.Name, "game"
 		s.Skipped = a.skipPID == a.game.pid
@@ -111,10 +115,10 @@ func (a *App) Status() Status {
 	if l := a.rec; l != nil {
 		s.Mode, s.Session, s.Pipeline = "recording", l.id, l.r.Pipeline.String()
 		s.Elapsed = l.r.Elapsed().Seconds()
-		f, b, _ := l.r.Stats()
-		s.Bytes = b
-		if s.Elapsed > 1 {
-			s.FPS = float64(f) / s.Elapsed
+		_, b, stalled := l.r.Stats()
+		s.Bytes, s.NoFrames = b, stalled >= 3*time.Second
+		if !s.NoFrames {
+			s.FPS = l.r.RecentFPS()
 		}
 		s.Level = l.peak
 		if x, ok := a.store.Get(l.id); ok {
@@ -155,6 +159,7 @@ func (a *App) State() State {
 	}
 	st.FreeBytes, _ = platform.FreeSpace(a.store.Root)
 	a.mu.Lock()
+	st.ChallengeHistory = a.challengeHistory
 	st.Challenge = a.challenge.view(st.Sessions, quests)
 	st.Update = a.updateLocked()
 	st.Lang = a.useLanguage()
@@ -234,6 +239,10 @@ func (a *App) updateTray() {
 
 // UpdateSettings replaces the settings after checking them.
 func (a *App) UpdateSettings(n library.Settings) error {
+	return a.updateSettings(n, false)
+}
+
+func (a *App) updateSettings(n library.Settings, reset bool) error {
 	if _, err := platform.ParseHotkey(n.HotRecord); err != nil {
 		return err
 	}
@@ -258,6 +267,7 @@ func (a *App) UpdateSettings(n library.Settings) error {
 	if n.KeepDays < 0 {
 		n.KeepDays = 0
 	}
+	n.NormalizeSoundOffset()
 	if n.MicGain <= 0 || n.MicGain > 4 {
 		n.MicGain = 1
 	}
@@ -289,6 +299,12 @@ func (a *App) UpdateSettings(n library.Settings) error {
 		a.mu.Unlock()
 	}
 	a.mu.Lock()
+	// Keep the calibration owned by the recorder, even on a stale UI update.
+	if !reset {
+		n.Calibration = a.set.Calibration
+		// A stale settings form must not bring back a completed or dismissed reminder.
+		n.SyncReminder = a.set.SyncReminder && n.SyncReminder
+	}
 	a.set = n
 	a.useLanguage()
 	err = a.set.Save(a.Data)
@@ -317,7 +333,7 @@ func (a *App) ResetSettings() error {
 	a.mu.Unlock()
 	n := library.DefaultSettings(old.Folder)
 	n.UILanguage, n.Language, n.Weapon, n.SetupDone = old.UILanguage, old.Language, old.Weapon, old.SetupDone
-	if err := a.UpdateSettings(n); err != nil {
+	if err := a.updateSettings(n, true); err != nil {
 		return err
 	}
 	a.Log.Printf("settings reset")
@@ -434,7 +450,6 @@ func (a *App) test() *TestResult {
 	a.mu.Lock()
 	a.set.Encoders = nil
 	tools, set := a.tools, a.set
-	src, gains := a.sources(platform.UIProcess())
 	a.mu.Unlock()
 	enc := recorder.TestEncoders(a.ctx, tools)
 	a.mu.Lock()
@@ -448,6 +463,7 @@ func (a *App) test() *TestResult {
 			continue
 		}
 		os.Remove(a.TestPath())
+		src, gains := sources(set, platform.UIProcess(), p)
 		r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: t,
 			Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: true},
 			Sources: src, Gains: gains, File: a.TestPath(), Log: a.Log.Line})
@@ -470,10 +486,23 @@ func (a *App) test() *TestResult {
 		}
 		res.OK, res.Pipeline, res.Width, res.Height, res.FPS = true, p.String(), m.Width, m.Height, tools.Pace(a.ctx, a.TestPath())
 		res.Error = strings.Join(r.Warnings(), "; ")
+		if set.Sound && res.Peak > 0.002 {
+			res.SoundLeadMs = tools.TestSync(a.ctx, a.TestPath())
+			if res.SoundLeadMs != nil {
+				a.Log.Printf("test recording: sound lead %d ms", *res.SoundLeadMs)
+			}
+		}
 		a.mu.Lock()
 		q := p
 		a.set.Pipeline, a.problem = &q, ""
-		a.set.Save(a.Data)
+		prev, pending := a.set.Calibration, a.set.SyncReminder
+		if res.Error == "" {
+			res.SoundCalibrated = a.set.CalibrateSound(set, p, res.SoundLeadMs)
+		}
+		if err := a.set.Save(a.Data); err != nil {
+			a.set.Calibration, a.set.SyncReminder, res.SoundCalibrated = prev, pending, false
+			res.Error = err.Error()
+		}
 		a.mu.Unlock()
 		a.Log.Printf("test recording worked: %s %dx%d %.0f fps, sound peak %.3f", p, m.Width, m.Height, res.FPS, res.Peak)
 		return res
@@ -544,7 +573,8 @@ func (a *App) Diagnostics() string {
 	fmt.Fprintf(&b, "Encoders: %v\nPipeline: %v\nQuality %s, %d fps, height %d, method %s, sound %v, mic %v\nText: %s, engine %q ready %v %s\n",
 		s.Encoders, s.Pipeline, s.Quality, s.FPS, s.Height, s.Method, s.Sound, s.Mic, s.Language, a.ocr.Engine, a.ocr.Ready, a.ocr.Message)
 	if a.setup.Test != nil {
-		fmt.Fprintf(&b, "Last test: %+v\n", *a.setup.Test)
+		test, _ := json.Marshal(a.setup.Test)
+		fmt.Fprintf(&b, "Last test: %s\n", test)
 	}
 	if a.problem != "" {
 		fmt.Fprintf(&b, "Problem: %s\n", a.problem)

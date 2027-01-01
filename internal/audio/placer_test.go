@@ -26,3 +26,44 @@ func TestPlacer(t *testing.T) {
 		t.Errorf("absurd stamp used: %v", got)
 	}
 }
+
+func TestGamePacketBacklog(t *testing.T) {
+	for _, withStamp := range []bool{false, true} {
+		tr := NewTrack(2 * time.Second)
+		var p Placer
+		pcm := make([]int16, 480*Channels)
+		// Four 10 ms packets are already in the Windows queue at wake-up.
+		// Reuse the buffer exactly as capture does.
+		for i := 0; i < 4; i++ {
+			pcm[0] = int16(i + 1)
+			p.packet(tr, 0, false, 1040*time.Millisecond, pcm)
+		}
+		if withStamp {
+			pcm[0] = 5
+			p.packet(tr, 1040*time.Millisecond, true, 1050*time.Millisecond, pcm)
+		} else {
+			p.flush(tr, 1040*time.Millisecond)
+			pcm[0] = 5
+			p.packet(tr, 0, false, 1050*time.Millisecond, pcm)
+		}
+		p.flush(tr, 1050*time.Millisecond)
+		for i := 0; i < 5; i++ {
+			if got := tr.buf[(Rate+i*480)*Channels]; got != int16(i+1) {
+				t.Fatalf("stamped=%t, packet %d at wrong time, got %d", withStamp, i+1, got)
+			}
+		}
+		if p.end != 1050*time.Millisecond {
+			t.Fatal(p.end)
+		}
+	}
+}
+
+func TestGameStampSurvivesLateWakeup(t *testing.T) {
+	tr := NewTrack(2 * time.Second)
+	var p Placer
+	p.packet(tr, time.Second, true, 1100*time.Millisecond, []int16{42, 42})
+	p.flush(tr, 1100*time.Millisecond)
+	if tr.buf[Rate*Channels] != 42 {
+		t.Fatal("lost original timestamp")
+	}
+}

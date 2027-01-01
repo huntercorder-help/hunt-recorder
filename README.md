@@ -32,18 +32,48 @@ If something is wrong, open the hunt and choose **Correct result** or **Change q
 
 Tempered and arch-tempered monsters are recognised from the quest name, including the event quests against arch-tempered monsters, whose names do not say so. **Change quest or monster** on a hunt sets the monster, its strength and the quest level by hand.
 
-A quest you leave by going back to camp or to the title screen is listed as **Gave up**. It does not count as a try in your records. Quests that were restarted, or cut off by the end of the recording, are not listed.
+Returning to camp or the title screen, or confirming that you want to quit the game during a final hunt, can appear as **Gave up**. Clears, failures and give-ups each count as one try. The Records tab includes imported hunts and groups attempts by identified quest and weapon. A clear without a time still counts toward your clear rate. Quests that were restarted, or cut off by the end of the recording, are not listed.
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 
+## Checking recording health
+
+Expand **Recording health** under a recording or in the player. The report stays on your PC. Analysis reads video timestamps alongside the audio waveform. **Review longest gap** in the player jumps to just before the longest interval of at least 250 ms.
+
+The frame rate cap is a maximum. The video average includes menus and loading screens. The hunt average uses the intervals inside detected hunts, with at least five seconds of data. A pause can leave a gap even if FFmpeg reports zero dropped frames. The counters describe only what FFmpeg reported at the end of capture. Imports and recordings made before 1.9.2 can show timing after analysis, but their original counters are unavailable.
+
+The audio check covers the mixed track. The game sound adjustment shows what was applied when recording started. To measure sync on this PC, use the test below.
+
+## Checking sound sync
+
+When upgrading from 1.8, look for **Open sound test** in Recordings while the game is closed. The reminder opens the test controls and waits for you to start recording. It goes away after a successful check or when you choose **Dismiss**. You can always run the test again in Settings.
+
+**Settings → Sound → Sound sync** defaults to **Automatic**. With sound enabled, choose **Settings → Check that it works → Record a five-second test** and keep the flashing bar visible. The test uses the app window or desktop. Hunt Recorder measures the recorded flashes and beeps locally.
+
+When at least three pairs give a consistent gap over 60 ms, the test saves a correction within the supported range for the same recording configuration. The change applies to future recordings. **Test again** checks the new timing. If the cues are unclear or the adjustment is outside the supported range, the previous setting stays in place. Changing the encoder, capture method, frame rate, size setting, quality or selected audio device can require a fresh test. Game performance can differ from a window test.
+
+Existing nonzero adjustments stay in **Manual (advanced)**. To use automatic calibration instead, choose **Automatic** and run the test. Only game or PC audio is adjusted. The microphone and existing videos stay unchanged. A fixed adjustment cannot fix stuttering or a gap that grows over time.
+
 ## After a hunt
+
+**Session summary** appears in **Recordings** after analysis. The header covers the whole recording. Choose a quest and weapon to compare with the last recorded session in which you tried that combination. Imported videos can set a personal best but do not create practice sessions. Times use timed clears only. The hit average uses attempts with a readable health gauge. A dash means data is missing. Faints may include other players.
+
+Choose **Review best run** to replay the fastest clear or **Copy summary** to copy the selected stats as text. **Set challenge** opens an editable goal. The suggestion uses up to ten attempts for that quest and weapon, through the selected recording. It explains when to work on finishing, surviving, consistency or speed. A steady pace near your best can prompt a five-second improvement. You decide whether to start. Everything is calculated locally.
 
 - **Saved hunts.** Press Ctrl+Shift+F8 when the result is on screen. A few seconds later the hunt is its own video on the timeline and under **Saved videos**, while the game stays open. Its ending is added by itself once the result pages are over. **Save this hunt** does the same later.
 - **How you fainted.** Every faint is marked on the timeline, and so is the moment a monster is defeated. The hunt lists the hits that led to each faint, with a button that plays the last seconds before it and one that saves them as a clip. It comes from the health gauge and from the message the game shows; it cannot tell which attack hit you.
 - **Moving around in a hunt.** Click or drag on the hunt bar to go to any point. A click on a skull plays from 4 seconds before that faint, a click on the flag from 4 seconds before the monster was defeated, and a click on a hit in the list from 2 seconds before it.
 - **Run report.** Hits, time spent healing and time on low health, next to your best other clear of the same quest, and one thing to try next. It is worked out from the health gauge alone, so it cannot see attacks, positions or openings.
 - **Result picture.** An image of the result to paste into a chat. The app draws it itself; the paused moment of your video can be its background if you turn that on.
-- **Compare both runs.** Two clears of a quest side by side.
+- **Compare both runs.** Open a quest in **Records** and choose **Compare** on a timed clear. You need two available videos for the same quest and weapon. If your personal best is missing, the app selects the fastest other available clear.
+
+### Comparing splits
+
+1. Open **Split comparison** and pause at an event such as the first knockdown on the left. Type a name and choose **Mark left**.
+2. Find the same event on the right, pause and choose **Mark right** with the same name. Each button saves a local bookmark. You can rename existing bookmarks in Review.
+3. Select a checkpoint in the table to line up both videos at that event. Use **Shift right video** to fine-tune playback or **Quest start** to reset the alignment.
+
+**Total gap** compares elapsed time from each quest start. **Split gap** compares just the section since the last matching checkpoint. A negative gap means the left run is faster. The finish uses the recorded clear times. Estimated starts make intermediate times approximate. Use each name once per hunt and match events in the same order. A dash in the hits column means the health gauge was hard to read.
 
 ## Good to know
 
@@ -114,9 +144,11 @@ Watching your recordings yourself is fine. For anything you post, [Capcom's vide
 
 ### Hunt challenges
 
-In **Records**, choose **Set challenge** before a hunt. Select a faintless clear or a strict time goal, the number of qualifying clears, and the attempt limit. For example, aim for three solo Long Sword clears under 6:00 in ten attempts. You can start before recording your first clear.
+In **Records**, choose **Set challenge** before a hunt. Select a clear, a streak, a faintless clear or a strict time goal, the number of qualifying clears, and the attempt limit. For example, aim for three solo Long Sword clears under 6:00 in ten attempts. You can start before recording your first clear.
 
-New recorded hunts count in play order once analysed. Quest, weapon and optional solo filters apply. Solo requires a confirmed party size of one. Unknown faint counts and missing clear times cannot qualify a clear. Use **Mark reset** for a matching abandoned attempt missing from Records, or **Undo last manual reset** to correct it. Expand **Attempts** to open a recorded hunt. The tracker uses current records, so editing a result or deleting a hunt updates the count. Ending a challenge clears its goal and manual resets.
+New recorded hunts count in play order once analysed. Quest, weapon and optional solo filters apply. Solo requires a confirmed party size of one. A faintless goal requires a known faint count. A time goal requires a clear time. Use **Mark reset** for a matching abandoned attempt missing from Records, or **Undo last manual reset** to correct it. Expand **Attempts** to open a recorded hunt. The tracker uses current records, so editing a result or deleting a hunt updates the count. For streaks, failures, give-ups and manual resets break the sequence. Your longest streak stays on the board. Give-ups already count. A manual reset marked during a matching recorded attempt is ignored once that hunt is detected.
+
+Wait for analysis to finish, then choose **End challenge** to save a snapshot of the goal, qualifying clears, attempts and manual reset count. Find it in **Records → Challenge history**. Later changes to your hunts leave that result intact. Choose **Retry** to edit the same goal and start with a fresh count. One challenge can run at a time.
 
 ## Keys
 

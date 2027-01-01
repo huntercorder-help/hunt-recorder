@@ -97,3 +97,79 @@ func TestSync(t *testing.T) {
 		}
 	}
 }
+
+// Feed a deterministic capture clock through the real FFmpeg filter. The
+// eleventh picture arrives 80 ms late. There is also a 150 ms stall mid-run.
+// Neither should make every subsequent picture late relative to sound.
+func TestPictureClock(t *testing.T) {
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		t.Skip("needs ffprobe")
+	}
+	clock := strings.ReplaceAll(pictureClock(1000), "time(0)", "(1000.25+T+if(eq(N,10),0.080,0))")
+	filter := "color=s=16x16:r=10:d=2,settb=1/1000,setpts='PTS+if(gte(N,14),150,0)'," + clock
+	out, err := exec.Command("ffprobe", "-v", "error", "-f", "lavfi", "-i", filter, "-show_entries", "frame=pts_time", "-of", "csv=p=0").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	times := strings.Fields(string(out))
+	if len(times) != 10 {
+		t.Fatalf("unexpected frames: %s", out)
+	}
+	for i, v := range times {
+		got, err := strconv.ParseFloat(v, 64)
+		want := 1.25 + float64(i)/10
+		if i >= 4 {
+			want += 0.15
+		}
+		if err != nil || math.Abs(got-want) > 0.0011 {
+			t.Fatalf("frame %d: got %s, want %.3f", i, v, want)
+		}
+	}
+}
+
+// Model a capture queue that stays backed up past frame 11, drains over
+// 500 ms, then stalls again after startup. A later clock change must not
+// disturb the established relationship between picture and sound.
+func TestPictureClockQueuedStartup(t *testing.T) {
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		t.Skip("needs ffprobe")
+	}
+	for _, fps := range []int{30, 60, 120} {
+		t.Run(strconv.Itoa(fps), func(t *testing.T) {
+			clock := strings.ReplaceAll(pictureClock(1000), "time(0)",
+				"(1000.25+T+0.38*clip((1-T)*2,0,1)+0.2*between(T,6,6.5)-0.25*gte(T,10))")
+			// Keep a bursty subset of frames, with a real gap midway through.
+			src := "color=s=16x16:r=" + strconv.Itoa(fps) + ":d=12,select='lt(mod(n,7),4)*not(between(t,7,7.2))',settb=1/1000000,"
+			out, err := exec.Command("ffprobe", "-v", "error", "-f", "lavfi", "-i", src+clock, "-show_entries", "frame=pts_time", "-of", "csv=p=0").CombinedOutput()
+			if err != nil {
+				t.Fatalf("%v: %s", err, out)
+			}
+			times := strings.Fields(string(out))
+			prev, j := 0.0, 0
+			for n := 0; n < fps*12; n++ {
+				sec := float64(n) / float64(fps)
+				if n%7 >= 4 || (sec >= 7 && sec <= 7.2) {
+					continue
+				}
+				j++
+				if j <= 10 {
+					continue
+				}
+				if j-11 >= len(times) {
+					t.Fatal("missing video frames")
+				}
+				got, err := strconv.ParseFloat(times[j-11], 64)
+				if err != nil || got <= prev {
+					t.Fatalf("bad timestamp %v after %v", got, prev)
+				}
+				if sec >= 5 && math.Abs(got-(sec+0.25)) > 0.001 {
+					t.Fatalf("at %.3fs picture is %+.0f ms from sound", sec, 1000*(got-sec-0.25))
+				}
+				prev = got
+			}
+			if len(times) != j-10 {
+				t.Fatalf("got %d frames, want %d", len(times), j-10)
+			}
+		})
+	}
+}

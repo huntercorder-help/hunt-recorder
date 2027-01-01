@@ -248,6 +248,24 @@ func encoderArgs(p Pipeline, w, h int, o Options) []string {
 // because it simply waits in the connection.
 const soundLead = 0.5
 
+// The capture timestamp tracks the spacing of pictures, but starts at an
+// arbitrary origin. Arrival time minus that spacing estimates the origin
+// on the audio clock. Queuing can only make this estimate too late.
+func pictureClock(zero float64) string {
+	const warmup = 10
+	// Register 0 holds the earliest estimate. Keep looking for eight seconds
+	// of source time in case the entire initial batch was already queued.
+	// Ignore the wall clock for the rest of the recording.
+	estimate := fmt.Sprintf("time(0)-%.6f-(PTS-STARTPTS)*TB", zero)
+	best := fmt.Sprintf("st(0,if(eq(N,0),%s,if(lt((PTS-STARTPTS)*TB,8),min(ld(0),%s),ld(0))))", estimate, estimate)
+
+	// Register 1 is the offset in use. After warm-up, recover at most an
+	// eighth of each frame interval until the two agree. A sudden queue
+	// drain must never move a picture backwards or erase a capture gap.
+	offset := fmt.Sprintf("st(1,if(lte(N,%d),ld(0),max(ld(0),ld(1)-(PTS-PREV_INPTS)*TB/8)))", warmup)
+	return fmt.Sprintf("setpts='%s;%s/TB+PTS-STARTPTS',trim=start_frame=%d", best, offset, warmup)
+}
+
 // Args builds the full FFmpeg command line. zero is the wall-clock second that
 // audio sample zero belongs to.
 func Args(p Pipeline, t Target, o Options, filters map[string]bool, audioURL string, zero float64, out string) (args []string, w, h int) {
@@ -267,11 +285,7 @@ func Args(p Pipeline, t Target, o Options, filters map[string]bool, audioURL str
 	args = append(args, "-probesize", "32", "-analyzeduration", "0", "-itsoffset", fmt.Sprint(soundLead),
 		"-f", "s16le", "-ar", "48000", "-ac", "2", "-i", audioURL)
 
-	// Picture times are rewritten to the shared clock: the first frame gets the
-	// moment it was captured, later ones keep their own spacing. The very first
-	// frames are slow while the graphics card warms up, which would make the
-	// whole picture late, so the clock is set by the eleventh.
-	pts := fmt.Sprintf("trim=start_frame=10,setpts='st(0,if(eq(N,0),time(0)-%.6f,ld(0)))/TB+PTS-STARTPTS'", zero)
+	pts := pictureClock(zero)
 	toMem := "hwdownload,format=bgra"
 	nv12 := func(resize bool) string {
 		s := "scale=out_color_matrix=bt709:out_range=tv"

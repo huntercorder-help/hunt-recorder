@@ -6,7 +6,6 @@
 package analyze
 
 import (
-	"bytes"
 	"context"
 	"encoding/binary"
 	"fmt"
@@ -214,13 +213,15 @@ func dark(m *vision.RGB) bool {
 // Loudness returns how loud each second of the recording is, 0..1.
 func Loudness(ctx context.Context, t *ffmpeg.Tools, file string) []float64 {
 	cmd := t.Command(ctx, true, "-hide_banner", "-loglevel", "error", "-i", file, "-vn", "-sn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-")
-	var errb bytes.Buffer
-	cmd.Stderr = &errb
 	r, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
 		return nil
 	}
 	defer cmd.Wait()
+	return readLoudness(r)
+}
+
+func readLoudness(r io.Reader) []float64 {
 	buf := make([]byte, 16000)
 	var out []float64
 	for {

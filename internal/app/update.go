@@ -568,11 +568,25 @@ func (a *App) Showing() {
 	}
 }
 
+// promptSyncLocked gates both the in-app banner and the upgrade notification.
+func (a *App) promptSyncLocked() bool {
+	s := a.set
+	return s.SyncReminder && s.SetupDone && s.Sound && !s.ManualSoundSync && s.SoundOffsetMs == 0 &&
+		s.Calibration == nil && a.tools != nil && a.quietLocked() && !a.update.Busy && !a.wanted
+}
+
 // Updated runs in a new version after it has taken over.
 func (a *App) Updated() {
 	a.Log.Printf("updated to version %s", Version)
 	time.Sleep(3 * time.Second) // until the icon next to the clock is there
-	a.notify("Hunt Recorder was updated", "You now have version "+Version+".")
+	a.mu.Lock()
+	prompt := a.promptSyncLocked() && (a.update.Back == "" || newer("1.9.0", a.update.Back))
+	a.mu.Unlock()
+	message := "You now have version " + Version + "."
+	if prompt {
+		message = "Open Hunt Recorder and run the five-second sound test before your next hunt."
+	}
+	a.notify("Hunt Recorder was updated", message)
 }
 
 // previous says which version the program next to this one is.

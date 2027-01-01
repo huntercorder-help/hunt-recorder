@@ -20,3 +20,20 @@ func TestUpdateSource(t *testing.T) {
 		}
 	}
 }
+
+func TestSoundOffsetSettings(t *testing.T) {
+	dir := t.TempDir()
+	if s := LoadSettings(dir, "x"); s.SoundOffsetMs != 0 {
+		t.Fatal(s.SoundOffsetMs)
+	}
+	for input, want := range map[int]int{-30: -30, 0: 0, 40: 40, -500: -100, 130: 130, 388: 380, 520: 500, 23: 20} {
+		s := DefaultSettings("x")
+		s.SoundOffsetMs = input
+		if err := s.Save(dir); err != nil {
+			t.Fatal(err)
+		}
+		if got := LoadSettings(dir, "x").SoundOffsetMs; got != want {
+			t.Errorf("input %d: got %d, want %d", input, got, want)
+		}
+	}
+}

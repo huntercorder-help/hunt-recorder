@@ -26,14 +26,16 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.8.9"
+const Version = "1.9.2"
 
 // App is the running program.
 type App struct {
 	Data string // settings, logs, FFmpeg
 	Log  *Logger
 
-	challenge *Challenge // immutable once published, guarded by mu
+	// Immutable once published, guarded by mu.
+	challenge        *Challenge
+	challengeHistory []ChallengeResult
 
 	// Restart quits and starts exe instead, with its window if open is set.
 	Restart func(exe string, open bool)
@@ -84,13 +86,14 @@ type running struct {
 }
 
 type live struct {
-	id     string
-	r      *recorder.Recording
-	src    [4]int // see source
-	manual bool
-	peak   float64
-	heard  time.Time
-	warned bool
+	sound, gameOnly bool
+	id              string
+	r               *recorder.Recording
+	src             [4]int // see source
+	manual          bool
+	peak            float64
+	heard           time.Time
+	warned          bool
 }
 
 // SetupState reports on first-run setup.
@@ -104,14 +107,16 @@ type SetupState struct {
 
 // TestResult is the outcome of a short trial recording.
 type TestResult struct {
-	OK       bool    `json:"ok"`
-	Pipeline string  `json:"pipeline"`
-	Width    int     `json:"width"`
-	Height   int     `json:"height"`
-	FPS      float64 `json:"fps"`
-	Peak     float64 `json:"peak"`
-	Error    string  `json:"error"`
-	Made     int64   `json:"made"`
+	SoundCalibrated bool    `json:"soundCalibrated,omitempty"`
+	SoundLeadMs     *int    `json:"soundLeadMs,omitempty"`
+	OK              bool    `json:"ok"`
+	Pipeline        string  `json:"pipeline"`
+	Width           int     `json:"width"`
+	Height          int     `json:"height"`
+	FPS             float64 `json:"fps"`
+	Peak            float64 `json:"peak"`
+	Error           string  `json:"error"`
+	Made            int64   `json:"made"`
 }
 
 // OCRState says whether quest names can be read.
@@ -363,18 +368,16 @@ func (a *App) supervise(l *live, g *running) {
 			if p > 0.004 {
 				l.heard = time.Now()
 			}
-			silent := a.set.Sound && !l.warned && time.Since(l.heard) > 90*time.Second && l.r.Elapsed() > 90*time.Second
+			silent := l.sound && !l.warned && time.Since(l.heard) > 90*time.Second && l.r.Elapsed() > 90*time.Second
 			if silent {
 				l.warned = true
 			}
 			a.mu.Unlock()
 			if silent {
-				a.mu.Lock()
 				tip := "Pick the right output under Settings > Sound."
-				if a.set.GameOnly {
+				if l.gameOnly {
 					tip = "Turn off \"Record only the game\" in Settings to record all sound instead."
 				}
-				a.mu.Unlock()
 				a.notify("No game sound is being recorded", tip)
 			}
 		}
@@ -407,16 +410,16 @@ func source(w platform.Window, p recorder.Pipeline) [4]int {
 // sources picks what to listen to. pid is the program being recorded. If its
 // own sound cannot be had, the recording stays silent instead of quietly
 // taking in voice chat.
-func (a *App) sources(pid uint32) (src []audio.Source, gains []float64) {
-	if a.set.Sound {
-		s := audio.GameSound(a.set.SoundDevice)
-		if a.set.GameOnly {
+func sources(set library.Settings, pid uint32, p recorder.Pipeline) (src []audio.Source, gains []float64) {
+	if set.Sound {
+		s := audio.GameSound(set.SoundDevice)
+		if set.GameOnly {
 			s = audio.GameOnly(pid)
 		}
-		src, gains = append(src, s), append(gains, 1)
+		src, gains = append(src, audio.WithOffset(s, set.SoundDelay(p))), append(gains, 1)
 	}
-	if a.set.Mic {
-		src, gains = append(src, audio.Microphone(a.set.MicDevice)), append(gains, a.set.MicGain)
+	if set.Mic {
+		src, gains = append(src, audio.Microphone(set.MicDevice)), append(gains, set.MicGain)
 	}
 	return
 }
@@ -456,7 +459,6 @@ func (a *App) startRecording(g *running, manual bool) error {
 	}
 	a.starting = true
 	set, tools, store, win := a.set, a.tools, a.store, g.win
-	src, gains := a.sources(g.pid)
 	pipes := a.ladder(win.MonAdapter)
 	// The method that worked last time is right. If it gets no picture, the
 	// game's picture stands still, and trying others only takes time away from
@@ -486,6 +488,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 		if a.ctx.Err() != nil {
 			break
 		}
+		src, gains := sources(set, g.pid, p)
 		r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: target,
 			Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: set.Cursor},
 			Sources: src, Gains: gains, File: filepath.Join(s.Dir, "recording.mkv"), Log: a.Log.Line})
@@ -499,7 +502,7 @@ func (a *App) startRecording(g *running, manual bool) error {
 			continue
 		}
 		a.mu.Lock()
-		a.rec = &live{id: s.ID, r: r, src: source(win, p), manual: manual, heard: time.Now()}
+		a.rec = &live{sound: set.Sound, gameOnly: set.GameOnly, id: s.ID, r: r, src: source(win, p), manual: manual, heard: time.Now()}
 		a.problem = ""
 		a.moving()
 		if a.set.Pipeline == nil || *a.set.Pipeline != p {
@@ -509,6 +512,10 @@ func (a *App) startRecording(g *running, manual bool) error {
 		}
 		a.mu.Unlock()
 		store.Update(s.ID, func(x *library.Session) error {
+			x.Capture = &library.Capture{Limit: set.FPS, Sound: set.Sound, Mic: set.Mic}
+			if set.Sound {
+				x.Capture.OffsetMs = set.SoundDelay(p)
+			}
 			x.File, x.Began, x.Width, x.Height, x.Pipeline = "recording.mkv", r.Began, r.Width, r.Height, p.String()
 			return nil
 		})
@@ -613,9 +620,14 @@ func (a *App) endLive(l *live, note string, byHand bool) {
 	}
 	a.rec = nil
 	a.mu.Unlock()
-	if w := l.r.Warnings(); len(w) > 0 {
-		a.store.Update(l.id, func(x *library.Session) error { x.Warnings = append(x.Warnings, w...); return nil })
-	}
+	warnings, totals := l.r.Warnings(), l.r.Totals()
+	a.store.Update(l.id, func(x *library.Session) error {
+		x.Warnings = append(x.Warnings, warnings...)
+		if x.Capture != nil {
+			x.Capture.Totals = totals
+		}
+		return nil
+	})
 	a.finish(l.id, note, byHand)
 }
 
@@ -671,6 +683,7 @@ func (a *App) finish(id, note string, byHand bool) {
 		x.File = s.File
 		x.Duration, x.Width, x.Height, x.Size = m.Duration, m.Width, m.Height, m.Size
 		x.State = library.StateReady
+		x.Audio = audioStatus(m.HasAudio, nil)
 		if note != "" {
 			x.Warnings = append(x.Warnings, note)
 		}

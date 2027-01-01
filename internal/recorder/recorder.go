@@ -1,7 +1,6 @@
 package recorder
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -9,7 +8,6 @@ import (
 	"net"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -37,13 +35,14 @@ type Recording struct {
 
 	frames  atomic.Int64
 	bytes   atomic.Int64
-	outUs   atomic.Int64
 	lastPic atomic.Int64 // unix ms of the last time the frame count moved
 
-	mu     sync.Mutex
-	warn   []string
-	tracks []*audio.Track
-	stop   sync.Once
+	mu        sync.Mutex
+	recentFPS float64
+	totals    *Totals
+	warn      []string
+	tracks    []*audio.Track
+	stop      sync.Once
 }
 
 // Config is everything needed to start.
@@ -157,30 +156,6 @@ func (r *Recording) feed(ctx context.Context, ln net.Listener) {
 	defer conn.Close()
 	tl := &audio.Timeline{Tracks: r.tracks, Now: r.clock.Since, Latency: 160 * time.Millisecond}
 	tl.Run(ctx, conn)
-}
-
-func (r *Recording) readProgress(rd io.Reader) {
-	sc := bufio.NewScanner(rd)
-	for sc.Scan() {
-		k, v, ok := strings.Cut(sc.Text(), "=")
-		if !ok {
-			continue
-		}
-		n, _ := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
-		switch k {
-		case "frame":
-			if r.frames.Swap(n) != n {
-				r.lastPic.Store(time.Now().UnixMilli())
-			}
-		case "total_size":
-			r.bytes.Store(n)
-		case "out_time_us":
-			if n > 0 {
-				r.outUs.Store(n)
-			}
-		}
-	}
-	io.Copy(io.Discard, rd)
 }
 
 func (r *Recording) reason() string {

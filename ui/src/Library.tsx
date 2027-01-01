@@ -1,3 +1,6 @@
+import { RecordingHealth } from "./RecordingHealth";
+import { SessionSummary } from "./SessionSummary";
+import { isAttempt } from "./session";
 import { useState } from "react";
 import { api } from "./api";
 import { Confirm, Dialog, useAct } from "./bits";
@@ -34,6 +37,7 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
         <button className="btn" onClick={() => act(() => api("POST", "open", { What: "folder" }))}>Open folder</button>
         <button className="btn" onClick={importVideo}>Import a video</button>
       </div>
+      {!live && <SessionSummary st={st} go={go} />}
       <ol className="log">
         {live && <LiveEntry st={st} s={live} />}
         {list.map((s, i) => {
@@ -119,7 +123,10 @@ function LiveEntry({ st, s }: { st: State; s: Session }) {
     <li className="entry first">
       <div className="when"><b>Now</b><span>{timeText(new Date(s.began))}</span></div>
       <div className="what">
-        <div className="entry-head"><span className="name live" translate="no">{s.gameName}</span><span className="dim">Recording, {lengthText(st.status.elapsed)}</span></div>
+        <div className="entry-head"><span className="name live" translate="no">{s.gameName}</span><span className="dim">Recording, {lengthText(st.status.elapsed)}</span>
+          {st.status.noFrames ? <span className="warn" role="status">No new frames for 3 seconds. Check whether the game is paused.</span>
+            : st.status.fps > 0 && <span className="dim" translate="no">{st.status.fps.toFixed(1)} fps</span>}
+        </div>
         <div className="tape tall now"><div className="rail" />
           {s.clips.map((c, n) => !c.old && <button key={c.file} className="block own" title={c.name} aria-label={c.name} translate="no" style={{ left: `${(c.start / len) * 100}%`, width: `max(6px, ${((c.end - c.start) / len) * 100}%)` }} onClick={() => setOpen({ s, c, n })}><span className="in">{c.name}</span></button>)}
         </div>
@@ -136,7 +143,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
   const act = useAct();
   const [ask, setAsk] = useState(false), [open, setOpen] = useState<Ref | null>(null);
   const clears = s.hunts.filter((h) => h.outcome === "clear");
-  const left = s.hunts.filter((h) => h.outcome === "gaveup").length, tries = s.hunts.length - left;
+  const left = s.hunts.filter((h) => h.outcome === "gaveup").length, tries = s.hunts.filter(isAttempt).length;
   const job = st.status.jobs.find((j) => j.id === s.id);
   const fast = clears.filter((h) => best.has(h.id));
   return (
@@ -146,7 +153,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
         <div className="entry-head">
           <button className="link name" onClick={() => go(`recording/${s.id}`)}>{s.gameName}</button>
           <span className="dim">{lengthText(s.duration)}</span>
-          {s.state === "ready" && (tries > 0 || !left) && <span className="dim">{tries ? `${count(clears.length, "clear")} from ${count(tries, "try", "tries")}` : s.analysed ? "No hunts found" : "Recording only"}</span>}
+          {s.state === "ready" && <span className="dim">{tries ? `${count(clears.length, "clear")} from ${count(tries, "try", "tries")}` : s.hunts.length ? "No completed attempts" : s.analysed ? "No hunts found" : "Recording only"}</span>}
           {s.state === "ready" && left > 0 && <span className="dim">{`${left} given up`}</span>}
           {s.state === "failed" && <span className="warn">Analysis failed</span>}
           {s.keep && !s.videoGone && <span className="dim">Video kept</span>}
@@ -179,6 +186,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
           </ul>
         )}
         <ClipRows s={s} onOpen={setOpen} />
+        {!job && <RecordingHealth s={s} />}
       </div>
       {open && <Player x={open} onClose={() => setOpen(null)} />}
       {ask && (s.source === "imported" || s.videoGone || !s.hunts.length ? (

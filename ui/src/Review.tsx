@@ -1,3 +1,4 @@
+import { RecordingHealth } from "./RecordingHealth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { Clock, Confirm, Dialog, useAct, useTell } from "./bits";
@@ -130,6 +131,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
       </div>
       <aside className="side">
         {h ? <Details key={h.id} st={st} s={s} h={h} best={best} go={go} saving={saving} onSave={saveHunt} data={data} video={video} onSeek={seek} onWatch={watch} onClip={(r) => { setWhole(false); setClip(r); seek(r.a); }} /> : <><h1>{s.gameName}</h1><p className="dim">{s.state === "analysing" ? "Hunts appear here once the recording has been analysed." : s.analysed ? "No hunts were found in this recording. If there should be some, mark one by hand." : "This recording has not been searched for hunts."}</p>{s.state === "ready" && !s.analysed && !s.videoGone && <button className="btn gap" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Find hunts</button>}</>}
+        <RecordingHealth s={s} onSeek={broken ? undefined : (at) => { setWhole(true); seek(at); }} />
         {s.marks.length > 0 && <details className="others">
           <summary>Bookmarks</summary>
           {s.marks.map((mark, index) => ({ mark, index })).sort((a, b) => a.mark.t - b.mark.t).map(({ mark, index }) => (
@@ -182,6 +184,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
   const isBest = best.has(h.id);
   const others = like.filter((r) => r.h.id !== h.id).sort((a, b) => a.h.clearMs! - b.h.clearMs!);
   const rival = others[0];
+  const playable = others.find(r => !r.s.videoGone);
   const lost = h.hits.reduce((n, x) => n + x.loss, 0);
   return (
     <section className="details">
@@ -201,7 +204,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
         </>
       ) : <p className="outcome"><i className={h.outcome} />{`${h.outcome === "gaveup" ? "Gave up" : "Hunt failure"} after ${lengthText(h.end - h.start)}`}</p>}
       <div className="row wrap">
-        {!!h.clearMs && rival && !s.videoGone && !rival.s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${rival.s.id}/${rival.h.id}`)}>Compare both runs</button>}
+        {h.outcome === "clear" && !!h.clearMs && playable && !s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${playable.s.id}/${playable.h.id}`)}>Compare both runs</button>}
         {!s.videoGone && <button className="btn" disabled={saving} onClick={onSave} title="The whole hunt with its result, as its own video">{saving ? "Saving" : "Save this hunt"}</button>}
         {!!h.clearMs && h.outcome === "clear" && <button className="btn" onClick={() => setDlg("picture")}>Result picture</button>}
         <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>

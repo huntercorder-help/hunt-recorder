@@ -261,6 +261,8 @@ dialog::backdrop { background: rgb(10 14 13 / .66); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .also { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); cursor: pointer; }
 .sweep { position: relative; width: 440px; max-width: 100%; height: 26px; margin-top: 12px; overflow: hidden; border-radius: 3px; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 2px no-repeat; }
+.sweep.pulse { background: #28e0c0; }
+.sweep.pulse i { background: var(--ink); }
 .sweep i { position: absolute; top: 0; height: 100%; width: 16%; border-radius: 3px; background: var(--clear); }
 .gap { margin-top: 10px; }
 .banner.new { background: var(--plate); }
@@ -319,3 +321,60 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
 .event:hover { filter: brightness(1.15); }
 .faints { margin: 18px 0 4px; } .faints ul { display: grid; gap: 14px; margin: 8px 0; padding: 0; list-style: none; }
 .faints li { padding-left: 12px; border-left: 3px solid var(--fail); } .faints li .link { display: block; margin-top: 4px; } .faints li .row { margin-top: 10px; }
+
+/* Session summary and archived challenges */
+.recap { background: var(--plate); border: 1px solid var(--line); border-radius: 7px; margin-bottom: 18px; }
+.recap summary, .past-goals summary { cursor: pointer; }
+.recap summary { padding: 12px 18px; font-variant-numeric: tabular-nums; }
+.recap summary::marker, .past-goals summary::marker { color: var(--health); }
+.recap summary strong { margin: 0 12px 0 5px; font-size: 17px; font-weight: 500; }
+.recap-total { margin: 0 12px 0 18px; }
+.recap-body { padding: 14px 18px; border-top: 1px solid var(--line); }
+.recap-body h2 { overflow-wrap: anywhere; }
+.recap-body select:first-child { max-width: 55%; }
+.recap-pb, .past-goals .won { color: var(--best-ink); }
+.recap-table { width: 100%; border-collapse: collapse; text-align: right; margin: 12px 0 15px; }
+.recap-table th { font-size: 14px; color: var(--ink-2); font-weight: 400; }
+.recap-table th:first-child { text-align: left; }
+.recap-table tbody tr:first-child td { font-weight: 500; font-size: 21px; }
+.recap-table tbody tr:first-child td:nth-child(4) { color: #a9d9bd; }
+.recap-actions { padding-top: 12px; border-top: 1px solid var(--line); gap: 14px; }
+.past-goals { margin: -8px 0 20px; }
+.past-goals summary { font-weight: 500; }
+.past-goals ol { max-height: 320px; overflow-y: auto; }
+.past-goals li { display: grid; grid-template-columns: 145px 1fr minmax(220px, auto) auto; align-items: center; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.try-note { margin-bottom: 14px; }
+.entry-head, .bar:has(.key) { flex-wrap: wrap; row-gap: 5px; }
+@media (max-width: 1000px) {
+  .recap-table tbody tr:first-child td { font-size: 18px; }
+  .recap-actions { font-size: 14px; }
+}
+
+.compare { overflow-y: auto; }
+.compare .pair { min-height: 190px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.compare header, .run figcaption { flex-wrap: wrap; row-gap: 4px; }
+.compare .lanes, .splits { flex: none; }
+.splits summary { cursor: pointer; font-weight: 500; }
+.splits summary::marker { color: var(--health); }
+.split-panel { margin-top: 6px; padding: 10px 14px; background: var(--plate); border-radius: 6px; }
+.split-panel .row { margin: 8px 0; }
+.split-panel table { width: 100%; text-align: right; border-collapse: collapse; margin: 6px 0; }
+.split-panel th { font-weight: 400; color: var(--ink-2); font-size: 14px; }
+.split-panel th:first-child { text-align: left; max-width: 170px; overflow-wrap: anywhere; }
+.split-panel tbody th { color: var(--ink); }
+.split-panel td, .split-panel th { padding: 4px 0; border-bottom: 1px solid var(--line-2); }
+.split-panel .ahead { color: #a9d9bd; }
+.split-panel .behind { color: var(--fail-ink); }
+
+/* Recording diagnostics use the same disclosure in the list and player. */
+.recording-health { margin-top: 10px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.recording-health summary { cursor: pointer; width: fit-content; padding: 3px 0; }
+.recording-health summary::marker { color: var(--health); }
+.recording-health summary:hover, .recording-health[open] summary b { color: var(--ink); }
+.recording-health summary span { display: inline-block; margin-left: 14px; }
+.health-body { background: var(--deep); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-top: 6px; }
+.health-body dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 175px),1fr)); gap: 14px 16px; }
+.health-body dt { font-size: 13px; }
+.health-body dd { color: var(--ink); font-weight: 500; font-size: 16px; }
+.health-body dd.warn { color: var(--fail-ink); }
+.health-body p, .health-body button { margin-top: 10px; }

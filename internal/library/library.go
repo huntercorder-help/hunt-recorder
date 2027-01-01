@@ -19,6 +19,7 @@ import (
 
 	"huntrecorder/internal/analyze"
 	"huntrecorder/internal/monsters"
+	"huntrecorder/internal/recorder"
 	"huntrecorder/internal/vision"
 )
 
@@ -74,30 +75,43 @@ type Hunt struct {
 	Sig      vision.Signature `json:"sig"`
 }
 
+// Capture holds the settings in effect when the recorder started. Imports
+// and older sessions do not have recorder counters or a known frame cap.
+type Capture struct {
+	Limit    int              `json:"limit"`
+	Sound    bool             `json:"sound"`
+	Mic      bool             `json:"mic"`
+	OffsetMs int              `json:"offsetMs"`
+	Totals   *recorder.Totals `json:"totals,omitempty"`
+}
+
 // Session is one recording.
 type Session struct {
-	ID        string    `json:"id"`
-	Game      string    `json:"game"`
-	GameName  string    `json:"gameName"`
-	Source    string    `json:"source"` // recorded or imported
-	File      string    `json:"file"`   // relative to the folder, or absolute for imports
-	Began     time.Time `json:"began"`
-	Duration  float64   `json:"duration"`
-	Width     int       `json:"width"`
-	Height    int       `json:"height"`
-	Size      int64     `json:"size"`
-	State     string    `json:"state"`
-	Error     string    `json:"error,omitempty"`
-	Pipeline  string    `json:"pipeline,omitempty"`
-	Marks     []Mark    `json:"marks"`
-	Hunts     []Hunt    `json:"hunts"`
-	Clips     []Clip    `json:"clips"`
-	Warnings  []string  `json:"warnings,omitempty"`
-	Rules     int       `json:"rules,omitempty"`     // which version of the rules the hunts were told apart by
-	Analysed  bool      `json:"analysed"`            // hunts have been looked for
-	Keep      bool      `json:"keep,omitempty"`      // never delete the video by itself
-	VideoGone bool      `json:"videoGone,omitempty"` // deleted, but its hunts still count
-	Dir       string    `json:"-"`
+	Capture   *Capture        `json:"capture,omitempty"`
+	Timing    *analyze.Timing `json:"timing,omitempty"`
+	Audio     string          `json:"audio,omitempty"`
+	ID        string          `json:"id"`
+	Game      string          `json:"game"`
+	GameName  string          `json:"gameName"`
+	Source    string          `json:"source"` // recorded or imported
+	File      string          `json:"file"`   // relative to the folder, or absolute for imports
+	Began     time.Time       `json:"began"`
+	Duration  float64         `json:"duration"`
+	Width     int             `json:"width"`
+	Height    int             `json:"height"`
+	Size      int64           `json:"size"`
+	State     string          `json:"state"`
+	Error     string          `json:"error,omitempty"`
+	Pipeline  string          `json:"pipeline,omitempty"`
+	Marks     []Mark          `json:"marks"`
+	Hunts     []Hunt          `json:"hunts"`
+	Clips     []Clip          `json:"clips"`
+	Warnings  []string        `json:"warnings,omitempty"`
+	Rules     int             `json:"rules,omitempty"`     // which version of the rules the hunts were told apart by
+	Analysed  bool            `json:"analysed"`            // hunts have been looked for
+	Keep      bool            `json:"keep,omitempty"`      // never delete the video by itself
+	VideoGone bool            `json:"videoGone,omitempty"` // deleted, but its hunts still count
+	Dir       string          `json:"-"`
 }
 
 // Clip is an exported piece of a recording.
@@ -348,6 +362,18 @@ func (s *Store) save(x *Session) error { return WriteJSON(filepath.Join(x.Dir, "
 
 func clone(x *Session) *Session {
 	c := *x
+	if x.Capture != nil {
+		capture := *x.Capture
+		if capture.Totals != nil {
+			totals := *capture.Totals
+			capture.Totals = &totals
+		}
+		c.Capture = &capture
+	}
+	if x.Timing != nil {
+		timing := *x.Timing
+		c.Timing = &timing
+	}
 	c.Marks = append([]Mark{}, x.Marks...)
 	c.Hunts = append([]Hunt{}, x.Hunts...)
 	c.Clips = append([]Clip{}, x.Clips...)
