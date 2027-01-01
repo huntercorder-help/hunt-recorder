@@ -1,4 +1,4 @@
-Hunt Recorder 1.9.3
+Hunt Recorder 1.9.6
 
 Records Monster Hunter Wilds whenever it runs, then finds every hunt in the
 video: quest, clear time, faints, hits taken and personal bests.

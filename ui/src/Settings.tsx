@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
+import { needsReview } from "./session";
 import { Confirm, useAct, useTell } from "./bits";
 import { sizeText, waitText, WEAPONS, weaponLabel } from "./format";
 import { ReportDialog } from "./Report";
@@ -210,11 +211,11 @@ function UpdateRow({ st }: { st: State }) {
 function KeepRow({ st }: { st: State }) {
   const save = useSave(st), n = st.settings.keepDays;
   const [ask, setAsk] = useState(0);
-  const old = (days: number) => st.sessions.filter((s) => s.source === "recorded" && s.state === "ready" && !s.keep && !s.videoGone && Date.now() - new Date(s.began).getTime() > days * 864e5);
+  const old = (days: number) => st.sessions.filter((s) => s.source === "recorded" && s.state === "ready" && !s.keep && !s.videoGone && !s.hunts.some(needsReview) && Date.now() - new Date(s.began).getTime() > days * 864e5);
   const pick = (d: number) => (d && old(d).length ? setAsk(d) : save({ keepDays: d }));
   return (
     <>
-      <Row label="Delete old videos by itself" id="keep" help="Times and records always stay, and your best runs are saved as clips first. These videos are deleted for good, not moved to the Recycle Bin.">
+      <Row label="Delete old videos by itself" id="keep" help="Recordings awaiting review are kept. Times and records stay, and your best runs are saved as clips first. Other old videos are permanently deleted.">
         <select id="keep" value={n} onChange={(e) => pick(+e.target.value)}><option value={0}>Never</option>{[3, 7, 14, 30, 90].map((d) => <option key={d} value={d}>After {d} days</option>)}</select>
       </Row>
       {!!ask && <Confirm title={old(ask).length === 1 ? "Delete one old video now?" : `Delete ${old(ask).length} old videos now?`} action="Delete old videos" onClose={() => setAsk(0)} onYes={() => save({ keepDays: ask })}
@@ -287,6 +288,8 @@ export function TestRecording({ st }: { st: State }) {
     }
   }, []);
   const u = st.status.setup, t = u.test, busy = u.busy === "testing";
+  const disabled = !!u.busy || !st.tools.ready || st.status.mode === "recording" || st.status.mode === "starting";
+  const occupied = !!st.status.game || st.status.jobs.length > 0 || st.update.busy;
   const replayWithSound = () => {
     const preview = testVideo.current;
     if (!preview) return;
@@ -297,10 +300,21 @@ export function TestRecording({ st }: { st: State }) {
   return (
     <div className="test">
       {st.settings.sound && !st.settings.manualSoundSync && <p className="dim">Keep the flashing bar visible. If the beeps are consistently out of sync, the test will adjust future recordings automatically.</p>}
-      <div className="row"><button ref={testButton} className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
-        {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
+      <div className="row wrap trial-actions">
+        <button ref={testButton} className="btn" disabled={disabled} onClick={() => act(() => api("POST", "setup/test"))}>{busy && !u.automatic ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
+        <button className="btn main" disabled={disabled || occupied} onClick={() => act(() => api("POST", "setup/auto"))}>{busy && u.automatic ? u.verifying ? "Verifying sound timing" : "Testing this PC" : "Auto setup"}</button>
+      </div>
+      {!busy && <p className="small dim">{occupied ? "Close the game and let processing finish before running Auto setup." : "Auto setup checks disk space and selects a working encoder. It repeats the five-second test if sound needs adjustment."}</p>}
+      {busy && u.automatic && <p role="status">{u.verifying ? "Checking the adjustment before saving it. Keep the flashing bar visible." : "Keep this window open and the flashing bar visible."}</p>}
+      {t && !busy && t.ok && <div className="trial-result">
+        {t.encoder && <b translate="no">{t.encoder}</b>}
+        <span translate="no">{t.width} × {t.height} · {Math.round(t.fps)} fps</span>
+        {st.settings.sound && <span className={t.peak > 0.002 ? "" : "warn"}>{t.peak > 0.002 ? "Sound was heard." : "No sound was heard. The test plays a soft tone, so check the sound settings."}</span>}
+      </div>}
       {busy && <Sweep />}
-      {t?.ok && !busy && st.settings.sound && t.peak > 0.002 && (
+      {t?.verificationFailed && !busy && <p className="warn">The second test could not confirm the adjustment. Your previous settings are unchanged.</p>}
+      {t?.ok && !busy && !t.verificationFailed && st.settings.sound && t.peak > 0.002 && (
+        t.verified && t.soundCalibrated ? <p className="recovered">Sound timing adjusted and verified within 60 ms.</p> :
         t.soundCalibrated ? <p className="small">Sound timing adjusted for future recordings. Test again to check the new timing.</p> :
         t.soundLeadMs == null ? <p className="dim small">Could not measure sync. Keep the test bar visible and try again.</p> :
         Math.abs(t.soundLeadMs) <= 60 ? <p className="small">The test beeps and flashes matched within 60 ms.</p> :
@@ -309,7 +323,8 @@ export function TestRecording({ st }: { st: State }) {
       )}
       {t && !busy && t.ok && <><video ref={testVideo} key={t.made} src={`/media/test?${t.made}`} controls muted />
         {t.peak > 0.002 && <button className="link" onClick={replayWithSound}>Unmute to check audio</button>}</>}
-      {t && !busy && !t.ok && <p className="warn small">{t.error}. Press Report a problem in Settings and send the report to whoever is helping you. An outdated graphics driver can also cause this.</p>}
+      {t && !busy && !t.ok && t.automatic && <p className="warn small">{t.error}</p>}
+      {t && !busy && !t.ok && !t.automatic && <p className="warn small">{t.error}. Press Report a problem in Settings and send the report to whoever is helping you. An outdated graphics driver can also cause this.</p>}
       {t && !busy && t.ok && t.error && <p className="warn small">{t.error}</p>}
     </div>
   );

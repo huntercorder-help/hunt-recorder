@@ -12,3 +12,10 @@ export function recordingHealth(s: Session) {
   const dropped = (capture?.totals?.dropped ?? 0) > 0;
   return { audio, checkAudio, lowRate, dropped };
 }
+
+// Average disk use varies with scene complexity. Only warn after at least
+// 20 seconds of measurements, and never include the user's disk reserve.
+export function minutesRemaining(free: number | undefined, reserveGB: number, bytes: number, elapsed: number) {
+  if (free == null || elapsed < 20 || bytes <= 0 || !Number.isFinite(reserveGB)) return undefined;
+  return Math.max(0, Math.floor((free - reserveGB * 2 ** 30) * elapsed / bytes / 60));
+}

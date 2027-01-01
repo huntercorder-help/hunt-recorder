@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"huntrecorder/internal/analyze"
+	"huntrecorder/internal/ffmpeg"
 	"huntrecorder/internal/library"
 	"huntrecorder/internal/monsters"
 	"huntrecorder/internal/ocr"
@@ -158,7 +159,22 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 		return errors.New("the video of this recording was deleted")
 	}
 	video := s.Video()
-	m, err := tools.Inspect(ctx, video)
+	var m ffmpeg.Media
+	var err error
+	if s.Recovery == recoveryPending {
+		var status string
+		m, status, err = recoverMedia(ctx, tools, s)
+		if err != nil {
+			a.Log.Printf("retry recovery of %s: %v", video, err)
+			return errors.New("Recovery could not finish. Check the recording drive and retry.")
+		}
+		_, err = a.store.Update(s.ID, func(x *library.Session) error {
+			x.Recovery, x.Duration, x.Width, x.Height, x.Size = status, m.Duration, m.Width, m.Height, m.Size
+			return nil
+		})
+	} else {
+		m, err = tools.Inspect(ctx, video)
+	}
 	if err != nil {
 		return err
 	}

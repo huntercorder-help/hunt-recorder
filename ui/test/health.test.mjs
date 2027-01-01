@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recordingHealth } from "../src/health.ts";
+import { minutesRemaining, recordingHealth } from "../src/health.ts";
 
 const capture = { limit: 60, sound: true, mic: false, offsetMs: 0 };
 test("legacy sessions and live recordings have no final report", () => {
@@ -30,4 +30,13 @@ test("only warn for missing or quiet audio when sound was requested", () => {
   assert.equal(recordingHealth({ capture, audio: "track" }).checkAudio, false);
   assert.equal(recordingHealth({ capture, audio: "missing" }).checkAudio, true);
   assert.equal(recordingHealth({ capture: { ...capture, sound: false, mic: true }, audio: "quiet" }).checkAudio, true);
+});
+
+test("remaining time excludes the reserve and ignores incomplete measurements", () => {
+  const gb = 2 ** 30;
+  assert.equal(minutesRemaining(10 * gb, 8, gb, 300), 10);
+  assert.equal(minutesRemaining(7 * gb, 8, gb, 300), 0);
+  assert.equal(minutesRemaining(undefined, 8, gb, 300), undefined);
+  assert.equal(minutesRemaining(10 * gb, 8, 0, 300), undefined);
+  assert.equal(minutesRemaining(10 * gb, 8, gb, 10), undefined);
 });

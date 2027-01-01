@@ -1,3 +1,4 @@
+import { minutesRemaining } from "./health";
 import { RecordingHealth } from "./RecordingHealth";
 import { SessionSummary } from "./SessionSummary";
 import { isAttempt, needsReview } from "./session";
@@ -33,7 +34,7 @@ export function Library({ st, go }: { st: State; go: (to: string) => void }) {
       <div className="bar">
         <Key />
         <span className="spacer" />
-        <span className="dim">{sizeText(total)} used, {sizeText(st.freeBytes)} free</span>
+        <span className="dim">{sizeText(total)} used, {sizeText(st.status.driveFree ?? st.freeBytes)} free</span>
         <button className="btn" onClick={() => act(() => api("POST", "open", { What: "folder" }))}>Open folder</button>
         <button className="btn" onClick={importVideo}>Import a video</button>
       </div>
@@ -118,6 +119,7 @@ function ClipRows({ s, onOpen }: { s: Session; onOpen: (x: Ref) => void }) {
 /** The game that is running now. Its saved hunts are already on the timeline. */
 function LiveEntry({ st, s }: { st: State; s: Session }) {
   const [open, setOpen] = useState<Ref | null>(null);
+  const remaining = minutesRemaining(st.status.driveFree, st.settings.minFreeGB, st.status.bytes, st.status.elapsed);
   const len = Math.max(st.status.elapsed, 1, ...s.clips.map((c) => c.end));
   return (
     <li className="entry first">
@@ -127,6 +129,7 @@ function LiveEntry({ st, s }: { st: State; s: Session }) {
           {st.status.noFrames ? <span className="warn" role="status">No new frames for 3 seconds. Check whether the game is paused.</span>
             : st.status.fps > 0 && <span className="dim" translate="no">{st.status.fps.toFixed(1)} fps</span>}
         </div>
+        {remaining != null && remaining < 15 && <p role="status" className="warn">{remaining < 1 ? "Less than a minute until recording may stop for low space." : `About ${remaining} min left before the free space limit.`}</p>}
         <div className="tape tall now"><div className="rail" />
           {s.clips.map((c, n) => !c.old && <button key={c.file} className="block own" title={c.name} aria-label={c.name} translate="no" style={{ left: `${(c.start / len) * 100}%`, width: `max(6px, ${((c.end - c.start) / len) * 100}%)` }} onClick={() => setOpen({ s, c, n })}><span className="in">{c.name}</span></button>)}
         </div>
@@ -157,11 +160,13 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
           {s.state === "ready" && <span className="dim">{tries ? `${count(clears.length, "clear")} from ${count(tries, "try", "tries")}` : s.hunts.length ? "No completed attempts" : s.analysed ? "No hunts found" : "Recording only"}</span>}
           {!job && pending.length > 0 && <button className="link review-count" onClick={() => go(`recording/${s.id}/${pending[0].id}`)}>Needs review <b>{pending.length}</b></button>}
           {s.state === "ready" && left > 0 && <span className="dim">{`${left} given up`}</span>}
-          {s.state === "failed" && <span className="warn">Analysis failed</span>}
+          {s.state === "failed" && <span className="warn">{s.recovery === "pending" ? "Recovery needed" : "Analysis failed"}</span>}
+          {s.recovery === "repaired" && <span className="recovered">Repaired recording</span>}
+          {s.recovery === "interrupted" && <span className="recovered">Recovered recording</span>}
           {s.keep && !s.videoGone && <span className="dim">Video kept</span>}
           <span className="spacer" />
-          <span className="tools">
-            {!s.videoGone && (s.state === "failed" || (s.state === "ready" && !s.hunts.length)) && <button className="link" onClick={() => act(() => api("POST", `sessions/${s.id}/analyse`))}>{s.analysed || s.state === "failed" ? "Analyse again" : "Find hunts"}</button>}
+          <span className={s.recovery === "pending" ? "tools recovery-actions" : "tools"}>
+            {!job && !s.videoGone && (s.state === "failed" || (s.state === "ready" && !s.hunts.length)) && <button className="link" onClick={() => act(() => api("POST", `sessions/${s.id}/analyse`))}>{s.recovery === "pending" ? "Retry recovery" : s.analysed || s.state === "failed" ? "Analyse again" : "Find hunts"}</button>}
             {st.settings.keepDays > 0 && s.source === "recorded" && !s.videoGone && <button className="link" onClick={() => act(() => api("PATCH", `sessions/${s.id}`, { Keep: !s.keep }))}>{s.keep ? "Allow deleting" : "Keep video"}</button>}
             {!s.videoGone && <button className="link" onClick={() => act(() => api("POST", "open", { What: "session", ID: s.id }))}>Show file</button>}
             <button className="link" onClick={() => setAsk(true)}>Delete</button>

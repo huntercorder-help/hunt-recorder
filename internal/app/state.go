@@ -23,20 +23,21 @@ import (
 
 // Status is the quickly changing part of what the interface shows.
 type Status struct {
-	Mode     string  `json:"mode"` // recording, starting, hidden, game, waiting, paused, setup
-	Game     string  `json:"game"`
-	Session  string  `json:"session"`
-	Elapsed  float64 `json:"elapsed"`
-	FPS      float64 `json:"fps"`
-	NoFrames bool    `json:"noFrames,omitempty"`
-	Bytes    int64   `json:"bytes"`
-	Level    float64 `json:"level"`
-	Marks    int     `json:"marks"`
-	Problem  string  `json:"problem"`
-	Paused   bool    `json:"paused"`
-	Skipped  bool    `json:"skipped"` // this game session was stopped by hand
-	Jobs     []Job   `json:"jobs"`
-	Pipeline string  `json:"pipeline"`
+	DriveFree *uint64 `json:"driveFree,omitempty"`
+	Mode      string  `json:"mode"` // recording, starting, hidden, game, waiting, paused, setup
+	Game      string  `json:"game"`
+	Session   string  `json:"session"`
+	Elapsed   float64 `json:"elapsed"`
+	FPS       float64 `json:"fps"`
+	NoFrames  bool    `json:"noFrames,omitempty"`
+	Bytes     int64   `json:"bytes"`
+	Level     float64 `json:"level"`
+	Marks     int     `json:"marks"`
+	Problem   string  `json:"problem"`
+	Paused    bool    `json:"paused"`
+	Skipped   bool    `json:"skipped"` // this game session was stopped by hand
+	Jobs      []Job   `json:"jobs"`
+	Pipeline  string  `json:"pipeline"`
 
 	PromptSync bool       `json:"promptSync,omitempty"`
 	Setup      SetupState `json:"setup"`
@@ -120,7 +121,7 @@ func (a *App) Status() Status {
 		if !s.NoFrames {
 			s.FPS = l.r.RecentFPS()
 		}
-		s.Level = l.peak
+		s.Level, s.DriveFree = l.peak, l.driveFree
 		if x, ok := a.store.Get(l.id); ok {
 			s.Marks = len(x.Marks)
 		}
@@ -280,7 +281,10 @@ func (a *App) updateSettings(n library.Settings, reset bool) error {
 	}
 	a.mu.Unlock()
 	if n.Folder != old.Folder {
-		if a.Status().Mode == "recording" {
+		a.mu.Lock()
+		active := a.starting || a.rec != nil || a.setup.Busy != "" || len(a.order) > 0
+		a.mu.Unlock()
+		if active {
 			return errors.New("stop the recording before changing the folder")
 		}
 		older := []string{old.Folder}
@@ -304,6 +308,9 @@ func (a *App) updateSettings(n library.Settings, reset bool) error {
 		n.Calibration = a.set.Calibration
 		// A stale settings form must not bring back a completed or dismissed reminder.
 		n.SyncReminder = a.set.SyncReminder && n.SyncReminder
+	}
+	if !sameTestSettings(a.set, n) {
+		a.setup.Test = nil
 	}
 	a.set = n
 	a.useLanguage()
@@ -396,7 +403,7 @@ func (a *App) InstallTools() {
 				err = errors.New(a.toolErr)
 			}
 			a.mu.Unlock()
-			a.recover() // recordings that could not be finished without FFmpeg
+			a.recover(a.store.All()) // recordings that could not be finished without FFmpeg
 		}
 		a.mu.Lock()
 		a.setup.Busy = ""
@@ -412,107 +419,6 @@ func (a *App) InstallTools() {
 
 // TestPath is where the trial recording is kept.
 func (a *App) TestPath() string { return filepath.Join(a.Data, "test.mkv") }
-
-// RunTest makes a five-second recording of the screen, exactly the way a game
-// would be recorded, so problems show up before a hunt.
-func (a *App) RunTest() error {
-	a.mu.Lock()
-	tools, rec := a.tools, a.rec
-	a.mu.Unlock()
-	if tools == nil {
-		return errors.New("FFmpeg is not set up yet")
-	}
-	if rec != nil {
-		return errors.New("a recording is already running")
-	}
-	if !a.busy("testing") {
-		return errors.New("setup is busy")
-	}
-	go func() {
-		a.changed()
-		res := a.test()
-		a.mu.Lock()
-		a.setup = SetupState{Test: res}
-		a.mu.Unlock()
-		a.changed()
-	}()
-	return nil
-}
-
-func (a *App) test() *TestResult {
-	res := &TestResult{Made: time.Now().UnixMilli()}
-	mon := platform.PrimaryMonitor()
-	win := platform.UIWindow()
-	t := recorder.Target{Window: win.Handle, W: win.W, H: win.H, Monitor: mon.Monitor, MonW: mon.MonW, MonH: mon.MonH, Adapter: mon.MonAdapter, Display: os.Getenv("WR_DISPLAY")}
-	if t.W == 0 {
-		t.W, t.H = mon.W, mon.H
-	}
-	a.mu.Lock()
-	a.set.Encoders = nil
-	tools, set := a.tools, a.set
-	a.mu.Unlock()
-	enc := recorder.TestEncoders(a.ctx, tools)
-	a.mu.Lock()
-	a.set.Encoders = enc
-	pipes := a.ladder(mon.MonAdapter)
-	a.mu.Unlock()
-	a.Log.Printf("test recording: working encoders %v, trying %v", enc, pipes)
-	var errs []string
-	for _, p := range pipes {
-		if p.Capture == recorder.CaptureWindow && t.Window == 0 {
-			continue
-		}
-		os.Remove(a.TestPath())
-		src, gains := sources(set, platform.UIProcess(), p)
-		r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: t,
-			Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: true},
-			Sources: src, Gains: gains, File: a.TestPath(), Log: a.Log.Line})
-		if err != nil {
-			a.Log.Printf("test: %v", err)
-			errs = append(errs, err.Error())
-			continue
-		}
-		for i := 0; i < 50; i++ {
-			time.Sleep(100 * time.Millisecond)
-			if l := r.Levels(); len(l) > 0 && l[0] > res.Peak {
-				res.Peak = l[0]
-			}
-		}
-		r.Stop()
-		m, err := tools.Inspect(a.ctx, a.TestPath())
-		if err != nil || m.Duration < 2 {
-			errs = append(errs, fmt.Sprintf("%s: the file came out unreadable", p))
-			continue
-		}
-		res.OK, res.Pipeline, res.Width, res.Height, res.FPS = true, p.String(), m.Width, m.Height, tools.Pace(a.ctx, a.TestPath())
-		res.Error = strings.Join(r.Warnings(), "; ")
-		if set.Sound && res.Peak > 0.002 {
-			res.SoundLeadMs = tools.TestSync(a.ctx, a.TestPath())
-			if res.SoundLeadMs != nil {
-				a.Log.Printf("test recording: sound lead %d ms", *res.SoundLeadMs)
-			}
-		}
-		a.mu.Lock()
-		q := p
-		a.set.Pipeline, a.problem = &q, ""
-		prev, pending := a.set.Calibration, a.set.SyncReminder
-		if res.Error == "" {
-			res.SoundCalibrated = a.set.CalibrateSound(set, p, res.SoundLeadMs)
-		}
-		if err := a.set.Save(a.Data); err != nil {
-			a.set.Calibration, a.set.SyncReminder, res.SoundCalibrated = prev, pending, false
-			res.Error = err.Error()
-		}
-		a.mu.Unlock()
-		a.Log.Printf("test recording worked: %s %dx%d %.0f fps, sound peak %.3f", p, m.Width, m.Height, res.FPS, res.Peak)
-		return res
-	}
-	if len(errs) == 0 {
-		errs = []string{"no capture method is available on this PC"}
-	}
-	res.Error = errs[0]
-	return res
-}
 
 // SoundDevices lists what can be recorded.
 func (a *App) SoundDevices() (out, in []audio.Device) {

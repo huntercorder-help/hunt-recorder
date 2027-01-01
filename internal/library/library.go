@@ -89,6 +89,7 @@ type Capture struct {
 
 // Session is one recording.
 type Session struct {
+	Recovery  string          `json:"recovery,omitempty"`
 	Dismissed []string        `json:"dismissed,omitempty"`
 	Capture   *Capture        `json:"capture,omitempty"`
 	Timing    *analyze.Timing `json:"timing,omitempty"`

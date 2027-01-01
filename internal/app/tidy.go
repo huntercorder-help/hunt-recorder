@@ -89,7 +89,7 @@ func (a *App) tidy() {
 	}
 	limit := time.Now().AddDate(0, 0, -days)
 	for _, s := range a.store.All() {
-		if s.Source != "recorded" || s.State != library.StateReady || s.Keep || s.VideoGone || s.Began.After(limit) {
+		if s.Source != "recorded" || s.State != library.StateReady || s.Keep || s.VideoGone || pendingReview(s) || s.Began.After(limit) {
 			continue
 		}
 		if err := a.DropVideo(s.ID, true, true); err != nil {

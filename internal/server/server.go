@@ -230,7 +230,8 @@ func (s *Server) routes() http.Handler {
 		return map[string]any{"out": out, "in": in}, nil
 	})
 	do("POST /api/setup/install", func(r *http.Request) (any, error) { a.InstallTools(); return nil, nil })
-	do("POST /api/setup/test", func(r *http.Request) (any, error) { return nil, a.RunTest() })
+	do("POST /api/setup/test", func(r *http.Request) (any, error) { return nil, a.RunTest(false) })
+	do("POST /api/setup/auto", func(r *http.Request) (any, error) { return nil, a.RunTest(true) })
 	do("POST /api/setup/language", func(r *http.Request) (any, error) { a.RecheckOCR(); return nil, nil })
 	do("PUT /api/autostart", func(r *http.Request) (any, error) {
 		in, err := body[struct{ On bool }](r)

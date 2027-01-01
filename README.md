@@ -10,7 +10,7 @@ Picture guides: [English](<docs/Guide English.pdf>), [日本語](<docs/Guide Jap
 
 1. Download [`HuntRecorder-Setup.exe`](https://github.com/huntercorder-help/hunt-recorder/releases/latest/download/HuntRecorder-Setup.exe). If you would rather not install anything, [`HuntRecorder.zip`](https://github.com/huntercorder-help/hunt-recorder/releases/latest/download/HuntRecorder.zip) holds the same app: unzip it somewhere permanent.
 2. Open it. The app is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
-3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), record a five-second test, pick your weapon.
+3. Follow the three steps on screen: download FFmpeg (about 110 MB, once), run **Auto setup**, then pick your weapon.
 
 Open the app before you play and leave it in the tray next to the clock. If you want Windows to open it for you, turn on **Open the app when Windows starts** in Settings; it is off unless you do. Then start the game. Recording begins and ends with it. When you quit, the hunts are analysed and the app tells you about clears and new bests.
 
@@ -49,6 +49,18 @@ Expand **Recording health** under a recording or in the player. The report stays
 The frame rate cap is a maximum. The video average includes menus and loading screens. The hunt average uses the intervals inside detected hunts, with at least five seconds of data. A pause can leave a gap even if FFmpeg reports zero dropped frames. The counters describe only what FFmpeg reported at the end of capture. Imports and recordings made before 1.9.2 can show timing after analysis, but their original counters are unavailable.
 
 The audio check covers the mixed track. The game sound adjustment shows what was applied when recording started. To measure sync on this PC, use the test below.
+
+## Recording interruptions and storage
+
+Hunt Recorder checks the free space limit before starting a recording. After 20 seconds of recording, the app can estimate the remaining time from the file size and available space. A warning appears in Recordings when the estimate falls below 15 minutes. The time varies with the action on screen.
+
+On restart, **Recovered recording** means an interrupted file could be read. **Repaired recording** means the app rebuilt its index or recovered a completed repair. For a missing index, the app needs space for a temporary copy. It checks the copy before replacing the original. If the repair fails, free some space or reconnect the drive, then choose **Retry recovery**. Imported files are never repaired. Automatic cleanup skips recordings that still need review.
+
+## Auto setup
+
+Close the game, wait for analysis to finish, then choose **Settings → Check that it works → Auto setup**. Keep the flashing bar visible. The check uses the app window or desktop with your selected recording and audio sources. It checks the recording drive and tries compatible encoders, preferring hardware when available. It keeps your resolution, frame rate cap, microphone and game-only choices.
+
+With automatic sound sync, a proposed adjustment triggers a second five-second recording. The app saves the new timing only when that check measures an error of at most 60 ms. If verification fails, your previous settings stay in place. A manual sound adjustment stays manual. A check of the app window cannot predict performance under game load.
 
 ## Checking sound sync
 
@@ -204,16 +216,29 @@ go build -trimpath -ldflags "-H windowsgui" -o HuntRecorder.exe .
 
 On macOS or Linux, put `GOOS=windows GOARCH=amd64` in front of it. A program you build on your own PC does not carry the "downloaded from the internet" mark, so SmartScreen does not ask about it.
 
-For the interface, the author also needs Node.js 20 or later:
+For the interface and its tests, use Node.js 24.
 
 ```
 cd ui
-npm install
+npm ci
 npm run build
 cd ..
 ```
 
 After a change to the icon or the version number, run `go run ./tools/winres` before building. `go test ./...` runs the tests that need no game footage.
+
+## One combined review
+
+On Linux, install FFmpeg with ffprobe, Go and Node.js 24. Run `npm ci --prefix ui` and `bash tools/check.sh` from the repository root. The script builds the interface and version resources, checks TypeScript, runs the UI, media, Go and focused race tests, and cross-compiles the Windows app. The media tests generate temporary recordings. No personal videos are required.
+
+For a single Windows play session, use this checklist.
+
+1. Run **Auto setup** with the game closed. Verify the chosen encoder and sound result, then restart the app to check persistence.
+2. Record a normal hunt and return to the title screen during another. Check live FPS, audio timing and the **Gave up** label after analysis.
+3. Open **Recording health**. If a gap is listed, review its timestamp. Check the session totals and the challenge count.
+4. Import a short clip that ends during a hunt. Open **Needs review**, watch the ending and confirm the outcome. Run **Analyse again** and verify the correction remains. Imported hunts stay out of recorded challenges.
+
+The automated checks cover low disk space and damaged files. There is no need to fill a drive or interrupt a real recording to test those cases.
 
 ## Code signing policy
 
