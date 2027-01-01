@@ -8,7 +8,7 @@ import { setLang } from "./i18n";
 import { Library, SavedVideos } from "./Library";
 import { Records } from "./Records";
 import { Review } from "./Review";
-import { Settings } from "./Settings";
+import { Settings, useSave } from "./Settings";
 import { Setup } from "./Setup";
 import type { State } from "./types";
 
@@ -19,6 +19,7 @@ function App() {
   if (!st) return lost ? <main className="page empty"><h1>Hunt Recorder has closed</h1><p>Start it again from its folder or the Start menu, then this window can be closed.</p></main> : null;
   setLang(st.lang);
   const first = !st.settings.setupDone;
+  const showUpdate = !!st.update.version && st.update.version !== st.settings.skipVersion;
   const page = r[0] || "recordings";
   const tab = page === "recording" ? "recordings" : page === "compare" ? "records" : page;
   return (
@@ -32,8 +33,9 @@ function App() {
         {!first && <StatusBar st={st} />}
       </header>
       {lost && <div className="banner bad">The connection to the app was lost. If it was closed, start it again.</div>}
-      {!first && st.update.version && st.update.version !== st.settings.skipVersion && <UpdateBanner st={st} />}
+      {!first && showUpdate && <UpdateBanner st={st} />}
       {!first && st.status.problem && <div className="banner bad">{st.status.problem} <a href="#/settings">Open settings</a></div>}
+      {!first && !lost && page === "recordings" && st.status.promptSync && !st.status.problem && !showUpdate && <SoundReminder st={st} />}
       {first ? <Setup st={st} />
         : page === "recording" && r[1] ? <Review key={r[1]} st={st} sid={r[1]} hid={r[2]} go={go} />
         : page === "compare" && r[4] ? <Compare key={r.join("/")} st={st} ids={r.slice(1)} go={go} />
@@ -42,6 +44,17 @@ function App() {
         : page === "settings" ? <Settings st={st} />
         : <Library st={st} go={go} />}
     </>
+  );
+}
+
+function SoundReminder({ st }: { st: State }) {
+  const save = useSave(st);
+  return (
+    <div className="banner new row wrap" role="status">
+      <span>Before your next hunt, run a five-second test to sync game sound with video.</span>
+      <a className="btn main" href="#/settings/sound-test">Open sound test</a>
+      <button className="link" onClick={() => save({ syncReminder: false })}>Dismiss</button>
+    </div>
   );
 }
 

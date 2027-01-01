@@ -36,7 +36,17 @@ Returning to camp or the title screen, or confirming that you want to quit the g
 
 Weapon is not detected. New hunts get the weapon chosen in Settings, and you can change it per hunt.
 
+## Checking recording health
+
+Expand **Recording health** under a recording or in the player. The report stays on your PC. Analysis reads video timestamps alongside the audio waveform. **Review longest gap** in the player jumps to just before the longest interval of at least 250 ms.
+
+The frame rate cap is a maximum. The video average includes menus and loading screens. The hunt average uses the intervals inside detected hunts, with at least five seconds of data. A pause can leave a gap even if FFmpeg reports zero dropped frames. The counters describe only what FFmpeg reported at the end of capture. Imports and recordings made before 1.9.2 can show timing after analysis, but their original counters are unavailable.
+
+The audio check covers the mixed track. The game sound adjustment shows what was applied when recording started. To measure sync on this PC, use the test below.
+
 ## Checking sound sync
+
+When upgrading from 1.8, look for **Open sound test** in Recordings while the game is closed. The reminder opens the test controls and waits for you to start recording. It goes away after a successful check or when you choose **Dismiss**. You can always run the test again in Settings.
 
 **Settings → Sound → Sound sync** defaults to **Automatic**. With sound enabled, choose **Settings → Check that it works → Record a five-second test** and keep the flashing bar visible. The test uses the app window or desktop. Hunt Recorder measures the recorded flashes and beeps locally.
 

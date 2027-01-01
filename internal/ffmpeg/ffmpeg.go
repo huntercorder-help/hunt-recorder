@@ -356,19 +356,32 @@ func ratio(s string) float64 {
 	return x / y
 }
 
-// KeyframeGap measures the longest gap between keyframes near the start of a
-// file. Recordings made by this app have one per second.
+// KeyframeGap measures how far a moving picture can get from its last
+// keyframe. A loading pause immediately followed by a keyframe has no
+// pictures to recover by decoding the whole file.
 func (t *Tools) KeyframeGap(ctx context.Context, path string) float64 {
-	last, gap := -1.0, 0.0
-	t.packets(ctx, path, func(p float64, key bool) {
-		if key {
-			if last >= 0 && p-last > gap {
-				gap = p - last
-			}
-			last = p
+	var scan keySpacing
+	t.packets(ctx, path, scan.observe)
+	return scan.gap
+}
+
+type keySpacing struct {
+	key, latest, gap float64
+	started          bool
+}
+
+func (s *keySpacing) observe(pts float64, key bool) {
+	if s.started && pts > s.latest {
+		// Still count gaps containing interframes, including a long final
+		// group with no following keyframe.
+		if !key || pts-s.latest < 0.25 {
+			s.gap = max(s.gap, pts-s.key)
 		}
-	})
-	return gap
+	}
+	if !s.started || key {
+		s.key, s.started = pts, true
+	}
+	s.latest = max(s.latest, pts)
 }
 
 // Pace is the number of pictures per second near the start of a file.

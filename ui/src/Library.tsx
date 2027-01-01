@@ -1,3 +1,4 @@
+import { RecordingHealth } from "./RecordingHealth";
 import { SessionSummary } from "./SessionSummary";
 import { isAttempt } from "./session";
 import { useState } from "react";
@@ -122,7 +123,10 @@ function LiveEntry({ st, s }: { st: State; s: Session }) {
     <li className="entry first">
       <div className="when"><b>Now</b><span>{timeText(new Date(s.began))}</span></div>
       <div className="what">
-        <div className="entry-head"><span className="name live" translate="no">{s.gameName}</span><span className="dim">Recording, {lengthText(st.status.elapsed)}</span></div>
+        <div className="entry-head"><span className="name live" translate="no">{s.gameName}</span><span className="dim">Recording, {lengthText(st.status.elapsed)}</span>
+          {st.status.noFrames ? <span className="warn" role="status">No new frames for 3 seconds. Check whether the game is paused.</span>
+            : st.status.fps > 0 && <span className="dim" translate="no">{st.status.fps.toFixed(1)} fps</span>}
+        </div>
         <div className="tape tall now"><div className="rail" />
           {s.clips.map((c, n) => !c.old && <button key={c.file} className="block own" title={c.name} aria-label={c.name} translate="no" style={{ left: `${(c.start / len) * 100}%`, width: `max(6px, ${((c.end - c.start) / len) * 100}%)` }} onClick={() => setOpen({ s, c, n })}><span className="in">{c.name}</span></button>)}
         </div>
@@ -182,6 +186,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
           </ul>
         )}
         <ClipRows s={s} onOpen={setOpen} />
+        {!job && <RecordingHealth s={s} />}
       </div>
       {open && <Player x={open} onClose={() => setOpen(null)} />}
       {ask && (s.source === "imported" || s.videoGone || !s.hunts.length ? (

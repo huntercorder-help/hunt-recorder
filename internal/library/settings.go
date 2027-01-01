@@ -24,6 +24,7 @@ type Settings struct {
 	Method          string             `json:"method"`        // auto, window, screen
 	Sound           bool               `json:"sound"`         //
 	SoundOffsetMs   int                `json:"soundOffsetMs"` // negative plays game or PC sound earlier
+	SyncReminder    bool               `json:"syncReminder,omitempty"`
 	ManualSoundSync bool               `json:"manualSoundSync"`
 	Calibration     *SoundCalibration  `json:"soundCalibration,omitempty"`
 	SoundDevice     string             `json:"soundDevice"` // "" = Windows default
@@ -67,8 +68,16 @@ func LoadSettings(data, folder string) Settings {
 	if readJSON(filepath.Join(data, "settings.json"), &s) != nil {
 		return DefaultSettings(folder)
 	}
-	var seen struct{ AutoUpdate *bool }
-	readJSON(filepath.Join(data, "settings.json"), &seen)
+	var seen struct {
+		AutoUpdate    *bool
+		SoundOffsetMs *int
+	}
+	// Completed 1.8 installations have no soundOffsetMs key. Every 1.9
+	// settings save includes it, even at zero. This also covers upgrades
+	// made by replacing the executable without running the in-app updater.
+	if readJSON(filepath.Join(data, "settings.json"), &seen) == nil && seen.SoundOffsetMs == nil && s.SetupDone && s.Calibration == nil {
+		s.SyncReminder = true
+	}
 	// It can no longer be entered, so it must not be missing. Tests leave it out.
 	if s.UpdateRepo == "" && (seen.AutoUpdate == nil || runtime.GOOS == "windows") {
 		s.UpdateRepo = UpdateSource

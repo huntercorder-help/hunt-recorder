@@ -178,7 +178,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 		return err
 	}
 	step("Listening", 0.985)
-	loud := analyze.Loudness(ctx, tools, video)
+	loud, timing := analyze.Listen(ctx, tools, video, m.HasAudio, rep.Hunts)
 	tl := &library.Timeline{T: []float64{}, Health: []float64{}, Motion: []float64{}, Loud: []float64{}}
 	for _, x := range rep.Samples {
 		h := -1.0
@@ -266,6 +266,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 	first := len(s.Hunts) == 0
 	done, err := a.store.Update(s.ID, func(x *library.Session) error {
 		x.Hunts = mergeHunts(x.Hunts, hunts)
+		x.Timing, x.Audio = timing, audioStatus(m.HasAudio, loud)
 		x.Duration, x.Width, x.Height, x.Size = m.Duration, m.Width, m.Height, m.Size
 		x.State, x.Error, x.Analysed, x.Rules = library.StateReady, "", true, huntRules
 		return nil
@@ -658,4 +659,21 @@ func safeName(n string) string {
 		n = string(r[:120])
 	}
 	return n
+}
+
+// audioStatus describes the mixed track only. A positive waveform reading
+// means at least one block exceeded the -50 dB floor used by readLoudness.
+func audioStatus(hasAudio bool, loud []float64) string {
+	if !hasAudio {
+		return "missing"
+	}
+	if len(loud) == 0 {
+		return "track"
+	}
+	for _, level := range loud {
+		if level > 0 {
+			return "present"
+		}
+	}
+	return "quiet"
 }

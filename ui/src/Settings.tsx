@@ -279,6 +279,13 @@ function Sweep() {
 export function TestRecording({ st }: { st: State }) {
   const act = useAct();
   const testVideo = useRef<HTMLVideoElement>(null);
+  const testButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (location.hash === "#/settings/sound-test") {
+      testButton.current?.focus({ preventScroll: true });
+      testButton.current?.scrollIntoView({ block: "center" });
+    }
+  }, []);
   const u = st.status.setup, t = u.test, busy = u.busy === "testing";
   const replayWithSound = () => {
     const preview = testVideo.current;
@@ -290,7 +297,7 @@ export function TestRecording({ st }: { st: State }) {
   return (
     <div className="test">
       {st.settings.sound && !st.settings.manualSoundSync && <p className="dim">Keep the flashing bar visible. If the beeps are consistently out of sync, the test will adjust future recordings automatically.</p>}
-      <div className="row"><button className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
+      <div className="row"><button ref={testButton} className="btn" disabled={!!u.busy || !st.tools.ready || st.status.mode === "recording"} onClick={() => act(() => api("POST", "setup/test"))}>{busy ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
         {t && !busy && (t.ok ? <span>Works at {t.width}&times;{t.height}, {Math.round(t.fps)} fps. {t.peak > 0.002 ? "Sound was heard." : st.settings.sound ? "No sound was heard. The test plays a soft tone, so check the sound settings." : ""}</span> : <span className="warn">The test failed</span>)}</div>
       {busy && <Sweep />}
       {t?.ok && !busy && st.settings.sound && t.peak > 0.002 && (

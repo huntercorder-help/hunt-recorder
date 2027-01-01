@@ -28,6 +28,7 @@ type Status struct {
 	Session  string  `json:"session"`
 	Elapsed  float64 `json:"elapsed"`
 	FPS      float64 `json:"fps"`
+	NoFrames bool    `json:"noFrames,omitempty"`
 	Bytes    int64   `json:"bytes"`
 	Level    float64 `json:"level"`
 	Marks    int     `json:"marks"`
@@ -37,7 +38,8 @@ type Status struct {
 	Jobs     []Job   `json:"jobs"`
 	Pipeline string  `json:"pipeline"`
 
-	Setup SetupState `json:"setup"`
+	PromptSync bool       `json:"promptSync,omitempty"`
+	Setup      SetupState `json:"setup"`
 }
 
 // Job is the public view of a queued analysis.
@@ -91,7 +93,7 @@ type ToolsView struct {
 func (a *App) Status() Status {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s := Status{Mode: "waiting", Problem: a.problem, Paused: a.paused, Jobs: []Job{}, Setup: a.setup}
+	s := Status{PromptSync: a.promptSyncLocked(), Mode: "waiting", Problem: a.problem, Paused: a.paused, Jobs: []Job{}, Setup: a.setup}
 	if a.game != nil {
 		s.Game, s.Mode = a.game.match.Name, "game"
 		s.Skipped = a.skipPID == a.game.pid
@@ -113,10 +115,10 @@ func (a *App) Status() Status {
 	if l := a.rec; l != nil {
 		s.Mode, s.Session, s.Pipeline = "recording", l.id, l.r.Pipeline.String()
 		s.Elapsed = l.r.Elapsed().Seconds()
-		f, b, _ := l.r.Stats()
-		s.Bytes = b
-		if s.Elapsed > 1 {
-			s.FPS = float64(f) / s.Elapsed
+		_, b, stalled := l.r.Stats()
+		s.Bytes, s.NoFrames = b, stalled >= 3*time.Second
+		if !s.NoFrames {
+			s.FPS = l.r.RecentFPS()
 		}
 		s.Level = l.peak
 		if x, ok := a.store.Get(l.id); ok {
@@ -300,6 +302,8 @@ func (a *App) updateSettings(n library.Settings, reset bool) error {
 	// Keep the calibration owned by the recorder, even on a stale UI update.
 	if !reset {
 		n.Calibration = a.set.Calibration
+		// A stale settings form must not bring back a completed or dismissed reminder.
+		n.SyncReminder = a.set.SyncReminder && n.SyncReminder
 	}
 	a.set = n
 	a.useLanguage()
@@ -491,12 +495,12 @@ func (a *App) test() *TestResult {
 		a.mu.Lock()
 		q := p
 		a.set.Pipeline, a.problem = &q, ""
-		prev := a.set.Calibration
+		prev, pending := a.set.Calibration, a.set.SyncReminder
 		if res.Error == "" {
 			res.SoundCalibrated = a.set.CalibrateSound(set, p, res.SoundLeadMs)
 		}
 		if err := a.set.Save(a.Data); err != nil {
-			a.set.Calibration, res.SoundCalibrated = prev, false
+			a.set.Calibration, a.set.SyncReminder, res.SoundCalibrated = prev, pending, false
 			res.Error = err.Error()
 		}
 		a.mu.Unlock()

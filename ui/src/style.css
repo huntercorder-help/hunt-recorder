@@ -365,3 +365,16 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
 .split-panel td, .split-panel th { padding: 4px 0; border-bottom: 1px solid var(--line-2); }
 .split-panel .ahead { color: #a9d9bd; }
 .split-panel .behind { color: var(--fail-ink); }
+
+/* Recording diagnostics use the same disclosure in the list and player. */
+.recording-health { margin-top: 10px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.recording-health summary { cursor: pointer; width: fit-content; padding: 3px 0; }
+.recording-health summary::marker { color: var(--health); }
+.recording-health summary:hover, .recording-health[open] summary b { color: var(--ink); }
+.recording-health summary span { display: inline-block; margin-left: 14px; }
+.health-body { background: var(--deep); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-top: 6px; }
+.health-body dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 175px),1fr)); gap: 14px 16px; }
+.health-body dt { font-size: 13px; }
+.health-body dd { color: var(--ink); font-weight: 500; font-size: 16px; }
+.health-body dd.warn { color: var(--fail-ink); }
+.health-body p, .health-body button { margin-top: 10px; }
