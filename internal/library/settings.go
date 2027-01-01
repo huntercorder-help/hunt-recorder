@@ -93,7 +93,7 @@ func LoadSettings(data, folder string) Settings {
 // NormalizeSoundOffset limits the correction to the ten-millisecond
 // steps available in Settings. Older installations start at zero.
 func (s *Settings) NormalizeSoundOffset() {
-	s.SoundOffsetMs = max(-100, min(100, s.SoundOffsetMs)) / 10 * 10
+	s.SoundOffsetMs = max(-100, min(500, s.SoundOffsetMs)) / 10 * 10
 }
 
 // Save writes settings.json.

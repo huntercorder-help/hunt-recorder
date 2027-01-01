@@ -127,7 +127,7 @@ func (syncPulse) Capture(_ context.Context, tr *Track, _ Clock) error {
 }
 
 func TestSoundOffset(t *testing.T) {
-	for input, want := range map[int]int{-200: -100, -100: -100, -30: -30, 0: 0, 40: 40, 100: 100, 500: 100} {
+	for input, want := range map[int]int{-200: -100, -100: -100, -30: -30, 0: 0, 40: 40, 100: 100, 380: 380, 500: 500, 900: 500} {
 		game, mic := NewTrack(3*time.Second), NewTrack(3*time.Second)
 		for i, source := range []Source{WithOffset(syncPulse{}, input), syncPulse{}} {
 			if err := source.Capture(context.Background(), []*Track{game, mic}[i], Clock{}); err != nil {

@@ -173,7 +173,7 @@ func WithOffset(s Source, ms int) Source {
 	if ms == 0 {
 		return s
 	}
-	return shiftedSource{s, int64(max(-100, min(100, ms))) * Rate / 1000}
+	return shiftedSource{s, int64(max(-100, min(500, ms))) * Rate / 1000}
 }
 
 type shiftedSource struct {

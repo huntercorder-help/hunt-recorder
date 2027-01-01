@@ -50,7 +50,7 @@ export function Settings({ st }: { st: State }) {
         <SoundToggle st={st} />
         {s.sound && <Row label="Sound sync" id="sound-sync" help="If you hear a hit before you see it, choose Later. If the sound trails the picture, choose Earlier. Applies to new recordings and tests. Microphone timing stays the same.">
           <select id="sound-sync" value={s.soundOffsetMs ?? 0} onChange={e => save({ soundOffsetMs: +e.target.value })}>
-            {Array.from({ length: 21 }, (_,i) => (i-10)*10).map(ms => <option key={ms} value={ms}>
+            {Array.from({ length: 61 }, (_,i) => (i-10)*10).map(ms => <option key={ms} value={ms}>
               {ms === 0 ? "Default (0 ms)" : ms > 0 ? `Later by ${ms} ms` : `Earlier by ${-ms} ms`}
             </option>)}
           </select>
