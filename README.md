@@ -47,7 +47,15 @@ Choose **Review best run** to replay the fastest clear or **Copy summary** to co
 - **Moving around in a hunt.** Click or drag on the hunt bar to go to any point. A click on a skull plays from 4 seconds before that faint, a click on the flag from 4 seconds before the monster was defeated, and a click on a hit in the list from 2 seconds before it.
 - **Run report.** Hits, time spent healing and time on low health, next to your best other clear of the same quest, and one thing to try next. It is worked out from the health gauge alone, so it cannot see attacks, positions or openings.
 - **Result picture.** An image of the result to paste into a chat. The app draws it itself; the paused moment of your video can be its background if you turn that on.
-- **Compare both runs.** Two clears of a quest side by side.
+- **Compare both runs.** Open a quest in **Records** and choose **Compare** on a timed clear. You need two available videos for the same quest and weapon. If your personal best is missing, the app selects the fastest other available clear.
+
+### Comparing splits
+
+1. Open **Split comparison** and pause at an event such as the first knockdown on the left. Type a name and choose **Mark left**.
+2. Find the same event on the right, pause and choose **Mark right** with the same name. Each button saves a local bookmark. You can rename existing bookmarks in Review.
+3. Select a checkpoint in the table to line up both videos at that event. Use **Shift right video** to fine-tune playback or **Quest start** to reset the alignment.
+
+**Total gap** compares elapsed time from each quest start. **Split gap** compares just the section since the last matching checkpoint. A negative gap means the left run is faster. The finish uses the recorded clear times. Estimated starts make intermediate times approximate. Use each name once per hunt and match events in the same order. A dash in the hits column means the health gauge was hard to read.
 
 ## Good to know
 

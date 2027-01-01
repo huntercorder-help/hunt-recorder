@@ -74,13 +74,14 @@ export function SessionSummary({ st, go }: Props) {
       </table>
       <div className="row wrap recap-actions">
         {st.challenge ? <button className="btn" onClick={() => go("records")}>View challenge</button> :
-          sample.quest && <><button className="btn main" onClick={() => setForm(preset)}>Set challenge</button>
+          !sample.quest ? <span className="dim small">Name this quest in Review to get a practice goal.</span> :
+          <><button className="btn main" onClick={() => setForm(preset)}>Set challenge</button>
             <div className="practice">
               <b>{goalText(preset)}</b> <span className="dim">{`Target ${preset.target} in ${preset.limit} tries`}</span>
               <div className="small dim"><span>{`Recent attempts: ${suggestion.count}`}</span> · <span>{suggestion.reason}</span></div>
             </div></>}
         <span className="spacer" />
-        {!current.videoGone && <button className="link" onClick={() => go(`recording/${current.id}/${review.id}`)}>{now.best ? "Review best run" : "Review last attempt"}</button>}
+        {(!current.videoGone || !sample.quest) && <button className="link" onClick={() => go(`recording/${current.id}/${review.id}`)}>{now.best ? "Review best run" : "Review last attempt"}</button>}
         <button className="link" onClick={copy}>Copy summary</button>
       </div>
       {form && !st.challenge && <GoalForm st={st} preset={form} onClose={() => setForm(undefined)} onStarted={() => go("records")} />}

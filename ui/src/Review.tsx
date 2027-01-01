@@ -182,6 +182,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
   const isBest = best.has(h.id);
   const others = like.filter((r) => r.h.id !== h.id).sort((a, b) => a.h.clearMs! - b.h.clearMs!);
   const rival = others[0];
+  const playable = others.find(r => !r.s.videoGone);
   const lost = h.hits.reduce((n, x) => n + x.loss, 0);
   return (
     <section className="details">
@@ -201,7 +202,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
         </>
       ) : <p className="outcome"><i className={h.outcome} />{`${h.outcome === "gaveup" ? "Gave up" : "Hunt failure"} after ${lengthText(h.end - h.start)}`}</p>}
       <div className="row wrap">
-        {!!h.clearMs && rival && !s.videoGone && !rival.s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${rival.s.id}/${rival.h.id}`)}>Compare both runs</button>}
+        {h.outcome === "clear" && !!h.clearMs && playable && !s.videoGone && <button className="btn main" onClick={() => go(`compare/${s.id}/${h.id}/${playable.s.id}/${playable.h.id}`)}>Compare both runs</button>}
         {!s.videoGone && <button className="btn" disabled={saving} onClick={onSave} title="The whole hunt with its result, as its own video">{saving ? "Saving" : "Save this hunt"}</button>}
         {!!h.clearMs && h.outcome === "clear" && <button className="btn" onClick={() => setDlg("picture")}>Result picture</button>}
         <button className="btn" onClick={() => setDlg("result")}>{h.outcome === "clear" && !h.clearMs ? "Enter the time" : "Correct result"}</button>

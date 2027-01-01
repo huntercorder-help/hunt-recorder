@@ -347,3 +347,19 @@ dialog:has(pre.tech) { width: min(860px, 92vw); max-width: none; }
   .recap-table tbody tr:first-child td { font-size: 18px; }
   .recap-actions { font-size: 14px; }
 }
+
+.compare { overflow-y: auto; }
+.compare .pair { min-height: 190px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.compare header, .run figcaption { flex-wrap: wrap; row-gap: 4px; }
+.compare .lanes, .splits { flex: none; }
+.splits summary { cursor: pointer; font-weight: 500; }
+.splits summary::marker { color: var(--health); }
+.split-panel { margin-top: 6px; padding: 10px 14px; background: var(--plate); border-radius: 6px; }
+.split-panel .row { margin: 8px 0; }
+.split-panel table { width: 100%; text-align: right; border-collapse: collapse; margin: 6px 0; }
+.split-panel th { font-weight: 400; color: var(--ink-2); font-size: 14px; }
+.split-panel th:first-child { text-align: left; max-width: 170px; overflow-wrap: anywhere; }
+.split-panel tbody th { color: var(--ink); }
+.split-panel td, .split-panel th { padding: 4px 0; border-bottom: 1px solid var(--line-2); }
+.split-panel .ahead { color: #a9d9bd; }
+.split-panel .behind { color: var(--fail-ink); }

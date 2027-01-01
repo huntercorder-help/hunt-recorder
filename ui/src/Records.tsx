@@ -100,6 +100,7 @@ function Progress({ st, r, go }: { st: State; r: Row & { best: Ref }; go: (to: s
   const isBest = (i: number) => i === 0 || ms[i] < so[i - 1];
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((w - L) / 90))));
   const pick = (e: React.PointerEvent) => { const x = e.clientX - ref.current!.getBoundingClientRect().left; setHot(Math.max(0, Math.min(n - 1, n === 1 ? 0 : Math.round(((x - L) / (w - L - R)) * (n - 1))))); };
+  const playable = r.clears.filter(x => !x.s.videoGone).sort((a,b) => a.h.clearMs! - b.h.clearMs!);
   const open = (x: Ref) => go(`recording/${x.s.id}/${x.h.id}`);
   return (
     <div className="progress-chart">
@@ -127,7 +128,7 @@ function Progress({ st, r, go }: { st: State; r: Row & { best: Ref }; go: (to: s
             <td><button className="link name" onClick={(e) => { e.stopPropagation(); open(x); }}>{dayText(new Date(x.s.began))} {timeText(new Date(when(x)))}</button></td>
             <td className="n">{clearText(x.h.clearMs!)}</td><td className="n dim">{x === r.best ? "Best" : gapText(x.h.clearMs! - r.best.h.clearMs!)}</td>
             <td className="n">{x.h.faints >= 0 ? x.h.faints : ""}</td><td className="n">{x.h.healthSeen > 0.4 ? x.h.hits.length : ""}</td><td className="note" translate="no">{x.h.note}</td>
-            <td className="n">{x !== r.best && !x.s.videoGone && !r.best.s.videoGone && <button className="link" onClick={(e) => { e.stopPropagation(); go(`compare/${x.s.id}/${x.h.id}/${r.best.s.id}/${r.best.h.id}`); }}>Compare</button>} <button className="link" onClick={(e) => { e.stopPropagation(); setAsk(x); }}>Delete</button></td>
+            <td className="n">{!x.s.videoGone && playable.length > 1 && <button className="link" onClick={(e) => { e.stopPropagation(); const other = playable[0] === x ? playable[1] : playable[0]; go(`compare/${x.s.id}/${x.h.id}/${other.s.id}/${other.h.id}`); }}>Compare</button>} <button className="link" onClick={(e) => { e.stopPropagation(); setAsk(x); }}>Delete</button></td>
           </tr>
         ))}</tbody>
       </table>
