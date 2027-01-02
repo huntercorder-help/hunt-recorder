@@ -66,6 +66,9 @@ func TestArgs(t *testing.T) {
 			t.Errorf("missing %q in\n%s", want, s)
 		}
 	}
+	if strings.Contains(s, "-itsoffset") || !strings.Contains(s, "-af asetpts=PTS+0.5/TB") || !strings.Contains(s, "setts=ts=TS-0.5/TB") {
+		t.Errorf("FFmpeg ignores -itsoffset for raw sound, and the lead must be taken off again:\n%s", s)
+	}
 	if strings.Contains(s, "thread_queue_size") {
 		t.Error("FFmpeg 9 refuses thread_queue_size for inputs")
 	}

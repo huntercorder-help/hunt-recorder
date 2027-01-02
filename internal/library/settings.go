@@ -27,6 +27,7 @@ type Settings struct {
 	SyncReminder    bool               `json:"syncReminder,omitempty"`
 	ManualSoundSync bool               `json:"manualSoundSync"`
 	Calibration     *SoundCalibration  `json:"soundCalibration,omitempty"`
+	SoundClock      int                `json:"soundClock"`  // which way of timing sound the corrections were made for
 	SoundDevice     string             `json:"soundDevice"` // "" = Windows default
 	Mic             bool               `json:"mic"`         //
 	MicDevice       string             `json:"micDevice"`   //
@@ -49,6 +50,10 @@ type Settings struct {
 	Pipeline        *recorder.Pipeline `json:"pipeline"` // last one that worked
 }
 
+// soundClock changes when recordings time sound differently, so that corrections
+// made for the old way are not applied to the new one.
+const soundClock = 1
+
 // UpdateSource is where new versions are published.
 const UpdateSource = "huntercorder-help/hunt-recorder"
 
@@ -58,7 +63,7 @@ const movedSource = "kkwok0915-a11y/mhwilds-video-record-tool"
 
 // DefaultSettings are used on first start.
 func DefaultSettings(folder string) Settings {
-	return Settings{Auto: true, UpdateRepo: UpdateSource, AutoUpdate: true, GameOnly: true, Analyse: true, Folder: folder, Quality: "balanced", FPS: 60, Method: "auto", Sound: true, MicGain: 1,
+	return Settings{Auto: true, UpdateRepo: UpdateSource, AutoUpdate: true, GameOnly: true, Analyse: true, Folder: folder, Quality: "balanced", FPS: 60, Method: "auto", Sound: true, SoundClock: soundClock, MicGain: 1,
 		Language: "zh-Hant", HotRecord: "Ctrl+Shift+F10", HotMark: "Ctrl+Shift+F9", HotSave: "Ctrl+Shift+F8", Notify: true, Popup: true, MinFreeGB: 8, ExtraGames: []string{}}
 }
 
@@ -71,12 +76,22 @@ func LoadSettings(data, folder string) Settings {
 	var seen struct {
 		AutoUpdate    *bool
 		SoundOffsetMs *int
+		SoundClock    *int
 	}
 	// Completed 1.8 installations have no soundOffsetMs key. Every 1.9
 	// settings save includes it, even at zero. This also covers upgrades
 	// made by replacing the executable without running the in-app updater.
 	if readJSON(filepath.Join(data, "settings.json"), &seen) == nil && seen.SoundOffsetMs == nil && s.SetupDone && s.Calibration == nil {
 		s.SyncReminder = true
+	}
+	// Up to 1.9.7 sound was recorded about half a second early. Whatever the
+	// test or the player added to make up for that would now make it late.
+	if seen.SoundClock == nil {
+		if s.Calibration != nil || s.SoundOffsetMs > 0 {
+			s.Calibration, s.SoundOffsetMs, s.ManualSoundSync = nil, 0, false
+			s.SyncReminder = s.SetupDone
+		}
+		s.SoundClock = soundClock
 	}
 	// It can no longer be entered, so it must not be missing. Tests leave it out.
 	if s.UpdateRepo == "" && (seen.AutoUpdate == nil || runtime.GOOS == "windows") {

@@ -305,7 +305,7 @@ func (a *App) updateSettings(n library.Settings, reset bool) error {
 	a.mu.Lock()
 	// Keep the calibration owned by the recorder, even on a stale UI update.
 	if !reset {
-		n.Calibration = a.set.Calibration
+		n.Calibration, n.SoundClock = a.set.Calibration, a.set.SoundClock
 		// A stale settings form must not bring back a completed or dismissed reminder.
 		n.SyncReminder = a.set.SyncReminder && n.SyncReminder
 	}

@@ -20,8 +20,8 @@ func TestSoundReminderUpgrade(t *testing.T) {
 		{"1.8.9", `{"setupDone":true,"sound":true,"gameOnly":true}`, true},
 		{"skipped setup", `{"setupDone":false,"sound":true}`, false},
 		{"existing 1.9", `{"setupDone":true,"soundOffsetMs":0}`, false},
-		{"manual adjustment", `{"setupDone":true,"soundOffsetMs":380}`, false},
-		{"successful previous test", `{"setupDone":true,"soundCalibration":{"OffsetMs":380}}`, false},
+		{"manual adjustment", `{"setupDone":true,"soundClock":1,"soundOffsetMs":380}`, false},
+		{"successful previous test", `{"setupDone":true,"soundClock":1,"soundCalibration":{"OffsetMs":380}}`, false},
 	} {
 		if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(tc.raw), 0600); err != nil {
 			t.Fatal(err)

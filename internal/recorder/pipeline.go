@@ -246,6 +246,11 @@ func encoderArgs(p Pipeline, w, h int, o Options) []string {
 // picture does, so without this the picture would be the one that gets paused,
 // and paused screen capture loses frames. Pausing the sound costs nothing,
 // because it simply waits in the connection.
+//
+// The lead is given by a filter, not by -itsoffset: for raw sound, FFmpeg 7 and
+// later throw the times of the input away and count from zero, offset or not.
+// The lead was then only ever taken off. The picture was paused ten times a
+// second, which left 33 of 60 frames, and sound ended up half a second early.
 const soundLead = 0.5
 
 // The capture timestamp tracks the spacing of pictures, but starts at an
@@ -282,7 +287,7 @@ func Args(p Pipeline, t Target, o Options, filters map[string]bool, audioURL str
 	if p.Capture != CaptureX11 && p.Adapter >= 0 {
 		args = append(args, "-init_hw_device", fmt.Sprintf("d3d11va=cap:%d", p.Adapter), "-filter_hw_device", "cap")
 	}
-	args = append(args, "-probesize", "32", "-analyzeduration", "0", "-itsoffset", fmt.Sprint(soundLead),
+	args = append(args, "-probesize", "32", "-analyzeduration", "0",
 		"-f", "s16le", "-ar", "48000", "-ac", "2", "-i", audioURL)
 
 	pts := pictureClock(zero)
@@ -326,7 +331,7 @@ func Args(p Pipeline, t Target, o Options, filters map[string]bool, audioURL str
 	}
 	// Keep real capture times instead of padding to a constant rate. Matroska
 	// stays readable even if the PC loses power halfway through.
-	args = append(args, "-fps_mode", "vfr", "-c:a", "aac", "-b:a", "192k", "-bsf:a", fmt.Sprintf("setts=ts=TS-%g/TB", soundLead), "-max_muxing_queue_size", "4096",
+	args = append(args, "-fps_mode", "vfr", "-af", fmt.Sprintf("asetpts=PTS+%g/TB", soundLead), "-c:a", "aac", "-b:a", "192k", "-bsf:a", fmt.Sprintf("setts=ts=TS-%g/TB", soundLead), "-max_muxing_queue_size", "4096",
 		"-f", "matroska", out)
 	return args, w, h
 }
