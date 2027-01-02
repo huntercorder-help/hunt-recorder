@@ -13,8 +13,8 @@ import (
 	"huntrecorder/internal/recorder"
 )
 
-// Records a real window that moves 60 times a second with the app's own window
-// capture. Needs a desktop, so it only runs when WR_WINDOW is set.
+// Records a real window that changes with every refresh of the screen, with the
+// app's own window capture. Needs a desktop, so it only runs when WR_WINDOW is set.
 func TestWindowPace(t *testing.T) {
 	if os.Getenv("WR_WINDOW") == "" {
 		t.Skip("WR_WINDOW not set")
@@ -27,10 +27,14 @@ func TestWindowPace(t *testing.T) {
 	if !tools.Filters["gfxcapture"] {
 		t.Skip("this FFmpeg cannot film a window")
 	}
-	show := exec.Command(tools.FFmpeg, "-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=r=60:s=960x540", "-pix_fmt", "yuv420p", "-f", "sdl", "pace")
-	show.Stderr = os.Stderr
+	edge := filepath.Join(os.Getenv("ProgramFiles(x86)"), `Microsoft\Edge\Application\msedge.exe`)
+	page := filepath.Join(t.TempDir(), "moving.html")
+	os.WriteFile(page, []byte(`<!doctype html><title>pace</title><body style="margin:0;background:#123"><div id=b style="width:200px;height:400px;background:#fc0"></div>
+<script>let n=0;(function f(){b.style.transform="translateX("+(n++*7%700)+"px)";document.title="pace "+n;requestAnimationFrame(f)})()</script>`), 0o644)
+	show := exec.Command(edge, "--app=file:///"+filepath.ToSlash(page), "--user-data-dir="+filepath.Join(os.TempDir(), "wr-pace"), "--no-first-run", "--no-default-browser-check",
+		"--window-size=900,600", "--window-position=20,20", "--disable-features=CalculateNativeWinOcclusion")
 	if err := show.Start(); err != nil {
-		t.Fatal(err)
+		t.Skipf("no browser: %v", err)
 	}
 	defer show.Process.Kill()
 	var w platform.Window
@@ -42,7 +46,7 @@ func TestWindowPace(t *testing.T) {
 	if !ok {
 		t.Skip("no window appeared on this machine")
 	}
-	time.Sleep(time.Second)
+	time.Sleep(5 * time.Second)
 	file := filepath.Join(t.TempDir(), "out.mkv")
 	r, err := recorder.Start(ctx, recorder.Config{Tools: tools, Pipeline: recorder.Pipeline{Capture: recorder.CaptureWindow, Encoder: "libx264", Adapter: -1},
 		Target: recorder.Target{Window: uint64(w.Handle), W: w.W, H: w.H}, Options: recorder.Options{FPS: 60, Quality: "compact"}, File: file, Log: func(s string) { t.Log(s) }})
