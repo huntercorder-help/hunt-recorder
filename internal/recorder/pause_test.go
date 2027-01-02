@@ -76,6 +76,7 @@ func TestPictureIsNotPaused(t *testing.T) {
 	if err := cmd.Wait(); err != nil {
 		t.Fatalf("%v\n%s", err, said.String())
 	}
+	ended := clock.Since().Seconds()
 	times := func(stream string) (x []float64) {
 		out, err := exec.Command(probe, "-v", "error", "-select_streams", stream, "-show_entries", "packet=pts_time", "-of", "csv=p=0", file).Output()
 		if err != nil {
@@ -107,8 +108,9 @@ func TestPictureIsNotPaused(t *testing.T) {
 		t.Errorf("the picture was paused %d times in %d pictures", holes, n)
 	}
 	// If the lead is only taken off, the whole file moves to make room for it
-	// and the picture ends up half a second behind the sound.
-	if last := video[len(video)-1]; math.Abs(last-stopped) > 0.25 || math.Abs(sound[0]) > 0.05 {
-		t.Errorf("stopped after %.3f s, but the last picture is at %.3f and sound starts at %.3f", stopped, last, sound[0])
+	// and the picture ends up half a second behind the sound. FFmpeg may take a
+	// moment to stop, but no picture can be from after it has.
+	if last := video[len(video)-1]; last < stopped-0.25 || last > ended+0.05 || math.Abs(sound[0]) > 0.05 {
+		t.Errorf("recorded until between %.3f and %.3f, but the last picture is at %.3f and sound starts at %.3f", stopped, ended, last, sound[0])
 	}
 }

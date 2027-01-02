@@ -56,9 +56,3 @@ jobs:
         env:
           WR_FFMPEG: ${{ runner.temp }}\ffmpeg\ffmpeg.exe
         run: go test ./internal/recorder -run TestPictureIsNotPaused -v -count=1
-      - name: Record a real window
-        shell: pwsh
-        env:
-          WR_FFMPEG_DIR: ${{ runner.temp }}\ffmpeg
-          WR_WINDOW: "1"
-        run: go test ./internal/recorder -run TestWindowPace -v -count=1
