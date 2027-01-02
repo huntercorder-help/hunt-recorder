@@ -264,7 +264,7 @@ func (a *App) analyse(ctx context.Context, j *job) error {
 			h.Quest = q
 		}
 	}
-	guessUnfinished(hunts)
+	resolveAttempts(a.store, hunts)
 	thumb := s.Duration * 0.3
 	for _, h := range hunts {
 		if h.Outcome == analyze.Clear {
@@ -328,14 +328,18 @@ func doubtful(s *library.Session) bool {
 	return s.State == library.StateReady && (s.Analysed || len(s.Hunts) > 0) && s.Rules < huntRules && !s.VideoGone
 }
 
-// guessUnfinished ties attempts that never reached a result panel to the quest
-// that was being retried, which is nearly always the next or previous clear
-// when they follow each other closely.
-func guessUnfinished(h []library.Hunt) {
+// Resolve failures after processing all readable results, so even a later
+// clear in the same session can supply the name when OCR returned no text.
+func resolveAttempts(store *library.Store, h []library.Hunt) {
 	for i := range h {
 		if h[i].Quest != "" {
 			continue
 		}
+		if h[i].Outcome == analyze.Failed && len(h[i].Sig.Bits) > 0 {
+			h[i].Quest, _ = store.KnownQuest(h[i].Sig, h[i].Stars)
+			continue // An unmatched title shouldn't inherit an unrelated clear.
+		}
+		// Without a result title, a nearby clear may be the same quest retried.
 		for j := i + 1; j < len(h); j++ {
 			if h[j].Start-h[j-1].End > 180 {
 				break

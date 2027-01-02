@@ -156,6 +156,12 @@ func matchAt(m *RGB, sp *bannerSpec, vivid float32) (score float64, crowded floa
 	if bw < sp.minW || bw > sp.maxW*1.01 || bh < sp.minH || bh > sp.maxH*1.05 {
 		return 0, crowded, box
 	}
+	// Quest acceptance at the counter uses a similar teal emblem about a
+	// third of the way down the screen. The actual start is near 19%.
+	// Check the centre so the start animation can still extend lower.
+	if sp.kind == QuestStart && float64(2*ry0+by0+by1)/(2*H) > 0.28 {
+		return 0, crowded, box
+	}
 	area := float64((bx1 - bx0) * (by1 - by0))
 	fill := float64(inside) / area
 	if fill < sp.minFill || fill > sp.maxFill {

@@ -104,6 +104,14 @@ const ems = (t: string) => [...t].reduce((n, c) => n + (c > "\u2e80" ? 1 : 0.56)
 export function blockText(st: State, h: Hunt, width: number, size: number, tall = false): string[] {
   if (h.outcome !== "clear" && h.guessed) return [];
   const t = h.clearMs ? clearText(h.clearMs) : "", room = (width - 14) / size, level = starsOf(st, h), short = monsterName(st, h), full = short && beastText(st, h);
+  if (h.outcome === "failed") {
+    const name = questOf(st, h)?.name || h.readName;
+    if (name) {
+      const label = level ? `${name} ★${level}` : name;
+      if (room >= ems(label)) return [label, ""];
+      if (room >= ems(name)) return [name, ""];
+    }
+  }
   // Players shorten arch-tempered to AT.
   const at = questOf(st, h)?.rank === "arch" && !langNow() && short ? `AT ${short}` : "";
   const names = [full, at, ...(at ? [] : [short])].flatMap((m) => (m && level ? [`${m} \u2605${level}`] : [])).concat([full, at, short]).filter(Boolean);

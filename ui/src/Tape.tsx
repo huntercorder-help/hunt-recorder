@@ -47,6 +47,7 @@ export function Tape({ st, s, best, tall, current, onPick }: { st: State; s: Ses
 export function BlockText({ st, h, width, size, tall }: { st: State; h: Hunt; width: number; size: number; tall?: boolean }) {
   if (needsReview(h)) return width >= 112 ? <span className="in">Needs review</span> : width >= 18 ? <span className="in">?</span> : null;
   const [m, t] = blockText(st, h, width, size, tall);
+  if (!m && !t && h.outcome === "failed" && width >= size * 7) return <span className="in"><span>{outcomeText(h)}</span></span>;
   if (!m && !t && h.outcome === "gaveup" && width > 72) return <span className="in">{outcomeText(h)}</span>;
   return m || t ? <span className="in" translate="no">{m && <span>{m}</span>}{t && <span>{t}</span>}</span> : null;
 }

@@ -165,7 +165,7 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
               <i className={kindOf(x, best)} /><span><span className={x.guessed ? "dim" : ""} translate="no">{questName(st, x)}</span></span><b>{resultText(x)}</b>
             </button></li>
           ))}</ul>
-          {s.analysed && !s.videoGone && s.state === "ready" && s.hunts.length > 0 && <p><button className="link small" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Analyse again</button></p>}
+          {s.analysed && !s.videoGone && s.state === "ready" && s.hunts.length > 0 && !showQuestLanguageCheck(st, s, h) && <p><button className="link small" onClick={() => act(() => api("POST", `sessions/${sid}/analyse`))}>Analyse again</button></p>}
           {!s.videoGone && <ManualHunt s={s} time={time} />}
           {s.clips.some((c) => !c.old) && <><h2>Saved videos</h2><ul>{s.clips.filter((c) => !c.old).map((c) => <li key={c.file}><button className="try" onClick={() => act(() => api("POST", "open", { What: "clip", File: c.file }))}><span translate="no">{c.name}</span><b className="dim">{sizeText(c.size)}</b></button></li>)}</ul></>}
           {s.warnings?.map((w) => <p key={w} className="warn small">{w}</p>)}
@@ -176,6 +176,42 @@ export function Review({ st, sid, hid, go }: { st: State; sid: string; hid?: str
 }
 
 export const Svg = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="currentColor" /></svg>;
+
+function showQuestLanguageCheck(st: State, s: Session, h?: Hunt) {
+  return !!h?.namePic && !h.readName && !questOf(st, h)?.name && !h.manual && !h.edited &&
+    (h.outcome === "clear" || h.outcome === "failed") && !s.videoGone && s.state === "ready";
+}
+
+/** A missing name is a reason to check the language, never proof of a mismatch. */
+export function QuestLanguageCheck({ st, s, h }: { st: State; s: Session; h: Hunt }) {
+  const act = useAct();
+  const [choice, setChoice] = useState("");
+  const [saving, setSaving] = useState(false);
+  if (!showQuestLanguageCheck(st, s, h)) return null;
+  const language = choice || st.settings.language;
+  const changed = language !== st.settings.language;
+  const queued = st.status.jobs.some(job => job.id === s.id);
+  const retry = () => act(async () => {
+    setSaving(true);
+    try {
+      if (changed) await api("PUT", "settings", { ...st.settings, language });
+      await api("POST", `sessions/${s.id}/analyse`);
+    } finally { setSaving(false); }
+  });
+  return (
+    <section className="review-box">
+      <p>Could not read the quest name. Check that the language matches the text in the game.</p>
+      <div className="row wrap">
+        <label htmlFor="quest-language">Language of the game's text</label>
+        <select id="quest-language" value={language} disabled={saving || queued} onChange={e => setChoice(e.target.value)}>
+          {st.languages.map(([code, name]) => <option key={code} value={code} translate="no">{name}</option>)}
+        </select>
+      </div>
+      {changed && <p className="dim small">This also changes the language used to read future hunts.</p>}
+      <button className="btn gap" disabled={saving || queued} onClick={retry}>{changed ? "Save language and analyse again" : "Analyse again"}</button>
+    </section>
+  );
+}
 
 function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWatch, onClip }: { st: State; s: Session; h: Hunt; best: Set<string>; go: (to: string) => void; saving: boolean; onSave: () => void; data: Data | null; video: React.RefObject<HTMLVideoElement | null>; onSeek: (t: number) => void; onWatch: (t: number) => void; onClip: (r: Range) => void }) {
   const act = useAct();
@@ -196,6 +232,7 @@ function Details({ st, s, h, best, go, saving, onSave, data, video, onSeek, onWa
       <h1 translate="no">{questName(st, h)}{starsOf(st, h) ? <em> &#9733;{starsOf(st, h)}</em> : null}</h1>
       {otherMonster(st, h) && <p className="beast" translate="no">{otherMonster(st, h)}</p>}
       <button className="link small" onClick={() => setDlg("quest")}>{h.guessed ? "Change quest" : q?.name ? "Change quest or monster" : "Name this quest"}</button>{h.guessed && <span className="dim small"> Guessed from your next clear</span>}
+      <QuestLanguageCheck st={st} s={s} h={h} />
       {pending ? (
         <section className="review-box">
           <h2><i className="review" />Needs review</h2>

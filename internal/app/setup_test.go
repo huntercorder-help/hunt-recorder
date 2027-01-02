@@ -99,3 +99,59 @@ func TestAutoSetupAbort(t *testing.T) {
 		t.Fatal("save failure must leave previous correction in place")
 	}
 }
+
+func TestAutoSetupSwitchFromCalibratedCapture(t *testing.T) {
+	current := recorder.Pipeline{Capture: recorder.CaptureWindow, Encoder: "h264_nvenc", Adapter: -1}
+	direct := current
+	direct.Direct = true
+	offset, aligned, excessive := 460, 20, 550
+	for _, tc := range []struct {
+		name     string
+		lead     *int
+		warning  string
+		switchOK bool
+	}{
+		{"missing cues", nil, "", false},
+		{"outside range", &excessive, "", false},
+		{"source warning", &aligned, "sound stopped", false},
+		{"already aligned", &aligned, "", true},
+		{"new verified correction", &offset, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := testApp(t, t.TempDir(), nil)
+			a.Data = t.TempDir()
+			a.set = library.DefaultSettings(a.store.Root)
+			a.set.Height = 1080
+			a.set.Pipeline = &current
+			if !a.set.CalibrateSound(a.set, current, &offset) || a.set.SoundDelay(direct) != 0 {
+				t.Fatal("invalid starting profile")
+			}
+			if err := a.set.Save(a.Data); err != nil {
+				t.Fatal(err)
+			}
+			tested := a.set
+			tested.Pipeline = nil // Auto setup retries the preferred encoder first.
+			res := a.completeTrial(true, tested, direct, &TestResult{OK: true, SoundLeadMs: tc.lead, Error: tc.warning}, func(staged library.Settings) *TestResult {
+				if tc.lead != &offset || staged.SoundDelay(direct) != offset {
+					t.Fatal("unexpected verification")
+				}
+				return &TestResult{OK: true, SoundLeadMs: &aligned}
+			})
+			if res.VerificationFailed == tc.switchOK || res.Verified != tc.switchOK {
+				t.Fatalf("unexpected verification result: %+v", res)
+			}
+			want, delay := current, offset
+			if tc.switchOK {
+				want = direct
+				if tc.lead == &aligned {
+					delay = 0
+				}
+			}
+			for _, s := range []library.Settings{a.set, library.LoadSettings(a.Data, "")} {
+				if s.Pipeline == nil || *s.Pipeline != want || s.SoundDelay(want) != delay {
+					t.Fatalf("wrong active profile: %+v", s)
+				}
+			}
+		})
+	}
+}

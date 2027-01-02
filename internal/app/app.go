@@ -26,7 +26,7 @@ import (
 )
 
 // Version is shown in the app and in diagnostics.
-const Version = "1.9.6"
+const Version = "1.9.7"
 
 // App is the running program.
 type App struct {
@@ -100,6 +100,7 @@ type live struct {
 
 // SetupState reports on first-run setup.
 type SetupState struct {
+	Comparing bool        `json:"comparing,omitempty"`
 	Automatic bool        `json:"automatic,omitempty"`
 	Verifying bool        `json:"verifying,omitempty"`
 	Busy      string      `json:"busy"` // downloading, checking, testing or ""
@@ -111,6 +112,8 @@ type SetupState struct {
 
 // TestResult is the outcome of a short trial recording.
 type TestResult struct {
+	OtherPipeline      string  `json:"otherPipeline,omitempty"`
+	OtherFPS           float64 `json:"otherFps,omitempty"`
 	Automatic          bool    `json:"automatic,omitempty"`
 	Encoder            string  `json:"encoder,omitempty"`
 	Verified           bool    `json:"verified,omitempty"`

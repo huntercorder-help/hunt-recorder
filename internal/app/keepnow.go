@@ -224,7 +224,7 @@ func (a *App) huntIn(p *livefile.Part, s *library.Session, t float64) (*library.
 				text = monsters.Correct(l[0], lang)
 			}
 		}
-		title = a.store.QuestName(x.Sig, x.HasSig, x.Stars)
+		_, title = a.store.KnownQuest(x.Sig, x.Stars)
 		if title == "" {
 			title = text
 		}

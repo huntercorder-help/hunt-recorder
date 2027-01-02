@@ -25,8 +25,8 @@ export type Settings = {
   cursor: boolean; analyse: boolean; language: string; weapon: string; hotRecord: string; hotMark: string; hotSave: string; popup: boolean; uiLanguage: string; notify: boolean; minFreeGB: number; keepDays: number;
   extraGames: string[]; setupDone: boolean;
 };
-export type TestResult = { automatic?: boolean; verified?: boolean; verificationFailed?: boolean; encoder?: string; soundLeadMs?: number; soundCalibrated?: boolean; ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
-export type Setup = { automatic?: boolean; verifying?: boolean; busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
+export type TestResult = { otherPipeline?: string; otherFps?: number; automatic?: boolean; verified?: boolean; verificationFailed?: boolean; encoder?: string; soundLeadMs?: number; soundCalibrated?: boolean; ok: boolean; pipeline: string; width: number; height: number; fps: number; peak: number; error: string; made: number };
+export type Setup = { comparing?: boolean; automatic?: boolean; verifying?: boolean; busy: "" | "downloading" | "checking" | "testing"; done: number; total: number; error: string; test: TestResult | null };
 export type Status = {
   mode: "recording" | "starting" | "hidden" | "game" | "waiting" | "paused" | "setup"; game: string; session: string; elapsed: number; fps: number; noFrames?: boolean; driveFree?: number;
   bytes: number; level: number; marks: number; problem: string; paused: boolean; skipped: boolean;

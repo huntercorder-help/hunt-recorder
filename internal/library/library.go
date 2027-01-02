@@ -478,23 +478,29 @@ func (s *Store) Quests() []Quest {
 
 func (s *Store) saveQuests() error { return WriteJSON(filepath.Join(s.data, "quests.json"), s.quests) }
 
-// QuestName is the name of the quest that looks like sig, or "". Unlike
-// MatchQuest it never changes the quest book.
-func (s *Store) QuestName(sig vision.Signature, hasSig bool, stars int) string {
+// KnownQuest looks up a title without creating a quest or teaching the book
+// a new spelling. Without text, require a single matching named quest.
+func (s *Store) KnownQuest(sig vision.Signature, stars int) (id, name string) {
+	if len(sig.Bits) == 0 {
+		return "", ""
+	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	name, top := "", analyze.SameTitle
 	for _, q := range s.quests {
-		if !hasSig || stars > 0 && q.Stars > 0 && stars != q.Stars {
+		if q.Name == "" || stars > 0 && q.Stars > 0 && stars != q.Stars {
 			continue
 		}
 		for _, k := range q.Sigs {
-			if v := k.Similarity(sig); v >= top {
-				name, top = q.Name, v
+			if k.Similarity(sig) >= analyze.SameTitle {
+				if id != "" {
+					return "", ""
+				}
+				id, name = q.ID, q.Name
+				break
 			}
 		}
 	}
-	return name
+	return id, name
 }
 
 // MatchQuest finds the quest a result belongs to, first by how the name looks

@@ -35,12 +35,13 @@ export function RecordingHealth({ s, onSeek }: { s: Session; onSeek?: (at: numbe
             {t.huntFps && t.gaps > 0 && <div><dt>Gaps during hunts</dt><dd>{t.huntGaps}</dd></div>}
             <div><dt>Longest interval</dt><dd translate="no">{t.longestMs} ms · {posText(t.longestAt, true)}</dd></div>
           </>}
+          {s.pipeline && <div><dt>Capture method</dt><dd translate="no">{s.pipeline}</dd></div>}
           {audio && <div><dt>Recorded audio</dt><dd className={checkAudio ? "warn" : ""}>{sound[audio]}</dd></div>}
           {c?.sound && <div><dt>Game sound adjustment</dt><dd translate="no">{c.offsetMs > 0 ? "+" : ""}{c.offsetMs} ms</dd></div>}
         </dl>
         {t && t.gaps > 0 && <p>Loading screens and pauses can cause gaps. A gap alone cannot tell us how many frames were lost.</p>}
         {onSeek && t && t.gaps > 0 && !s.videoGone && <button className="link" onClick={() => onSeek(Math.max(0, t.longestAt - 1))}>Review longest gap</button>}
-        {lowRate && <p>The cap is a maximum. If playback looks uneven, try a lower picture size and compare another hunt.</p>}
+        {lowRate && (s.pipeline?.startsWith("window + h264_nvenc") ? <p>Close the game and run Auto setup in Settings to test window capture. Compare the frame rate during your next hunt.</p> : <p>The cap is a maximum. If playback looks uneven, try a lower picture size and compare another hunt.</p>)}
         {dropped && <p>FFmpeg reported dropped frames. Try closing other recording apps before your next hunt.</p>}
         {checkAudio && <p>Check the selected audio source and run the five-second test in Settings.</p>}
         {c?.sound && !checkAudio && <p>The adjustment was applied during capture. Use the five-second test in Settings to check sync.</p>}

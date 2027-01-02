@@ -302,17 +302,20 @@ export function TestRecording({ st }: { st: State }) {
       {st.settings.sound && !st.settings.manualSoundSync && <p className="dim">Keep the flashing bar visible. If the beeps are consistently out of sync, the test will adjust future recordings automatically.</p>}
       <div className="row wrap trial-actions">
         <button ref={testButton} className="btn" disabled={disabled} onClick={() => act(() => api("POST", "setup/test"))}>{busy && !u.automatic ? "Recording for five seconds" : t ? "Test again" : "Record a five-second test"}</button>
-        <button className="btn main" disabled={disabled || occupied} onClick={() => act(() => api("POST", "setup/auto"))}>{busy && u.automatic ? u.verifying ? "Verifying sound timing" : "Testing this PC" : "Auto setup"}</button>
+        <button className="btn main" disabled={disabled || occupied} onClick={() => act(() => api("POST", "setup/auto"))}>{busy && u.automatic ? u.verifying ? "Verifying sound timing" : u.comparing ? "Comparing capture methods" : "Testing this PC" : "Auto setup"}</button>
       </div>
-      {!busy && <p className="small dim">{occupied ? "Close the game and let processing finish before running Auto setup." : "Auto setup checks disk space and selects a working encoder. It repeats the five-second test if sound needs adjustment."}</p>}
+      {!busy && <p className="small dim">{occupied ? "Close the game and let processing finish before running Auto setup." : "Auto setup checks disk space and tests recording. It may run extra five-second tests to compare capture methods or verify sound timing."}</p>}
       {busy && u.automatic && <p role="status">{u.verifying ? "Checking the adjustment before saving it. Keep the flashing bar visible." : "Keep this window open and the flashing bar visible."}</p>}
       {t && !busy && t.ok && <div className="trial-result">
         {t.encoder && <b translate="no">{t.encoder}</b>}
-        <span translate="no">{t.width} × {t.height} · {Math.round(t.fps)} fps</span>
+        {t.pipeline && <span className="small dim" translate="no">{t.pipeline}</span>}
+        <span translate="no">{t.width} × {t.height} · {t.fps.toFixed(1)} fps</span>
         {st.settings.sound && <span className={t.peak > 0.002 ? "" : "warn"}>{t.peak > 0.002 ? "Sound was heard." : "No sound was heard. The test plays a soft tone, so check the sound settings."}</span>}
       </div>}
+      {t?.ok && !busy && t.otherPipeline && <p className="small dim">Other method tested <span translate="no">{t.otherPipeline} · {t.otherFps?.toFixed(1)} fps</span></p>}
+      {t?.ok && !busy && t.automatic && t.fps > 0 && t.fps < st.settings.fps * 0.8 && <p className="warn small">This test ran below the frame rate cap. Check Recording health after a hunt to see the in-game rate.</p>}
       {busy && <Sweep />}
-      {t?.verificationFailed && !busy && <p className="warn">The second test could not confirm the adjustment. Your previous settings are unchanged.</p>}
+      {t?.verificationFailed && !busy && <p className="warn">Auto setup could not verify sound timing. Your previous settings are unchanged.</p>}
       {t?.ok && !busy && !t.verificationFailed && st.settings.sound && t.peak > 0.002 && (
         t.verified && t.soundCalibrated ? <p className="recovered">Sound timing adjusted and verified within 60 ms.</p> :
         t.soundCalibrated ? <p className="small">Sound timing adjusted for future recordings. Test again to check the new timing.</p> :

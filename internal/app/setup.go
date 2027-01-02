@@ -55,6 +55,7 @@ func (a *App) test(auto bool, tools *ffmpeg.Tools, set library.Settings, folder 
 	fail := func(msg string) *TestResult {
 		return &TestResult{Automatic: auto, Made: time.Now().UnixMilli(), Error: msg}
 	}
+	previous := set.Pipeline
 	if auto {
 		if err := checkSpace(folder, set.MinFreeGB); err != nil {
 			return fail(err.Error())
@@ -71,19 +72,29 @@ func (a *App) test(auto bool, tools *ffmpeg.Tools, set library.Settings, folder 
 
 	set.Encoders = recorder.TestEncoders(a.ctx, tools)
 	pipes := ladderFor(tools, set, mon.MonAdapter)
+	// Benchmark the saved path first when both NVENC routes are available.
+	// Keep the ladder's normal order for other encoders and capture sources.
+	if auto && previous != nil && len(pipes) > 1 && nvencPair(pipes[0], pipes[1]) && *previous == pipes[1] {
+		pipes[0], pipes[1] = pipes[1], pipes[0]
+	}
 	a.Log.Printf("test recording: working encoders %v, trying %v", set.Encoders, pipes)
 	var errs []string
-	for _, p := range pipes {
+	for i, p := range pipes {
 		if p.Capture == recorder.CaptureWindow && t.Window == 0 {
 			continue
 		}
 		trial := func(settings library.Settings) *TestResult {
-			return a.captureTrial(tools, settings, p, t)
+			return a.captureTrial(tools, settings, p, t, a.TestPath())
 		}
 		res := trial(set)
 		if !res.OK {
 			errs = append(errs, res.Error)
 			continue
+		}
+		if auto && i+1 < len(pipes) && compareWindow(set, p, pipes[i+1], res) {
+			p, res = a.compareTrial(set, p, pipes[i+1], res, func(path string) *TestResult {
+				return a.captureTrial(tools, set, pipes[i+1], t, path)
+			})
 		}
 		return a.completeTrial(auto, set, p, res, trial)
 	}
@@ -93,7 +104,7 @@ func (a *App) test(auto bool, tools *ffmpeg.Tools, set library.Settings, folder 
 	return fail(errs[0])
 }
 
-func (a *App) captureTrial(tools *ffmpeg.Tools, set library.Settings, p recorder.Pipeline, t recorder.Target) *TestResult {
+func (a *App) captureTrial(tools *ffmpeg.Tools, set library.Settings, p recorder.Pipeline, t recorder.Target, path string) *TestResult {
 	res := &TestResult{Made: time.Now().UnixMilli(), Encoder: recorder.Label(p.Encoder)}
 	a.mu.Lock()
 	stale := !sameTestSettings(set, a.set) || a.setup.Automatic && a.game != nil
@@ -102,11 +113,11 @@ func (a *App) captureTrial(tools *ffmpeg.Tools, set library.Settings, p recorder
 		res.Error = "Setup was interrupted. Close the game and try again."
 		return res
 	}
-	os.Remove(a.TestPath())
+	os.Remove(path)
 	src, gains := sources(set, platform.UIProcess(), p)
 	r, err := recorder.Start(a.ctx, recorder.Config{Tools: tools, Pipeline: p, Target: t,
 		Options: recorder.Options{FPS: set.FPS, Height: set.Height, Quality: set.Quality, Cursor: true},
-		Sources: src, Gains: gains, File: a.TestPath(), Log: a.Log.Line})
+		Sources: src, Gains: gains, File: path, Log: a.Log.Line})
 	if err != nil {
 		a.Log.Printf("test: %v", err)
 		res.Error = err.Error()
@@ -119,15 +130,15 @@ func (a *App) captureTrial(tools *ffmpeg.Tools, set library.Settings, p recorder
 		}
 	}
 	r.Stop()
-	m, err := tools.Inspect(a.ctx, a.TestPath())
+	m, err := tools.Inspect(a.ctx, path)
 	if err != nil || m.Duration < 2 {
 		res.Error = fmt.Sprintf("%s: the file came out unreadable", p)
 		return res
 	}
-	res.OK, res.Pipeline, res.Width, res.Height, res.FPS = true, p.String(), m.Width, m.Height, tools.Pace(a.ctx, a.TestPath())
+	res.OK, res.Pipeline, res.Width, res.Height, res.FPS = true, p.String(), m.Width, m.Height, tools.Pace(a.ctx, path)
 	res.Error = strings.Join(r.Warnings(), "; ")
 	if set.Sound && res.Peak > 0.002 {
-		res.SoundLeadMs = tools.TestSync(a.ctx, a.TestPath())
+		res.SoundLeadMs = tools.TestSync(a.ctx, path)
 		if res.SoundLeadMs != nil {
 			a.Log.Printf("test recording: sound lead %d ms", *res.SoundLeadMs)
 		}
@@ -145,22 +156,38 @@ func (a *App) completeTrial(auto bool, tested library.Settings, p recorder.Pipel
 	changed := first.Error == "" && proposal.CalibrateSound(tested, p, lead)
 	if auto && changed {
 		a.mu.Lock()
+		a.setup.Comparing = false
 		a.setup.Verifying = true
 		a.mu.Unlock()
 		a.changed()
 		res = trial(proposal)
+		res.OtherPipeline, res.OtherFPS = first.OtherPipeline, first.OtherFPS
 		if !res.OK || res.Error != "" || !inSync(res.SoundLeadMs) {
 			res.VerificationFailed = true
 			lead = nil
 		}
 	}
 	res.Automatic = auto
+	// A repeat with an audio correction must still beat the original route.
+	// If verification regresses, a fresh test is safer than saving the switch.
+	if auto && changed && res.OK && first.OtherFPS > 0 && first.FPS > first.OtherFPS && res.FPS < first.OtherFPS+float64(tested.FPS)*0.05 {
+		res.OK = false
+		res.Error = "Frame rate fell during verification. Your previous settings are unchanged."
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if !sameTestSettings(tested, a.set) || a.ctx.Err() != nil || auto && a.game != nil {
 		res.OK = false
 		res.Error = "Setup was interrupted. Close the game and try again."
 		return res
+	}
+	// A readable video alone is insufficient when switching pipelines
+	// would deactivate a working sound correction. Auto setup clears
+	// tested.Pipeline for discovery, so compare with the live profile.
+	verified := auto && tested.Sound && res.OK && res.Error == "" && inSync(res.SoundLeadMs)
+	if old := a.set.Pipeline; auto && tested.Sound && !verified && old != nil &&
+		a.set.SoundDelay(*old) != a.set.SoundDelay(p) {
+		res.VerificationFailed = true
 	}
 	if !res.OK || res.VerificationFailed {
 		return res
@@ -174,7 +201,7 @@ func (a *App) completeTrial(auto bool, tested library.Settings, p recorder.Pipel
 		res.OK, res.SoundCalibrated, res.Error = false, false, err.Error()
 		return res
 	}
-	res.Verified = auto && tested.Sound && res.Error == "" && inSync(res.SoundLeadMs)
+	res.Verified = verified
 	a.set, a.problem = updated, ""
 	a.Log.Printf("test recording worked: %s %dx%d %.0f fps, sound peak %.3f", p, res.Width, res.Height, res.FPS, res.Peak)
 	return res

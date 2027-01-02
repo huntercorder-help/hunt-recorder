@@ -6,7 +6,7 @@ import { useState } from "react";
 import { api } from "./api";
 import { Confirm, Dialog, useAct } from "./bits";
 import { bestIds, clearText, count, dayIn, dayText, lengthText, otherMonster, questName, sizeText, timeText, starsOf } from "./format";
-import { Key, resultText, Tape } from "./Tape";
+import { Key, kindOf, resultText, Tape } from "./Tape";
 import type { Clip, Hunt, Session, State } from "./types";
 
 export function Library({ st, go }: { st: State; go: (to: string) => void }) {
@@ -150,6 +150,7 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
   const left = s.hunts.filter((h) => h.outcome === "gaveup").length, tries = s.hunts.filter(isAttempt).length;
   const job = st.status.jobs.find((j) => j.id === s.id);
   const fast = clears.filter((h) => best.has(h.id));
+  const results = first ? s.hunts.filter(h => h.outcome === "clear" || h.outcome === "failed") : fast;
   return (
     <li className={first ? "entry first" : "entry"}>
       <div className="when"><b>{day}</b><span>{timeText(new Date(s.began))}</span></div>
@@ -183,11 +184,16 @@ function Entry({ st, s, best, first, day, go }: { st: State; s: Session; best: S
           <Tape st={st} s={s} best={best} tall={first} onPick={(h) => go(`recording/${s.id}/${h.id}`)} />
         )}
         {s.state === "failed" && s.error && <p className="warn small">{s.error}</p>}
-        {!job && (first || fast.length > 0) && clears.length > 0 && (
+        {!job && results.length > 0 && (
           <ul className="results">
-            {(first ? clears : fast).map((h) => (
+            {results.map((h) => (
               <li key={h.id}><button className="link plain" onClick={() => go(`recording/${s.id}/${h.id}`)}>
-                <i className={best.has(h.id) ? "best" : "clear"} /><span translate="no">{questName(st, h)}{starsOf(st, h) ? <em> &#9733;{starsOf(st, h)}</em> : null}</span>{otherMonster(st, h) && <span className="dim">{otherMonster(st, h)}</span>}<b>{resultText(h)}</b>
+                <i className={kindOf(h, best)} />
+                {h.outcome === "failed" && !h.quest && !h.readName && h.namePic?.startsWith("name")
+                  ? <img className="result-title" src={`/pictures/${s.id}/${h.namePic}`} alt="The quest name as shown on the result screen" />
+                  : <span translate="no">{questName(st, h)}{starsOf(st, h) ? <em> &#9733;{starsOf(st, h)}</em> : null}</span>}
+                {h.guessed ? <span className="dim">Guessed from your next clear</span> : otherMonster(st, h) && <span className="dim">{otherMonster(st, h)}</span>}
+                <b>{resultText(h)}</b>
               </button></li>
             ))}
           </ul>
